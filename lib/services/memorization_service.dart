@@ -429,7 +429,7 @@ class MemorizationService {
   }
 
   /// Generate the week schedule based on SM-2 algorithm and surah progression
-  Future<List<DaySchedule>> _generateWeekSchedule() async {
+  Future<List<DaySchedule>> generateWeekSchedule() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final weekSchedule = <DaySchedule>[];

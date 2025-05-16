@@ -18,6 +18,11 @@ class DaySchedule extends StatelessWidget {
     final shortFormattedDate = '${day.date.day} ${DateFormatter.getArabicMonthName(day.date.month)}';
     final dayName = DateFormatter.getArabicDayName(day.date.weekday);
 
+    // SAFETY: Enforce display limits based on the day
+    final bool isTomorrow = !day.isToday && _isDateTomorrow(day.date);
+    final sessionLimit = isTomorrow ? 2 : 5; // Stricter limit for tomorrow
+    final displaySessions = day.sessions.take(sessionLimit).toList();
+
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       decoration: BoxDecoration(
@@ -56,7 +61,7 @@ class DaySchedule extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: day.isToday 
                         ? AppColors.primary
-                        : const Color(0xFFE2E8F0),
+                        : (isTomorrow ? Colors.amber : const Color(0xFFE2E8F0)),
                       boxShadow: day.isToday ? [
                         BoxShadow(
                           color: AppColors.primary.withOpacity(0.2),
@@ -71,12 +76,12 @@ class DaySchedule extends StatelessWidget {
 
                   // Day name
                   Text(
-                    day.isToday ? 'اليوم' : dayName,
+                    day.isToday ? 'اليوم' : (isTomorrow ? 'غدًا' : dayName),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: day.isToday 
                         ? AppColors.primary
-                        : const Color(0xFF0F172A),
-                      fontWeight: day.isToday ? FontWeight.bold : FontWeight.w600,
+                        : (isTomorrow ? Colors.amber.shade800 : const Color(0xFF0F172A)),
+                      fontWeight: day.isToday || isTomorrow ? FontWeight.bold : FontWeight.w600,
                     ),
                   ),
                 ],
@@ -95,9 +100,9 @@ class DaySchedule extends StatelessWidget {
           const SizedBox(height: 16),
 
           // Sessions grid
-          if (day.sessions.isNotEmpty)
+          if (displaySessions.isNotEmpty)
             Column(
-              children: day.sessions.map((session) => Padding(
+              children: displaySessions.map((session) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: SessionCard(session: session),
               )).toList(),
@@ -115,8 +120,32 @@ class DaySchedule extends StatelessWidget {
                 ),
               ),
             ),
+            
+          // Add "more sessions" indicator if sessions were limited
+          if (day.sessions.length > displaySessions.length)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Center(
+                child: Text(
+                  '+ ${day.sessions.length - displaySessions.length} جلسات أخرى',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+  
+  // Helper method to check if a date is tomorrow
+  bool _isDateTomorrow(DateTime date) {
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    return date.year == tomorrow.year && 
+           date.month == tomorrow.month && 
+           date.day == tomorrow.day;
   }
 }

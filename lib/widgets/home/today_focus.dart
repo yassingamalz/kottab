@@ -158,40 +158,48 @@ class _TodayFocusState extends State<TodayFocus>
 
               const SizedBox(height: 16),
 
-              // Show clear congratulatory message when all tasks are completed
+              // IMPROVED: Made congratulatory message more visible with increased padding and margin
               if (allTasksCompleted)
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryLight.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.primaryLight.withOpacity(0.4),
+                    borderRadius: BorderRadius.circular(16),
                     border:
-                        Border.all(color: AppColors.primary.withOpacity(0.2)),
+                        Border.all(color: AppColors.primary.withOpacity(0.3), width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withOpacity(0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Column(
                     children: [
-                      // Trophy icon for celebration
+                      // Trophy icon for celebration - MADE LARGER
                       Icon(
                         Icons.emoji_events,
                         color: AppColors.primary,
-                        size: 48,
+                        size: 56,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       // Strong congratulatory message
                       Text(
                         'مبارك! أكملت جميع مهام اليوم',
                         style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
                                 ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       // Encouraging message about next day
                       Text(
                         'واصل التقدم غداً للمزيد من حفظ القرآن الكريم',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: AppColors.textSecondary,
                             ),
                         textAlign: TextAlign.center,
@@ -263,19 +271,21 @@ class _TodayFocusState extends State<TodayFocus>
     );
   }
 
-  // FIXED: Only show a maximum of 2 tasks for tomorrow
+  // FIXED: Explicitly limit to max 2 tasks for tomorrow with priority
   Widget _buildTomorrowPreview(
       BuildContext context, schedule_provider.DaySchedule tomorrowSchedule) {
     if (tomorrowSchedule.sessions.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    // Limit to max 2 tasks for tomorrow
-    final limitedSessions = tomorrowSchedule.sessions.take(2).toList();
+    // Prioritize important sessions
+    final prioritizedSessions = _prioritizeTomorrowSessions(tomorrowSchedule.sessions);
+    
+    // Strictly limit to max 2 tasks for tomorrow
+    final limitedSessions = prioritizedSessions.take(2).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
-      // Center alignment for better appearance
       children: [
         const SizedBox(height: 16),
         const Divider(),
@@ -369,6 +379,38 @@ class _TodayFocusState extends State<TodayFocus>
         }).toList(),
       ],
     );
+  }
+
+  // New method: Prioritize tomorrow's sessions
+  List<schedule_provider.ScheduledSession> _prioritizeTomorrowSessions(
+      List<schedule_provider.ScheduledSession> sessions) {
+    if (sessions.isEmpty) return [];
+    
+    // Make a copy to avoid modifying the original
+    final List<schedule_provider.ScheduledSession> prioritized = List.from(sessions);
+    
+    // Sort by priority: Al-Fatiha (Surah 1) first, then new memorization, then reviews
+    prioritized.sort((a, b) {
+      // Al-Fatiha always comes first
+      if (a.surahId == 1 && b.surahId != 1) return -1;
+      if (a.surahId != 1 && b.surahId == 1) return 1;
+      
+      // Then prioritize by session type
+      if (a.type != b.type) {
+        // New memorization has highest priority
+        if (a.type == schedule_provider.SessionType.newMemorization) return -1;
+        if (b.type == schedule_provider.SessionType.newMemorization) return 1;
+        
+        // Recent review has priority over old review
+        if (a.type == schedule_provider.SessionType.recentReview) return -1;
+        if (b.type == schedule_provider.SessionType.recentReview) return 1;
+      }
+      
+      // For same session type, sort by Surah ID (ascending)
+      return a.surahId.compareTo(b.surahId);
+    });
+    
+    return prioritized;
   }
 
   // Helper for session type colors
