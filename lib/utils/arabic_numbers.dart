@@ -41,4 +41,12 @@ class ArabicNumbers {
     if (count <= 10) return '${toArabicDigits(count)} أيام';
     return '${toArabicDigits(count)} يومًا';
   }
+
+  /// Planned tasks: "مهمة واحدة", "مهمتان", "٣ مهام", "١١ مهمة".
+  static String formatTaskCount(int count) {
+    if (count == 1) return 'مهمة واحدة';
+    if (count == 2) return 'مهمتان';
+    if (count <= 10) return '${toArabicDigits(count)} مهام';
+    return '${toArabicDigits(count)} مهمة';
+  }
 }

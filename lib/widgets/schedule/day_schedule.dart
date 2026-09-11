@@ -73,7 +73,7 @@ class DaySchedule extends StatelessWidget {
                       ? 'لا مهام'
                       : isToday
                           ? '${ArabicNumbers.toArabicDigits(plan.doneTasks)}/${ArabicNumbers.toArabicDigits(plan.totalTasks)}'
-                          : '${ArabicNumbers.toArabicDigits(plan.totalTasks)} ${plan.totalTasks == 1 ? 'مهمة' : 'مهام'}',
+                          : ArabicNumbers.formatTaskCount(plan.totalTasks),
                   style: text.bodySmall?.copyWith(color: colors.textSecondary),
                 ),
               ],

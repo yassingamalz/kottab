@@ -44,13 +44,18 @@ class AchievementRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 118,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: shown.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, i) => AchievementBadge(achievement: shown[i]),
+          // A plain row takes the height of its tallest badge, so two-line
+          // titles and larger system font sizes never overflow a fixed height.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < shown.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  AchievementBadge(achievement: shown[i]),
+                ],
+              ],
             ),
           ),
         ],

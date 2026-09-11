@@ -181,6 +181,13 @@ class _TomorrowPreview extends StatelessWidget {
   final DailyPlan plan;
   const _TomorrowPreview({required this.plan});
 
+  /// "ومهمة أخرى" / "ومهمتان أخريان" / "و٣ مهام أخرى".
+  static String _andMore(int count) {
+    if (count == 1) return 'ومهمة أخرى';
+    if (count == 2) return 'ومهمتان أخريان';
+    return 'و${ArabicNumbers.formatTaskCount(count)} أخرى';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.kColors;
@@ -212,7 +219,7 @@ class _TomorrowPreview extends StatelessWidget {
           ),
         if (tasks.length > shown.length)
           Text(
-            'و${ArabicNumbers.toArabicDigits(tasks.length - shown.length)} مهام أخرى',
+            _andMore(tasks.length - shown.length),
             style: text.bodySmall?.copyWith(color: colors.textTertiary),
           ),
       ],

@@ -124,7 +124,7 @@ class _StreakPill extends StatelessWidget {
           const Icon(Icons.local_fire_department, size: 16, color: AppColors.amber),
           const SizedBox(width: 4),
           Text(
-            '${ArabicNumbers.toArabicDigits(streak)} ${streak == 1 ? 'يوم' : 'أيام'}',
+            ArabicNumbers.formatDayCount(streak),
             style: Theme.of(context)
                 .textTheme
                 .labelMedium

@@ -76,6 +76,41 @@ void main() {
     expect(errors, isEmpty, reason: errors.join('\n'));
   });
 
+  testWidgets('every tab renders at a large system font size (1.3×) without overflow', (tester) async {
+    // Android "Large" text is ~1.25×; the achievements strip used to overflow there.
+    phone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final s = await store();
+    // Some progress so that rings, chips and the activity list are populated.
+    await s.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.newMemorization, quality: 0.8);
+    await pumpApp(tester, s);
+    final errors = <String>[];
+    void check(String where) {
+      final e = tester.takeException();
+      if (e != null) errors.add('$where: $e');
+    }
+    // Lists lay out lazily: scroll each tab to the end so every section is built.
+    Future<void> scrollToEnd(String where) async {
+      final list = find.byType(Scrollable).first;
+      for (var i = 0; i < 12; i++) {
+        await tester.drag(list, const Offset(0, -600), warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+      check(where);
+    }
+    check('home');
+    await scrollToEnd('home (scrolled)');
+    for (final label in ['السور', 'الإحصائيات', 'الجدول']) {
+      await tester.tap(find.text(label));
+      await tester.pump(const Duration(milliseconds: 800));
+      check(label);
+      await scrollToEnd('$label (scrolled)');
+    }
+    expect(errors, isEmpty, reason: errors.join('\n'));
+  });
+
   testWidgets('dark theme renders every tab without exceptions', (tester) async {
     phone(tester);
     final s = await store();
