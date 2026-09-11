@@ -1,57 +1,62 @@
-/// Status of memorization for a set of verses
+/// Memorization status of a verse set.
 enum MemorizationStatus {
   notStarted,
   inProgress,
-  memorized,
-}
+  memorized;
 
-/// Model representing a review session for a verse set
-class ReviewSession {
-  final DateTime date;
-  final double quality; // 0.0 to 1.0 score
-  final String notes;
-
-  const ReviewSession({
-    required this.date,
-    required this.quality,
-    this.notes = '',
-  });
-
-  /// Convert the review session to a JSON map
-  Map<String, dynamic> toJson() {
-    return {
-      'date': date.toIso8601String(),
-      'quality': quality,
-      'notes': notes,
-    };
-  }
-
-  /// Create a review session from a JSON map
-  factory ReviewSession.fromJson(Map<String, dynamic> json) {
-    return ReviewSession(
-      date: DateTime.parse(json['date']),
-      quality: json['quality'],
-      notes: json['notes'] ?? '',
-    );
+  String get label {
+    switch (this) {
+      case MemorizationStatus.notStarted:
+        return 'لم يبدأ بعد';
+      case MemorizationStatus.inProgress:
+        return 'قيد الحفظ';
+      case MemorizationStatus.memorized:
+        return 'محفوظ';
+    }
   }
 }
 
-/// Model representing a set of verses for memorization
+/// A fixed range of ayat inside one surah together with its full
+/// memorization state. This is the unit the whole engine works on.
+///
+/// Identity (`id`, `surahId`, `startVerse`, `endVerse`) comes from
+/// [QuranData]; everything else is state that is persisted per set.
 class VerseSet {
-  final String id; // Format: "surahId:startVerse-endVerse"
+  /// Format: `"surahId:startVerse-endVerse"`, e.g. `"2:11-20"`.
+  final String id;
   final int surahId;
   final int startVerse;
   final int endVerse;
+
   final MemorizationStatus status;
-  final List<ReviewSession> reviewHistory;
-  final double progressPercentage; // 0.0 to 1.0 for in-progress sets
-  final DateTime? lastReviewDate;
-  
-  // SM-2 algorithm specific fields
-  final int repetitionCount; // n in the algorithm
-  final double easinessFactor; // EF in the algorithm
-  final int interval; // I in the algorithm (days)
-  final DateTime? nextReviewDate;
+
+  /// When the first (new-memorization) session was recorded.
+  final DateTime? startedAt;
+
+  /// When the set graduated to [MemorizationStatus.memorized].
+  final DateTime? memorizedAt;
+
+  /// Last session of any kind.
+  final DateTime? lastReviewAt;
+  final double? lastQuality;
+
+  /// Number of sessions after the first one.
+  final int reviewCount;
+
+  /// Number of sessions including the first one.
+  final int sessionCount;
+
+  /// Sum of qualities over all sessions (for the running average).
+  final double qualitySum;
+
+  /// Consecutive reviews rated "good" since the set was (re)started.
+  final int successStreak;
+
+  // SM-2 state — only advanced by old-lane (مراجعة بعيدة) reviews.
+  final double easinessFactor;
+  final int repetitionCount;
+  final int intervalDays;
+  final DateTime? nextReviewAt;
 
   const VerseSet({
     required this.id,
@@ -59,236 +64,154 @@ class VerseSet {
     required this.startVerse,
     required this.endVerse,
     this.status = MemorizationStatus.notStarted,
-    this.reviewHistory = const [],
-    this.progressPercentage = 0.0,
-    this.lastReviewDate,
-    this.repetitionCount = 0,
+    this.startedAt,
+    this.memorizedAt,
+    this.lastReviewAt,
+    this.lastQuality,
+    this.reviewCount = 0,
+    this.sessionCount = 0,
+    this.qualitySum = 0.0,
+    this.successStreak = 0,
     this.easinessFactor = 2.5,
-    this.interval = 1,
-    this.nextReviewDate,
+    this.repetitionCount = 0,
+    this.intervalDays = 0,
+    this.nextReviewAt,
   });
 
-  /// The number of verses in this set
-  int get verseCount => endVerse - startVerse + 1;
-
-  /// The verse range as a formatted string
-  String get rangeText => '$startVerse-$endVerse';
-
-  /// The number of times this set has been reviewed
-  int get reviewCount => reviewHistory.length;
-
-  /// The average quality of reviews (0.0 to 1.0)
-  double get averageQuality {
-    if (reviewHistory.isEmpty) return 0.0;
-    double sum = 0.0;
-    for (var review in reviewHistory) {
-      sum += review.quality;
-    }
-    return sum / reviewHistory.length;
-  }
-
-  /// Calculate the next interval based on SM-2 algorithm
-  int calculateNextInterval(double quality) {
-    // Convert quality from 0.0-1.0 to 0-5 scale for SM-2
-    final sm2Quality = (quality * 5).round();
-    
-    if (sm2Quality < 3) {
-      // Failed recall - reset to 1 day
-      return 1;
-    }
-    
-    // Successful recall - apply SM-2 interval calculation
-    int newRepetitionCount = repetitionCount + 1;
-    
-    if (newRepetitionCount == 1) {
-      return 1; // First interval is always 1 day
-    } else if (newRepetitionCount == 2) {
-      return 6; // Second interval is always 6 days
-    } else {
-      // For subsequent intervals: I(n) = I(n-1) * EF
-      return (interval * easinessFactor).ceil();
-    }
-  }
-  
-  /// Calculate the next easiness factor based on SM-2 algorithm
-  double calculateNextEasinessFactor(double quality) {
-    // Convert quality from 0.0-1.0 to 0-5 scale for SM-2
-    final sm2Quality = (quality * 5).round();
-    
-    // Update EF using the SM-2 formula
-    double newEF = easinessFactor + 0.1 - (5 - sm2Quality) * (0.08 + 0.02 * (5 - sm2Quality));
-    
-    // Ensure EF doesn't go below 1.3
-    return newEF < 1.3 ? 1.3 : newEF;
-  }
-
-  /// Add a new review session to this verse set
-  VerseSet addReview(double quality, {String notes = ''}) {
-    final newReview = ReviewSession(
-      date: DateTime.now(),
-      quality: quality,
-      notes: notes,
-    );
-    
-    // Convert quality from 0.0-1.0 to 0-5 scale for SM-2
-    final sm2Quality = (quality * 5).round();
-    
-    // FIX: Keep repetition count at 0 for new memorization
-    int newRepetitionCount;
-    if (status == MemorizationStatus.notStarted) {
-      // For new memorization, keep at 0
-      newRepetitionCount = 0;
-    } else if (sm2Quality >= 3) {
-      // Only increment for successful reviews of already started sets
-      newRepetitionCount = repetitionCount + 1;
-    } else {
-      // Reset on failed review
-      newRepetitionCount = 0;
-    }
-    
-    // Calculate new easiness factor
-    double newEF = calculateNextEasinessFactor(quality);
-    
-    // Calculate next interval
-    int newInterval;
-    if (sm2Quality < 3) {
-      // Failed recall - reset
-      newInterval = 1;
-    } else if (newRepetitionCount == 1) {
-      newInterval = 1;
-    } else if (newRepetitionCount == 2) {
-      newInterval = 6;
-    } else {
-      newInterval = (interval * newEF).ceil();
-    }
-    
-    // Calculate next review date
-    final now = DateTime.now();
-    final nextDate = DateTime(now.year, now.month, now.day + newInterval);
-    
-    // IMPROVED: Modified the status determination for better responsiveness
-    // Consider the set memorized if:
-    // 1. Quality is excellent (>= 0.9) regardless of repetition count, OR
-    // 2. Quality is good (>= 0.7) and we've reviewed it at least once, OR
-    // 3. We've reviewed it repeatedly (repetitionCount >= 2) with at least decent quality (>= 0.5)
-    MemorizationStatus newStatus;
-    
-    if (quality >= 0.95) {
-      // Mark as fully memorized with excellent quality
-      print("Verse set ${id} marked as MEMORIZED: quality=${quality}, repCount=${newRepetitionCount}");
-      newStatus = MemorizationStatus.memorized;
-    } else if (quality >= 0.7 || reviewHistory.isNotEmpty) {
-      // Mark as in progress with good quality or any review history
-      print("Verse set ${id} marked as IN PROGRESS: quality=${quality}, reviews=${reviewHistory.length + 1}");
-      newStatus = MemorizationStatus.inProgress;
-    } else {
-      print("Verse set ${id} remains NOT STARTED: quality=${quality}");
-      newStatus = MemorizationStatus.notStarted;
-    }
-
-    return copyWith(
-      status: newStatus,
-      progressPercentage: quality,
-      lastReviewDate: now,
-      reviewHistory: [...reviewHistory, newReview],
-      repetitionCount: newRepetitionCount,
-      easinessFactor: newEF,
-      interval: newInterval,
-      nextReviewDate: nextDate,
-    );
-  }
-
-  /// Create a copy of this verse set with updated fields
-  VerseSet copyWith({
-    String? id,
-    int? surahId,
-    int? startVerse,
-    int? endVerse,
-    MemorizationStatus? status,
-    List<ReviewSession>? reviewHistory,
-    double? progressPercentage,
-    DateTime? lastReviewDate,
-    int? repetitionCount,
-    double? easinessFactor,
-    int? interval,
-    DateTime? nextReviewDate,
-  }) {
-    return VerseSet(
-      id: id ?? this.id,
-      surahId: surahId ?? this.surahId,
-      startVerse: startVerse ?? this.startVerse,
-      endVerse: endVerse ?? this.endVerse,
-      status: status ?? this.status,
-      reviewHistory: reviewHistory ?? this.reviewHistory,
-      progressPercentage: progressPercentage ?? this.progressPercentage,
-      lastReviewDate: lastReviewDate ?? this.lastReviewDate,
-      repetitionCount: repetitionCount ?? this.repetitionCount,
-      easinessFactor: easinessFactor ?? this.easinessFactor,
-      interval: interval ?? this.interval,
-      nextReviewDate: nextReviewDate ?? this.nextReviewDate,
-    );
-  }
-
-  /// Convert the verse set to a JSON map
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'surahId': surahId,
-      'startVerse': startVerse,
-      'endVerse': endVerse,
-      'status': status.index,
-      'reviewHistory': reviewHistory.map((review) => review.toJson()).toList(),
-      'progressPercentage': progressPercentage,
-      'lastReviewDate': lastReviewDate?.toIso8601String(),
-      'repetitionCount': repetitionCount,
-      'easinessFactor': easinessFactor,
-      'interval': interval,
-      'nextReviewDate': nextReviewDate?.toIso8601String(),
-    };
-  }
-
-  /// Create a verse set from a JSON map
-  factory VerseSet.fromJson(Map<String, dynamic> json) {
-    return VerseSet(
-      id: json['id'],
-      surahId: json['surahId'],
-      startVerse: json['startVerse'],
-      endVerse: json['endVerse'],
-      status: MemorizationStatus.values[json['status']],
-      reviewHistory: (json['reviewHistory'] as List?)
-          ?.map((e) => ReviewSession.fromJson(e))
-          .toList() ?? [],
-      progressPercentage: json['progressPercentage'] ?? 0.0,
-      lastReviewDate: json['lastReviewDate'] != null
-          ? DateTime.parse(json['lastReviewDate'])
-          : null,
-      repetitionCount: json['repetitionCount'] ?? 0,
-      easinessFactor: json['easinessFactor'] ?? 2.5,
-      interval: json['interval'] ?? 1,
-      nextReviewDate: json['nextReviewDate'] != null
-          ? DateTime.parse(json['nextReviewDate'])
-          : null,
-    );
-  }
-
-  /// Create a new verse set with default values
-  factory VerseSet.create({
+  /// A set that has never been touched.
+  factory VerseSet.fresh({
     required int surahId,
     required int startVerse,
     required int endVerse,
   }) {
-    final now = DateTime.now();
-    final tomorrow = DateTime(now.year, now.month, now.day + 1);
-    
     return VerseSet(
-      id: '$surahId:$startVerse-$endVerse',
+      id: makeId(surahId, startVerse, endVerse),
       surahId: surahId,
       startVerse: startVerse,
       endVerse: endVerse,
-      repetitionCount: 0,
-      easinessFactor: 2.5,
-      interval: 1,
-      nextReviewDate: tomorrow,
     );
   }
+
+  static String makeId(int surahId, int startVerse, int endVerse) =>
+      '$surahId:$startVerse-$endVerse';
+
+  int get verseCount => endVerse - startVerse + 1;
+
+  String get rangeText => '$startVerse-$endVerse';
+
+  bool get isStarted => status != MemorizationStatus.notStarted;
+
+  bool get isMemorized => status == MemorizationStatus.memorized;
+
+  double get averageQuality =>
+      sessionCount == 0 ? 0.0 : qualitySum / sessionCount;
+
+  /// 0.0 – 1.0 progress toward "memorized" (see [MemorizationRules]).
+  double progress(int reviewsToGraduate) {
+    switch (status) {
+      case MemorizationStatus.notStarted:
+        return 0.0;
+      case MemorizationStatus.inProgress:
+        return (successStreak / reviewsToGraduate).clamp(0.0, 1.0);
+      case MemorizationStatus.memorized:
+        return 1.0;
+    }
+  }
+
+  /// Copy identity only — used when the stored state must be discarded.
+  VerseSet reset() => VerseSet(
+        id: id,
+        surahId: surahId,
+        startVerse: startVerse,
+        endVerse: endVerse,
+      );
+
+  VerseSet copyWith({
+    MemorizationStatus? status,
+    DateTime? startedAt,
+    DateTime? memorizedAt,
+    bool clearMemorizedAt = false,
+    DateTime? lastReviewAt,
+    double? lastQuality,
+    int? reviewCount,
+    int? sessionCount,
+    double? qualitySum,
+    int? successStreak,
+    double? easinessFactor,
+    int? repetitionCount,
+    int? intervalDays,
+    DateTime? nextReviewAt,
+    bool clearNextReviewAt = false,
+  }) {
+    return VerseSet(
+      id: id,
+      surahId: surahId,
+      startVerse: startVerse,
+      endVerse: endVerse,
+      status: status ?? this.status,
+      startedAt: startedAt ?? this.startedAt,
+      memorizedAt: clearMemorizedAt ? null : (memorizedAt ?? this.memorizedAt),
+      lastReviewAt: lastReviewAt ?? this.lastReviewAt,
+      lastQuality: lastQuality ?? this.lastQuality,
+      reviewCount: reviewCount ?? this.reviewCount,
+      sessionCount: sessionCount ?? this.sessionCount,
+      qualitySum: qualitySum ?? this.qualitySum,
+      successStreak: successStreak ?? this.successStreak,
+      easinessFactor: easinessFactor ?? this.easinessFactor,
+      repetitionCount: repetitionCount ?? this.repetitionCount,
+      intervalDays: intervalDays ?? this.intervalDays,
+      nextReviewAt:
+          clearNextReviewAt ? null : (nextReviewAt ?? this.nextReviewAt),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'surahId': surahId,
+        'startVerse': startVerse,
+        'endVerse': endVerse,
+        'status': status.name,
+        'startedAt': startedAt?.toIso8601String(),
+        'memorizedAt': memorizedAt?.toIso8601String(),
+        'lastReviewAt': lastReviewAt?.toIso8601String(),
+        'lastQuality': lastQuality,
+        'reviewCount': reviewCount,
+        'sessionCount': sessionCount,
+        'qualitySum': qualitySum,
+        'successStreak': successStreak,
+        'easinessFactor': easinessFactor,
+        'repetitionCount': repetitionCount,
+        'intervalDays': intervalDays,
+        'nextReviewAt': nextReviewAt?.toIso8601String(),
+      };
+
+  factory VerseSet.fromJson(Map<String, dynamic> json) {
+    DateTime? date(String key) =>
+        json[key] == null ? null : DateTime.tryParse(json[key] as String);
+    return VerseSet(
+      id: json['id'] as String,
+      surahId: json['surahId'] as int,
+      startVerse: json['startVerse'] as int,
+      endVerse: json['endVerse'] as int,
+      status: MemorizationStatus.values.firstWhere(
+        (s) => s.name == json['status'],
+        orElse: () => MemorizationStatus.notStarted,
+      ),
+      startedAt: date('startedAt'),
+      memorizedAt: date('memorizedAt'),
+      lastReviewAt: date('lastReviewAt'),
+      lastQuality: (json['lastQuality'] as num?)?.toDouble(),
+      reviewCount: json['reviewCount'] as int? ?? 0,
+      sessionCount: json['sessionCount'] as int? ?? 0,
+      qualitySum: (json['qualitySum'] as num?)?.toDouble() ?? 0.0,
+      successStreak: json['successStreak'] as int? ?? 0,
+      easinessFactor: (json['easinessFactor'] as num?)?.toDouble() ?? 2.5,
+      repetitionCount: json['repetitionCount'] as int? ?? 0,
+      intervalDays: json['intervalDays'] as int? ?? 0,
+      nextReviewAt: date('nextReviewAt'),
+    );
+  }
+
+  @override
+  String toString() => 'VerseSet($id ${status.name})';
 }

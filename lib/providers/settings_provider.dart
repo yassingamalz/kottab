@@ -1,189 +1,135 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:kottab/data/app_preferences.dart';
+import 'package:kottab/data/app_repository.dart';
+import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/user_model.dart';
+import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/services/backup_service.dart';
+import 'package:kottab/services/notification_service.dart';
 
-/// Provider to manage app settings
+/// Outcome of an import attempt, for the UI.
+enum ImportOutcome { imported, cancelled, invalid }
+
+/// Appearance, notifications, profile and data management.
 class SettingsProvider extends ChangeNotifier {
-  User? _user;
-  bool _isLoading = true;
-  ThemeMode _themeMode = ThemeMode.light;
-  bool _notificationsEnabled = true;
-  bool _reminderNotificationsEnabled = true;
-  bool _achievementNotificationsEnabled = true;
-  TimeOfDay _reminderTime = const TimeOfDay(hour: 20, minute: 0);
-
-  SettingsProvider() {
-    _loadData();
+  SettingsProvider(
+    this._store, {
+    NotificationService? notifications,
+    BackupService? backup,
+  })  : _notifications = notifications ?? NotificationService(),
+        _backup = backup ?? const BackupService() {
+    _store.addListener(notifyListeners);
   }
 
-  /// Initialize by loading user settings
-  Future<void> _loadData() async {
-    _isLoading = true;
-    notifyListeners();
+  final AppStore _store;
+  final NotificationService _notifications;
+  final BackupService _backup;
 
-    try {
-      _user = await AppPreferences.loadUser();
+  String? _lastImportError;
+  String? get lastImportError => _lastImportError;
 
-      if (_user != null) {
-        // Load theme mode
-        final themeString = _user!.settings['theme'] as String? ?? 'light';
-        _themeMode = _getThemeModeFromString(themeString);
+  bool get isLoading => !_store.isLoaded;
+  AppSettings get settings => _store.settings;
+  User get user => _store.user;
 
-        // Load notification settings
-        _notificationsEnabled = _user!.settings['notifications'] as bool? ?? true;
-        _reminderNotificationsEnabled = _user!.settings['reminderNotifications'] as bool? ?? true;
-        _achievementNotificationsEnabled = _user!.settings['achievementNotifications'] as bool? ?? true;
+  ThemeMode get themeMode => settings.themeMode;
+  bool get notificationsEnabled => settings.notificationsEnabled;
+  bool get reminderEnabled => settings.reminderEnabled;
+  bool get achievementNotificationsEnabled =>
+      settings.achievementNotificationsEnabled;
+  TimeOfDay get reminderTime => settings.reminderTime;
+  bool get notificationsAvailable => _notifications.isAvailable;
 
-        // Load reminder time
-        final reminderHour = _user!.settings['reminderHour'] as int? ?? 20;
-        final reminderMinute = _user!.settings['reminderMinute'] as int? ?? 0;
-        _reminderTime = TimeOfDay(hour: reminderHour, minute: reminderMinute);
-      }
-    } catch (e) {
-      print('Error loading settings: $e');
+  /// Initialises the notification plugin and aligns the OS schedule with
+  /// the stored settings. Call once after the store has loaded.
+  Future<void> initNotifications() async {
+    await _notifications.init();
+    await _syncReminder();
+  }
+
+  Future<void> _syncReminder() async {
+    if (settings.notificationsEnabled && settings.reminderEnabled) {
+      await _notifications.scheduleDailyReminder(settings.reminderTime);
+    } else {
+      await _notifications.cancelDailyReminder();
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
-  /// Refresh settings data
-  Future<void> refreshData() async {
-    await _loadData();
-  }
-
-  /// Get the current user
-  User? get user => _user;
-
-  /// Check if data is still loading
-  bool get isLoading => _isLoading;
-
-  /// Get the current theme mode
-  ThemeMode get themeMode => _themeMode;
-
-  /// Check if notifications are enabled
-  bool get notificationsEnabled => _notificationsEnabled;
-
-  /// Check if reminder notifications are enabled
-  bool get reminderNotificationsEnabled => _reminderNotificationsEnabled;
-
-  /// Check if achievement notifications are enabled
-  bool get achievementNotificationsEnabled => _achievementNotificationsEnabled;
-
-  /// Get the reminder time
-  TimeOfDay get reminderTime => _reminderTime;
-
-  /// Update the theme mode
-  Future<void> setThemeMode(ThemeMode mode) async {
-    _themeMode = mode;
-
-    // Save to preferences
-    if (_user != null) {
-      await AppPreferences.saveSetting('theme', mode.toString().split('.').last);
+  Future<void> notifyAchievement(String title, String description) async {
+    if (!settings.notificationsEnabled || !settings.achievementNotificationsEnabled) {
+      return;
     }
-
-    notifyListeners();
+    await _notifications.showAchievement(title, description);
   }
 
-  /// Update notification settings
-  Future<void> setNotificationsEnabled(bool enabled) async {
-    _notificationsEnabled = enabled;
+  // ------------------------------------------------------------ appearance
 
-    // Save to preferences
-    if (_user != null) {
-      await AppPreferences.saveSetting('notifications', enabled);
+  Future<void> setThemeMode(ThemeMode mode) =>
+      _store.updateSettings((s) => s.copyWith(themeMode: mode));
+
+  // ---------------------------------------------------------- notifications
+
+  /// Returns false when the OS denied permission (the toggle stays off).
+  Future<bool> setNotificationsEnabled(bool enabled) async {
+    if (enabled) {
+      final granted = await _notifications.requestPermission();
+      if (!granted) return false;
     }
-
-    notifyListeners();
+    await _store.updateSettings((s) => s.copyWith(notificationsEnabled: enabled));
+    await _syncReminder();
+    return true;
   }
 
-  /// Update reminder notification settings
-  Future<void> setReminderNotificationsEnabled(bool enabled) async {
-    _reminderNotificationsEnabled = enabled;
-
-    // Save to preferences
-    if (_user != null) {
-      await AppPreferences.saveSetting('reminderNotifications', enabled);
-    }
-
-    notifyListeners();
+  Future<void> setReminderEnabled(bool enabled) async {
+    await _store.updateSettings((s) => s.copyWith(reminderEnabled: enabled));
+    await _syncReminder();
   }
 
-  /// Update achievement notification settings
-  Future<void> setAchievementNotificationsEnabled(bool enabled) async {
-    _achievementNotificationsEnabled = enabled;
+  Future<void> setAchievementNotificationsEnabled(bool enabled) =>
+      _store.updateSettings((s) => s.copyWith(achievementNotificationsEnabled: enabled));
 
-    // Save to preferences
-    if (_user != null) {
-      await AppPreferences.saveSetting('achievementNotifications', enabled);
-    }
-
-    notifyListeners();
-  }
-
-  /// Update reminder time
   Future<void> setReminderTime(TimeOfDay time) async {
-    _reminderTime = time;
-
-    // Save to preferences
-    if (_user != null) {
-      await AppPreferences.saveSetting('reminderHour', time.hour);
-      await AppPreferences.saveSetting('reminderMinute', time.minute);
-    }
-
-    notifyListeners();
+    await _store.updateSettings((s) => s.copyWith(reminderTime: time));
+    await _syncReminder();
   }
 
-  /// Update user display name
-  Future<void> setUserName(String name) async {
-    if (_user == null) return;
+  // --------------------------------------------------------------- profile
 
-    final updatedUser = _user!.copyWith(name: name);
-    await AppPreferences.saveUser(updatedUser);
-    _user = updatedUser;
+  Future<void> setUserName(String name) => _store.setUserName(name);
 
-    notifyListeners();
-  }
+  // ------------------------------------------------------------------ data
 
-  /// Reset all user data
   Future<void> resetAllData() async {
-    await AppPreferences.clearAllData();
-
-    // Create a new user
-    final newUser = User.create();
-    await AppPreferences.saveUser(newUser);
-    _user = newUser;
-
-    // Reset settings to defaults
-    _themeMode = ThemeMode.light;
-    _notificationsEnabled = true;
-    _reminderNotificationsEnabled = true;
-    _achievementNotificationsEnabled = true;
-    _reminderTime = const TimeOfDay(hour: 20, minute: 0);
-
-    notifyListeners();
+    await _store.resetAll();
+    await _syncReminder();
   }
 
-  /// Export user data as JSON
-  Map<String, dynamic> exportUserData() {
-    if (_user == null) {
-      return {};
-    }
+  /// Opens the system share sheet with a backup file.
+  Future<bool> exportData() =>
+      _backup.exportToShareSheet(_store.exportJson(), _store.now);
 
-    return _user!.toJson();
+  /// Picks a backup file and replaces all data with it.
+  Future<ImportOutcome> importData() async {
+    _lastImportError = null;
+    try {
+      final document = await _backup.pickBackupDocument();
+      if (document == null) return ImportOutcome.cancelled;
+      await _store.importJson(document);
+      await _syncReminder();
+      return ImportOutcome.imported;
+    } on ImportFormatException catch (e) {
+      _lastImportError = e.message;
+      notifyListeners();
+      return ImportOutcome.invalid;
+    } catch (e) {
+      _lastImportError = 'تعذّر الاستيراد: $e';
+      notifyListeners();
+      return ImportOutcome.invalid;
+    }
   }
 
-  /// Get ThemeMode from string
-  ThemeMode _getThemeModeFromString(String theme) {
-    switch (theme) {
-      case 'dark':
-        return ThemeMode.dark;
-      case 'system':
-        return ThemeMode.system;
-      case 'light':
-      default:
-        return ThemeMode.light;
-    }
+  @override
+  void dispose() {
+    _store.removeListener(notifyListeners);
+    super.dispose();
   }
 }

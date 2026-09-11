@@ -1,6 +1,6 @@
 import 'package:kottab/models/verse_set_model.dart';
 
-/// Model representing a Surah (chapter) of the Quran
+/// A surah (chapter) with its verse sets and their current state.
 class Surah {
   final int id;
   final String name;
@@ -16,72 +16,42 @@ class Surah {
     this.verseSets = const [],
   });
 
-  /// Calculate the memorization progress of this Surah
-  double get memorizedPercentage {
-    if (verseSets.isEmpty) return 0.0;
+  /// Ayat in memorized sets.
+  int get memorizedVerseCount => verseSets
+      .where((s) => s.status == MemorizationStatus.memorized)
+      .fold(0, (sum, s) => sum + s.verseCount);
 
-    int memorizedVerses = 0;
-    for (var set in verseSets) {
-      if (set.status == MemorizationStatus.memorized) {
-        memorizedVerses += set.verseCount;
-      } else if (set.status == MemorizationStatus.inProgress) {
-        // Count partial progress for in-progress sets
-        memorizedVerses += (set.verseCount * set.progressPercentage).round();
-      }
+  /// Ayat in sets that are started but not yet memorized.
+  int get inProgressVerseCount => verseSets
+      .where((s) => s.status == MemorizationStatus.inProgress)
+      .fold(0, (sum, s) => sum + s.verseCount);
+
+  bool get isMemorized =>
+      verseSets.isNotEmpty && verseSets.every((s) => s.isMemorized);
+
+  bool get isStarted => verseSets.any((s) => s.isStarted);
+
+  /// Fraction of the surah that is fully memorized.
+  double get memorizedPercentage =>
+      verseCount == 0 ? 0.0 : memorizedVerseCount / verseCount;
+
+  /// Fraction including partial credit for in-progress sets.
+  double progressPercentage(int reviewsToGraduate) {
+    if (verseCount == 0) return 0.0;
+    double verses = 0;
+    for (final s in verseSets) {
+      verses += s.verseCount * s.progress(reviewsToGraduate);
     }
-
-    return memorizedVerses / verseCount;
+    return (verses / verseCount).clamp(0.0, 1.0);
   }
 
-  /// Get the total number of memorized verses in this Surah
-  int get memorizedVerseCount {
-    int count = 0;
-    for (var set in verseSets) {
-      if (set.status == MemorizationStatus.memorized) {
-        count += set.verseCount;
-      }
-    }
-    return count;
-  }
-
-  /// Create a copy of this Surah with updated fields
-  Surah copyWith({
-    int? id,
-    String? name,
-    String? arabicName,
-    int? verseCount,
-    List<VerseSet>? verseSets,
-  }) {
+  Surah copyWith({List<VerseSet>? verseSets}) {
     return Surah(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      arabicName: arabicName ?? this.arabicName,
-      verseCount: verseCount ?? this.verseCount,
+      id: id,
+      name: name,
+      arabicName: arabicName,
+      verseCount: verseCount,
       verseSets: verseSets ?? this.verseSets,
-    );
-  }
-
-  /// Convert the Surah to a JSON map
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'arabicName': arabicName,
-      'verseCount': verseCount,
-      'verseSets': verseSets.map((set) => set.toJson()).toList(),
-    };
-  }
-
-  /// Create a Surah from a JSON map
-  factory Surah.fromJson(Map<String, dynamic> json) {
-    return Surah(
-      id: json['id'],
-      name: json['name'],
-      arabicName: json['arabicName'],
-      verseCount: json['verseCount'],
-      verseSets: (json['verseSets'] as List?)
-          ?.map((e) => VerseSet.fromJson(e))
-          .toList() ?? [],
     );
   }
 }

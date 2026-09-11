@@ -1,102 +1,48 @@
-/// Model for tracking memorization statistics
+/// Derived statistics. Never persisted — recomputed from the verse sets and
+/// the session log by [StatisticsService].
 class Statistics {
-  final int totalMemorizedVerses;
+  static const int quranVerseCount = 6236;
+
+  /// Ayat in sets with status `memorized`.
+  final int memorizedVerses;
+
+  /// Ayat in sets with status `inProgress`.
+  final int inProgressVerses;
+  final int memorizedSurahs;
+  final int totalSessions;
   final int totalReviews;
-  final Map<String, int> reviewsByDay; // Map of day name to count
-  final String mostReviewedSet;
+
+  /// Session counts keyed by [DateTime.weekday] (1 = Monday … 7 = Sunday).
+  final Map<int, int> sessionsByWeekday;
+  final String mostReviewedSetLabel;
   final int mostReviewedSetCount;
-  final double averageReviewQuality;
+
+  /// Average quality over all sessions, 0.0 – 1.0.
+  final double averageQuality;
   final int currentStreak;
   final int longestStreak;
   final int daysActive;
+  final DateTime? lastActivity;
 
   const Statistics({
-    this.totalMemorizedVerses = 0,
+    this.memorizedVerses = 0,
+    this.inProgressVerses = 0,
+    this.memorizedSurahs = 0,
+    this.totalSessions = 0,
     this.totalReviews = 0,
-    this.reviewsByDay = const {},
-    this.mostReviewedSet = '',
+    this.sessionsByWeekday = const {},
+    this.mostReviewedSetLabel = '',
     this.mostReviewedSetCount = 0,
-    this.averageReviewQuality = 0.0,
+    this.averageQuality = 0.0,
     this.currentStreak = 0,
     this.longestStreak = 0,
     this.daysActive = 0,
+    this.lastActivity,
   });
 
-  /// The percentage of the Quran memorized
-  double get quranPercentage {
-    const totalVerses = 6236; // Total verses in the Quran
-    return totalMemorizedVerses / totalVerses;
-  }
+  /// Fraction of the Quran memorized (memorized sets only).
+  double get quranPercentage => memorizedVerses / quranVerseCount;
 
-  /// Create a copy of this statistics with updated fields
-  Statistics copyWith({
-    int? totalMemorizedVerses,
-    int? totalReviews,
-    Map<String, int>? reviewsByDay,
-    String? mostReviewedSet,
-    int? mostReviewedSetCount,
-    double? averageReviewQuality,
-    int? currentStreak,
-    int? longestStreak,
-    int? daysActive,
-  }) {
-    return Statistics(
-      totalMemorizedVerses: totalMemorizedVerses ?? this.totalMemorizedVerses,
-      totalReviews: totalReviews ?? this.totalReviews,
-      reviewsByDay: reviewsByDay ?? this.reviewsByDay,
-      mostReviewedSet: mostReviewedSet ?? this.mostReviewedSet,
-      mostReviewedSetCount: mostReviewedSetCount ?? this.mostReviewedSetCount,
-      averageReviewQuality: averageReviewQuality ?? this.averageReviewQuality,
-      currentStreak: currentStreak ?? this.currentStreak,
-      longestStreak: longestStreak ?? this.longestStreak,
-      daysActive: daysActive ?? this.daysActive,
-    );
-  }
-
-  /// Convert the statistics to a JSON map
-  Map<String, dynamic> toJson() {
-    return {
-      'totalMemorizedVerses': totalMemorizedVerses,
-      'totalReviews': totalReviews,
-      'reviewsByDay': reviewsByDay,
-      'mostReviewedSet': mostReviewedSet,
-      'mostReviewedSetCount': mostReviewedSetCount,
-      'averageReviewQuality': averageReviewQuality,
-      'currentStreak': currentStreak,
-      'longestStreak': longestStreak,
-      'daysActive': daysActive,
-    };
-  }
-
-  /// Create statistics from a JSON map
-  factory Statistics.fromJson(Map<String, dynamic> json) {
-    return Statistics(
-      totalMemorizedVerses: json['totalMemorizedVerses'] ?? 0,
-      totalReviews: json['totalReviews'] ?? 0,
-      reviewsByDay: (json['reviewsByDay'] as Map<String, dynamic>?)?.map(
-            (key, value) => MapEntry(key, value as int),
-      ) ?? {},
-      mostReviewedSet: json['mostReviewedSet'] ?? '',
-      mostReviewedSetCount: json['mostReviewedSetCount'] ?? 0,
-      averageReviewQuality: json['averageReviewQuality'] ?? 0.0,
-      currentStreak: json['currentStreak'] ?? 0,
-      longestStreak: json['longestStreak'] ?? 0,
-      daysActive: json['daysActive'] ?? 0,
-    );
-  }
-
-  /// Create default statistics
-  factory Statistics.initial() {
-    return const Statistics(
-      reviewsByDay: {
-        'Monday': 0,
-        'Tuesday': 0,
-        'Wednesday': 0,
-        'Thursday': 0,
-        'Friday': 0,
-        'Saturday': 0,
-        'Sunday': 0,
-      },
-    );
-  }
+  int get maxSessionsInAWeekday =>
+      sessionsByWeekday.values.fold(0, (m, v) => v > m ? v : m);
 }

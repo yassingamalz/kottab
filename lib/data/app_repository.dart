@@ -1,0 +1,350 @@
+import 'dart:convert';
+
+import 'package:kottab/data/quran_data.dart';
+import 'package:kottab/models/app_settings.dart';
+import 'package:kottab/models/memorization_session.dart';
+import 'package:kottab/models/user_model.dart';
+import 'package:kottab/models/verse_set_model.dart';
+import 'package:kottab/services/memorization_rules.dart';
+import 'package:kottab/utils/app_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Everything the app persists, loaded in one go.
+class AppSnapshot {
+  final User user;
+  final AppSettings settings;
+
+  /// Only sets that have been touched (state != notStarted). Keyed by id.
+  final Map<String, VerseSet> sets;
+  final List<MemorizationSession> sessions;
+  final Map<String, DateTime> achievementsUnlockedAt;
+
+  const AppSnapshot({
+    required this.user,
+    required this.settings,
+    required this.sets,
+    required this.sessions,
+    required this.achievementsUnlockedAt,
+  });
+
+  AppSnapshot copyWith({
+    User? user,
+    AppSettings? settings,
+    Map<String, VerseSet>? sets,
+    List<MemorizationSession>? sessions,
+    Map<String, DateTime>? achievementsUnlockedAt,
+  }) {
+    return AppSnapshot(
+      user: user ?? this.user,
+      settings: settings ?? this.settings,
+      sets: sets ?? this.sets,
+      sessions: sessions ?? this.sessions,
+      achievementsUnlockedAt: achievementsUnlockedAt ?? this.achievementsUnlockedAt,
+    );
+  }
+}
+
+/// Thrown when an import document cannot be understood.
+class ImportFormatException implements Exception {
+  final String message;
+  const ImportFormatException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// SharedPreferences-backed storage with JSON documents per concern.
+class AppRepository {
+  static const String keyUser = 'kottab.v1.user';
+  static const String keySettings = 'kottab.v1.settings';
+  static const String keySets = 'kottab.v1.sets';
+  static const String keySessions = 'kottab.v1.sessions';
+  static const String keyAchievements = 'kottab.v1.achievements';
+  static const String keySearchHistory = 'kottab.v1.search_history';
+
+  /// Kept under its legacy name so existing installs skip onboarding.
+  static const String keyOnboardingDone = 'app_initialized';
+
+  static const int maxStoredSessions = 5000;
+  static const int exportFormatVersion = 1;
+
+  // Legacy (pre-1.0) keys — migrated once, then removed.
+  static const String _legacyUser = 'user_data';
+  static const String _legacyStats = 'statistics_data';
+  static const String _legacyMemorized = 'memorized_sets';
+  static const String _legacyInProgress = 'in_progress_sets';
+  static const String _legacyProgressPrefix = 'progress_';
+
+  SharedPreferences? _prefs;
+
+  Future<SharedPreferences> get _p async =>
+      _prefs ??= await SharedPreferences.getInstance();
+
+  // ---------------------------------------------------------------- load
+
+  Future<AppSnapshot> load({required DateTime now}) async {
+    final prefs = await _p;
+    final hasLegacyUser = !prefs.containsKey(keyUser) && prefs.containsKey(_legacyUser);
+    if (hasLegacyUser ||
+        prefs.containsKey(_legacyMemorized) ||
+        prefs.containsKey(_legacyInProgress)) {
+      await _migrateLegacy(prefs, now);
+    }
+
+    final user = _readJson(prefs, keyUser, User.fromJson) ?? User.create(now: now);
+    final settings =
+        _readJson(prefs, keySettings, AppSettings.fromJson) ?? const AppSettings();
+
+    final sets = <String, VerseSet>{};
+    final setsRaw = _readJson<Map<String, dynamic>>(prefs, keySets, (j) => j);
+    if (setsRaw != null) {
+      for (final entry in setsRaw.entries) {
+        try {
+          final set = VerseSet.fromJson(entry.value as Map<String, dynamic>);
+          if (QuranData.findSet(set.id) != null) sets[set.id] = set;
+        } catch (e) {
+          AppLogger.e('Skipping corrupt set ${entry.key}', error: e);
+        }
+      }
+    }
+
+    final sessions = <MemorizationSession>[];
+    final sessionsRaw = _readJsonList(prefs, keySessions);
+    for (final item in sessionsRaw) {
+      try {
+        sessions.add(MemorizationSession.fromJson(item as Map<String, dynamic>));
+      } catch (e) {
+        AppLogger.e('Skipping corrupt session', error: e);
+      }
+    }
+    sessions.sort((a, b) => a.date.compareTo(b.date));
+
+    final unlocked = <String, DateTime>{};
+    final unlockedRaw = _readJson<Map<String, dynamic>>(prefs, keyAchievements, (j) => j);
+    unlockedRaw?.forEach((id, value) {
+      final d = DateTime.tryParse(value as String? ?? '');
+      if (d != null) unlocked[id] = d;
+    });
+
+    return AppSnapshot(
+      user: user,
+      settings: settings,
+      sets: sets,
+      sessions: sessions,
+      achievementsUnlockedAt: unlocked,
+    );
+  }
+
+  // ---------------------------------------------------------------- save
+
+  Future<void> saveUser(User user) async =>
+      (await _p).setString(keyUser, jsonEncode(user.toJson()));
+
+  Future<void> saveSettings(AppSettings settings) async =>
+      (await _p).setString(keySettings, jsonEncode(settings.toJson()));
+
+  Future<void> saveSets(Map<String, VerseSet> sets) async {
+    final json = {
+      for (final e in sets.entries)
+        if (e.value.isStarted) e.key: e.value.toJson(),
+    };
+    await (await _p).setString(keySets, jsonEncode(json));
+  }
+
+  Future<void> saveSessions(List<MemorizationSession> sessions) async {
+    final kept = sessions.length > maxStoredSessions
+        ? sessions.sublist(sessions.length - maxStoredSessions)
+        : sessions;
+    await (await _p)
+        .setString(keySessions, jsonEncode(kept.map((s) => s.toJson()).toList()));
+  }
+
+  Future<void> saveAchievements(Map<String, DateTime> unlockedAt) async {
+    await (await _p).setString(
+      keyAchievements,
+      jsonEncode({for (final e in unlockedAt.entries) e.key: e.value.toIso8601String()}),
+    );
+  }
+
+  Future<void> saveAll(AppSnapshot s) async {
+    await saveUser(s.user);
+    await saveSettings(s.settings);
+    await saveSets(s.sets);
+    await saveSessions(s.sessions);
+    await saveAchievements(s.achievementsUnlockedAt);
+  }
+
+  /// Removes every piece of user data (settings and onboarding flag included).
+  Future<void> clearAll() async {
+    final prefs = await _p;
+    for (final key in prefs.getKeys().toList()) {
+      if (key.startsWith('kottab.') ||
+          key == _legacyUser ||
+          key == _legacyStats ||
+          key == _legacyMemorized ||
+          key == _legacyInProgress ||
+          key.startsWith(_legacyProgressPrefix)) {
+        await prefs.remove(key);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- misc
+
+  Future<bool> isOnboardingDone() async =>
+      (await _p).getBool(keyOnboardingDone) ?? false;
+
+  Future<void> setOnboardingDone(bool done) async =>
+      (await _p).setBool(keyOnboardingDone, done);
+
+  Future<List<String>> loadSearchHistory() async =>
+      (await _p).getStringList(keySearchHistory) ?? const [];
+
+  Future<void> saveSearchHistory(List<String> history) async =>
+      (await _p).setStringList(keySearchHistory, history);
+
+  // ---------------------------------------------------------- export/import
+
+  static Map<String, dynamic> toExportJson(AppSnapshot s, {required DateTime now}) => {
+        'app': 'kottab',
+        'format': exportFormatVersion,
+        'exportedAt': now.toIso8601String(),
+        'user': s.user.toJson(),
+        'settings': s.settings.toJson(),
+        'sets': [for (final v in s.sets.values) if (v.isStarted) v.toJson()],
+        'sessions': s.sessions.map((e) => e.toJson()).toList(),
+        'achievements': {
+          for (final e in s.achievementsUnlockedAt.entries)
+            e.key: e.value.toIso8601String()
+        },
+      };
+
+  static AppSnapshot fromExportJson(Map<String, dynamic> json) {
+    if (json['app'] != 'kottab' || json['format'] is! int) {
+      throw const ImportFormatException('الملف ليس نسخة احتياطية من كتّاب');
+    }
+    if ((json['format'] as int) > exportFormatVersion) {
+      throw const ImportFormatException('النسخة الاحتياطية من إصدار أحدث من التطبيق');
+    }
+    try {
+      final sets = <String, VerseSet>{};
+      for (final item in (json['sets'] as List? ?? const [])) {
+        final set = VerseSet.fromJson(item as Map<String, dynamic>);
+        if (QuranData.findSet(set.id) != null) sets[set.id] = set;
+      }
+      final sessions = [
+        for (final item in (json['sessions'] as List? ?? const []))
+          MemorizationSession.fromJson(item as Map<String, dynamic>)
+      ]..sort((a, b) => a.date.compareTo(b.date));
+      final unlocked = <String, DateTime>{};
+      (json['achievements'] as Map<String, dynamic>? ?? const {}).forEach((k, v) {
+        final d = DateTime.tryParse(v as String? ?? '');
+        if (d != null) unlocked[k] = d;
+      });
+      return AppSnapshot(
+        user: User.fromJson(json['user'] as Map<String, dynamic>? ?? const {}),
+        settings: AppSettings.fromJson(json['settings'] as Map<String, dynamic>? ?? const {}),
+        sets: sets,
+        sessions: sessions,
+        achievementsUnlockedAt: unlocked,
+      );
+    } catch (e) {
+      throw ImportFormatException('تعذّر قراءة الملف: $e');
+    }
+  }
+
+  // ------------------------------------------------------------ migration
+
+  /// Converts the pre-1.0 storage (ID lists + a user blob) into the new
+  /// documents, then deletes the old keys. Sessions cannot be reconstructed.
+  Future<void> _migrateLegacy(SharedPreferences prefs, DateTime now) async {
+    AppLogger.d('Migrating legacy storage', tag: 'repository');
+    User user = User.create(now: now);
+    AppSettings settings = const AppSettings();
+    final legacyUser = prefs.getString(_legacyUser);
+    if (legacyUser != null && legacyUser.isNotEmpty) {
+      try {
+        final map = jsonDecode(legacyUser) as Map<String, dynamic>;
+        user = User.fromJson(map);
+        if (map['settings'] is Map<String, dynamic>) {
+          settings = AppSettings.fromLegacyMap(map['settings'] as Map<String, dynamic>);
+        }
+      } catch (e) {
+        AppLogger.e('Legacy user unreadable, starting fresh', error: e);
+      }
+    }
+
+    final sets = <String, VerseSet>{};
+    final anchor = now.subtract(const Duration(days: 1));
+    for (final id in prefs.getStringList(_legacyMemorized) ?? const []) {
+      final fresh = QuranData.findSet(id);
+      if (fresh == null) continue;
+      sets[id] = fresh.copyWith(
+        status: MemorizationStatus.memorized,
+        startedAt: anchor,
+        memorizedAt: anchor,
+        lastReviewAt: anchor,
+        lastQuality: 1.0,
+        sessionCount: 1,
+        qualitySum: 1.0,
+        successStreak: MemorizationRules.reviewsToGraduate,
+      );
+    }
+    for (final id in prefs.getStringList(_legacyInProgress) ?? const []) {
+      if (sets.containsKey(id)) continue;
+      final fresh = QuranData.findSet(id);
+      if (fresh == null) continue;
+      final progress = prefs.getDouble('$_legacyProgressPrefix$id') ?? 0.0;
+      sets[id] = fresh.copyWith(
+        status: MemorizationStatus.inProgress,
+        startedAt: anchor,
+        lastReviewAt: anchor,
+        lastQuality: progress,
+        sessionCount: 1,
+        qualitySum: progress,
+        successStreak: (progress * MemorizationRules.reviewsToGraduate)
+            .floor()
+            .clamp(0, MemorizationRules.reviewsToGraduate - 1),
+      );
+    }
+
+    await saveUser(user);
+    await saveSettings(settings);
+    await saveSets(sets);
+    await saveSessions(const []);
+    await saveAchievements(const {});
+
+    for (final key in prefs.getKeys().toList()) {
+      if (key == _legacyUser ||
+          key == _legacyStats ||
+          key == _legacyMemorized ||
+          key == _legacyInProgress ||
+          key.startsWith(_legacyProgressPrefix)) {
+        await prefs.remove(key);
+      }
+    }
+  }
+
+  // -------------------------------------------------------------- helpers
+
+  T? _readJson<T>(SharedPreferences prefs, String key, T Function(Map<String, dynamic>) parse) {
+    final raw = prefs.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return parse(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (e) {
+      AppLogger.e('Corrupt document $key', error: e);
+      return null;
+    }
+  }
+
+  List<dynamic> _readJsonList(SharedPreferences prefs, String key) {
+    final raw = prefs.getString(key);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return jsonDecode(raw) as List<dynamic>;
+    } catch (e) {
+      AppLogger.e('Corrupt list $key', error: e);
+      return const [];
+    }
+  }
+}

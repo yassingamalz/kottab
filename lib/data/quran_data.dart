@@ -1,10 +1,19 @@
 import 'package:kottab/models/surah_model.dart';
 import 'package:kottab/models/verse_set_model.dart';
 
-/// A data provider class that contains static Quran data
+/// Static Quran metadata (114 surahs, Hafs/Kufi ayah counts) and the fixed
+/// division of every surah into verse sets.
 class QuranData {
-  /// Get all surahs of the Quran
-  static List<Surah> getAllSurahs() {
+  QuranData._();
+
+  static List<Surah>? _surahs;
+  static Map<int, List<VerseSet>>? _setsBySurah;
+  static Map<String, VerseSet>? _setsById;
+
+  /// All surahs in mushaf order (without state). Cached.
+  static List<Surah> getAllSurahs() => _surahs ??= _buildSurahs();
+
+  static List<Surah> _buildSurahs() {
     return [
       const Surah(
         id: 1,
@@ -695,61 +704,71 @@ class QuranData {
 
   /// Get a specific surah by ID
   static Surah getSurahById(int id) {
-    return getAllSurahs().firstWhere(
-          (surah) => surah.id == id,
-      orElse: () => throw Exception('Surah with ID $id not found'),
-    );
-  }
-
-  /// Get recommended verse set size for a specific surah
-  static int getRecommendedSetSize(int surahId) {
-    // Logic to determine appropriate set size based on surah
-    // For short surahs, the whole surah might be one set
-    // For longer surahs, 10 verses is a common recommendation
-    final surah = getSurahById(surahId);
-
-    if (surah.verseCount <= 10) {
-      return surah.verseCount;
-    } else if (surah.verseCount <= 50) {
-      return 5;
-    } else {
-      return 10;
+    if (id < 1 || id > 114) {
+      throw ArgumentError.value(id, 'id', 'Surah id must be 1..114');
     }
+    return getAllSurahs()[id - 1];
   }
 
-  /// Generate default verse sets for a surah with SM-2 parameters
-  static List<Map<String, dynamic>> generateDefaultSets(int surahId) {
+  static bool isValidSurahId(int id) => id >= 1 && id <= 114;
+
+  /// Recommended verse-set size for a surah: whole surah when it has
+  /// 10 ayat or fewer, 5 ayat up to 50, otherwise 10.
+  static int getRecommendedSetSize(int surahId) {
+    final surah = getSurahById(surahId);
+    if (surah.verseCount <= 10) return surah.verseCount;
+    if (surah.verseCount <= 50) return 5;
+    return 10;
+  }
+
+  /// The fixed verse sets of a surah (fresh state). Cached.
+  static List<VerseSet> setsForSurah(int surahId) {
+    _setsBySurah ??= {};
+    return _setsBySurah!.putIfAbsent(surahId, () => _buildSets(surahId));
+  }
+
+  static List<VerseSet> _buildSets(int surahId) {
     final surah = getSurahById(surahId);
     final setSize = getRecommendedSetSize(surahId);
-    final List<Map<String, dynamic>> sets = [];
-
-    int startVerse = 1;
-    while (startVerse <= surah.verseCount) {
-      // Calculate end verse respecting the surah boundary
-      int endVerse = startVerse + setSize - 1;
-      if (endVerse > surah.verseCount) {
-        endVerse = surah.verseCount;
-      }
-
-      // Create tomorrow's date for initial nextReviewDate
-      final now = DateTime.now();
-      final tomorrow = DateTime(now.year, now.month, now.day + 1);
-
-      sets.add({
-        'id': '$surahId:$startVerse-$endVerse',
-        'surahId': surahId,
-        'startVerse': startVerse,
-        'endVerse': endVerse,
-        'status': 0, // MemorizationStatus.notStarted
-        'repetitionCount': 0,
-        'easinessFactor': 2.5,
-        'interval': 1,
-        'nextReviewDate': tomorrow.toIso8601String(),
-      });
-
-      startVerse = endVerse + 1;
+    final sets = <VerseSet>[];
+    var start = 1;
+    while (start <= surah.verseCount) {
+      var end = start + setSize - 1;
+      if (end > surah.verseCount) end = surah.verseCount;
+      sets.add(VerseSet.fresh(surahId: surahId, startVerse: start, endVerse: end));
+      start = end + 1;
     }
-
     return sets;
+  }
+
+  /// Every verse set of the Quran in mushaf order (fresh state). Cached.
+  static List<VerseSet> allSets() {
+    return [for (final s in getAllSurahs()) ...setsForSurah(s.id)];
+  }
+
+  /// Look up a fresh set by its id, or `null` if the id is not a real set.
+  static VerseSet? findSet(String id) {
+    _setsById ??= {for (final set in allSets()) set.id: set};
+    return _setsById![id];
+  }
+
+  /// Fresh sets fully contained in `[startVerse, endVerse]` of a surah.
+  static List<VerseSet> setsInRange(int surahId, int startVerse, int endVerse) {
+    return setsForSurah(surahId)
+        .where((s) => s.startVerse >= startVerse && s.endVerse <= endVerse)
+        .toList();
+  }
+
+  /// Snaps an arbitrary range onto set boundaries (expanding outwards).
+  static ({int start, int end}) snapRange(int surahId, int startVerse, int endVerse) {
+    final sets = setsForSurah(surahId);
+    var start = sets.first.startVerse;
+    var end = sets.last.endVerse;
+    for (final s in sets) {
+      if (s.startVerse <= startVerse && startVerse <= s.endVerse) start = s.startVerse;
+      if (s.startVerse <= endVerse && endVerse <= s.endVerse) end = s.endVerse;
+    }
+    if (end < start) end = start;
+    return (start: start, end: end);
   }
 }
