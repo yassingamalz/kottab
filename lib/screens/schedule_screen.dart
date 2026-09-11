@@ -1,309 +1,116 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/models/app_settings.dart';
+import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/providers/schedule_provider.dart';
+import 'package:kottab/widgets/schedule/day_schedule.dart';
+import 'package:kottab/widgets/schedule/settings_item.dart';
+import 'package:kottab/widgets/sessions/session_modal_launcher.dart';
 import 'package:provider/provider.dart';
-import '../config/app_colors.dart';
-import '../widgets/schedule/settings_item.dart';
-import '../providers/schedule_provider.dart' as scheduleData;
-import '../widgets/schedule/day_schedule.dart';
 
-class ScheduleScreen extends StatefulWidget {
+/// 7-day plan (today + projection) and the algorithm settings.
+class ScheduleScreen extends StatelessWidget {
   const ScheduleScreen({super.key});
 
   @override
-  State<ScheduleScreen> createState() => _ScheduleScreenState();
-}
-
-class _ScheduleScreenState extends State<ScheduleScreen> with AutomaticKeepAliveClientMixin {
-  final ScrollController _scrollController = ScrollController();
-  bool _loadingData = true;
-  
-  // Keep the schedule data locally to prevent full reloads
-  List<scheduleData.DaySchedule> _weekSchedule = [];
-  Map<String, dynamic> _settings = {};
-  
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  void initState() {
-    super.initState();
-    // Initialize data when screen is first loaded
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refreshData();
-    });
-  }
-  
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-  
-  Future<void> _refreshData() async {
-    setState(() {
-      _loadingData = true;
-    });
-    
-    final provider = Provider.of<scheduleData.ScheduleProvider>(context, listen: false);
-    await provider.refreshData();
-    
-    setState(() {
-      _weekSchedule = provider.weekSchedule;
-      _settings = provider.settings;
-      _loadingData = false;
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    super.build(context);
-    
+    final provider = context.watch<ScheduleProvider>();
+    final today = context.read<AppStore>().now;
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+
+    if (provider.isLoading) return const Center(child: CircularProgressIndicator());
+
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Consumer<scheduleData.ScheduleProvider>(
-        builder: (context, scheduleProvider, child) {
-          // Use local data when loading to prevent UI jumps
-          final weekSchedule = _loadingData ? _weekSchedule : scheduleProvider.weekSchedule;
-          final settings = _loadingData ? _settings : scheduleProvider.settings;
-          
-          // Update local cache when provider has new data
-          if (!_loadingData && 
-              (weekSchedule != _weekSchedule || settings != _settings)) {
-            // Schedule the state update after rendering to avoid rebuild issues
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              setState(() {
-                _weekSchedule = weekSchedule;
-                _settings = settings;
-              });
-            });
-          }
-          
-          if (_loadingData && weekSchedule.isEmpty) {
-            return _buildLoadingState();
-          }
-
-          return _buildScheduleContent(scheduleProvider, weekSchedule);
-        },
-      ),
-    );
-  }
-
-  /// Build loading state UI
-  Widget _buildLoadingState() {
-    return const Center(
-      child: CircularProgressIndicator(),
-    );
-  }
-
-  /// Build schedule content
-  Widget _buildScheduleContent(scheduleData.ScheduleProvider provider, List<scheduleData.DaySchedule> weekSchedule) {
-    return RefreshIndicator(
-      onRefresh: _refreshData,
-      child: ListView(
-        controller: _scrollController,
-        children: [
-          // Weekly Schedule Section
-          Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            child: Column(
-              children: [
-                // Header
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    gradient: LinearGradient(
-                      colors: [AppColors.primary, Color(0xFF10B981)],
-                      begin: Alignment.centerRight,
-                      end: Alignment.centerLeft,
-                    ),
-                  ),
-                  child: Text(
-                    'الجدول الأسبوعي',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-
-                // Days container with modern styling
-                Container(
-                  color: Colors.white,
-                  child: Column(
-                    children: weekSchedule.map((day) => 
-                      DaySchedule(day: day)
-                    ).toList(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Algorithm Settings Section
-          Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                // Header
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(12),
-                      topRight: Radius.circular(12),
-                    ),
-                    border: Border(
-                      bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1),
-                    ),
-                  ),
-                  child: Text(
-                    'إعدادات الخوارزمية',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                ),
-
-                // Settings
-                SettingsItem(
-                  title: 'آيات جديدة يوميًا',
-                  description: 'عدد الآيات الجديدة للحفظ',
-                  value: provider.dailyVerseTarget,
-                  maxValue: 30,
-                  onChanged: (value) {
-                    _updateSetting(provider, 'dailyVerseTarget', value);
-                  },
-                ),
-
-                SettingsItem(
-                  title: 'حجم مجموعة المراجعة',
-                  description: 'نطاق مراجعة الحفظ الحديث',
-                  value: provider.reviewSetSize,
-                  minValue: 5,
-                  maxValue: 50,
-                  onChanged: (value) {
-                    _updateSetting(provider, 'reviewSetSize', value);
-                  },
-                ),
-
-                SettingsItem(
-                  title: 'دورة المجموعة القديمة',
-                  description: 'أيام بين مراجعة المجموعات القديمة',
-                  value: provider.oldReviewCycle,
-                  minValue: 1,
-                  maxValue: 30,
-                  onChanged: (value) {
-                    _updateSetting(provider, 'oldReviewCycle', value);
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          // Algorithm explanation
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
+      child: RefreshIndicator(
+        onRefresh: () async => provider.refresh(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          children: [
+            for (var i = 0; i < provider.weekPlan.length; i++)
+              DaySchedule(
+                plan: provider.weekPlan[i],
+                isToday: i == 0,
+                today: today,
+                onTaskTap: (task) => startSessionForTask(context, task),
               ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Color(0x333B82F6),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x0F3B82F6),
-                  blurRadius: 4,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: Color(0x333B82F6),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          'i',
-                          style: TextStyle(
-                            color: Color(0xFF3B82F6),
-                            fontWeight: FontWeight.bold,
-                            fontStyle: FontStyle.italic,
-                          ),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.tune, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text('إعدادات الخوارزمية',
+                              style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                         ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'كيف تعمل خوارزمية المراجعة؟',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E40AF),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  'تستخدم الخوارزمية نظام التكرار المتباعد للمساعدة في تثبيت الحفظ. يتم مراجعة الآيات الجديدة بشكل متكرر في البداية، ثم تقل وتيرة المراجعة تدريجيًا مع تحسن الحفظ.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.6,
-                    color: Color(0xFF1E3A8A),
                   ),
-                ),
-              ],
+                  SettingsItem(
+                    title: 'آيات جديدة يوميًا',
+                    description: 'عدد الآيات الجديدة للحفظ كل يوم',
+                    value: provider.dailyVerseTarget,
+                    minValue: AppSettings.minDailyVerseTarget,
+                    maxValue: AppSettings.maxDailyVerseTarget,
+                    onChanged: provider.setDailyVerseTarget,
+                  ),
+                  SettingsItem(
+                    title: 'حجم مجموعة المراجعة',
+                    description: 'آخر كم آية محفوظة تُراجع يوميًا',
+                    value: provider.reviewWindowVerses,
+                    minValue: AppSettings.minReviewWindowVerses,
+                    maxValue: AppSettings.maxReviewWindowVerses,
+                    onChanged: provider.setReviewWindowVerses,
+                  ),
+                  SettingsItem(
+                    title: 'دورة المجموعة القديمة',
+                    description: 'أيام بين مراجعات المحفوظ القديم',
+                    value: provider.oldReviewCycleDays,
+                    minValue: AppSettings.minOldReviewCycleDays,
+                    maxValue: AppSettings.maxOldReviewCycleDays,
+                    onChanged: provider.setOldReviewCycleDays,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.tint(AppColors.secondary),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('كيف يعمل الجدول؟',
+                      style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: AppColors.secondary)),
+                  const SizedBox(height: 8),
+                  Text(
+                    '• حفظ جديد: مجموعات جديدة بترتيب المصحف بقدر الهدف اليومي.\n'
+                    '• مراجعة قريبة: آخر ما حفظته (بحجم مجموعة المراجعة) يُراجَع كل يوم.\n'
+                    '• مراجعة بعيدة: ما خرج من نافذة المراجعة يعود وفق التكرار المتباعد؛ '
+                    'تبدأ الفترة بدورة المجموعة القديمة وتطول كلما كانت جودة المراجعة أعلى.\n'
+                    '• تُعدّ المجموعة محفوظة بعد ثلاث مراجعات جيدة متتالية (٧٠٪ فأكثر).',
+                    style: text.bodySmall?.copyWith(color: colors.textSecondary, height: 1.6),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
-  }
-
-  // Update setting without causing full screen jumps
-  void _updateSetting(scheduleData.ScheduleProvider provider, String key, int value) async {
-    // Store current scroll position
-    final scrollPosition = _scrollController.position.pixels;
-    
-    // Update setting in the provider
-    await provider.updateSetting(key, value);
-    
-    // Restore scroll position after frame is built
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients && 
-          scrollPosition <= _scrollController.position.maxScrollExtent) {
-        _scrollController.jumpTo(scrollPosition);
-      }
-    });
   }
 }

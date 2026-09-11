@@ -3,296 +3,151 @@ import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/screens/help/about_screen.dart';
 import 'package:kottab/screens/help/faq_screen.dart';
 import 'package:kottab/screens/help/tutorial_screen.dart';
-import 'package:kottab/widgets/help/help_card.dart';
+import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// Project links used by help and about. Change here only.
+const String kProjectUrl = 'https://github.com/yassingamalz/kottab';
+const String kIssuesUrl = 'https://github.com/yassingamalz/kottab/issues';
+
+Future<void> openExternal(BuildContext context, Uri uri) async {
+  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) {
+    showCustomSnackBar(context: context, message: 'تعذّر فتح الرابط', type: SnackBarType.error);
+  }
+}
 
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('مساعدة ودعم'),
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+
+    Widget card({
+      required IconData icon,
+      required Color color,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+    }) {
+      return Material(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: colors.tint(color), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, color: color),
+                ),
+                const SizedBox(height: 12),
+                Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text(subtitle, style: text.bodySmall?.copyWith(color: colors.textSecondary), maxLines: 2),
+              ],
+            ),
+          ),
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+      );
+    }
+
+    Widget tip(IconData icon, String title, String body) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
-              Text(
-                'كيف يمكننا مساعدتك؟',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'اختر أحد الخيارات أدناه للحصول على المساعدة',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Help options
-              Row(
-                children: [
-                  // Tutorial
-                  Expanded(
-                    child: HelpCard(
-                      title: 'شاهد التعليمات',
-                      description: 'تعرف على كيفية استخدام التطبيق',
-                      icon: Icons.slideshow,
-                      iconColor: AppColors.blue,
-                      bgColor: AppColors.blueLight,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (context) => const TutorialScreen()),
-                        );
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(width: 16),
-
-                  // FAQ
-                  Expanded(
-                    child: HelpCard(
-                      title: 'الأسئلة الشائعة',
-                      description: 'إجابات للأسئلة المتكررة',
-                      icon: Icons.question_answer,
-                      iconColor: AppColors.purple,
-                      bgColor: AppColors.purpleLight,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (context) => const FAQScreen()),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              Row(
-                children: [
-                  // Contact us
-                  Expanded(
-                    child: HelpCard(
-                      title: 'تواصل معنا',
-                      description: 'تواصل مع فريق الدعم',
-                      icon: Icons.mail,
-                      iconColor: Colors.amber.shade700,
-                      bgColor: Colors.amber.shade100,
-                      onTap: () {
-                        _showContactDialog(context);
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(width: 16),
-
-                  // About
-                  Expanded(
-                    child: HelpCard(
-                      title: 'عن التطبيق',
-                      description: 'معلومات عن التطبيق والإصدار',
-                      icon: Icons.info,
-                      iconColor: AppColors.primary,
-                      bgColor: AppColors.primaryLight,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (context) => const AboutScreen()),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 32),
-
-              // Tips section
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.primary.withOpacity(0.2),
-                  ),
-                ),
+              Icon(icon, color: AppColors.primary, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.lightbulb,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'نصائح سريعة',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Quick tips
-                    _buildTip(
-                      context,
-                      title: 'التتابع اليومي',
-                      description: 'حافظ على تتابع يومي للحصول على أفضل النتائج في الحفظ.',
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    _buildTip(
-                      context,
-                      title: 'المراجعة المنتظمة',
-                      description: 'راجع محفوظاتك القديمة بانتظام لتثبيت الحفظ.',
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    _buildTip(
-                      context,
-                      title: 'استخدم الإشعارات',
-                      description: 'فعّل الإشعارات للتذكير بالحفظ والمراجعة.',
-                    ),
+                    Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(body, style: text.bodySmall?.copyWith(color: colors.textSecondary, height: 1.5)),
                   ],
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
+        );
 
-  /// Build a tip widget
-  Widget _buildTip(
-      BuildContext context, {
-        required String title,
-        required String description,
-      }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(
-          Icons.check_circle,
-          color: AppColors.primary,
-          size: 18,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('مساعدة ودعم')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.15,
+              children: [
+                card(
+                  icon: Icons.play_circle_outline,
+                  color: AppColors.primary,
+                  title: 'شاهد التعليمات',
+                  subtitle: 'جولة سريعة في التطبيق',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TutorialScreen()),
+                  ),
                 ),
-              ),
-              Text(
-                description,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Show contact us dialog
-  void _showContactDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('تواصل معنا'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.mail,
-              size: 48,
-              color: AppColors.primary,
+                card(
+                  icon: Icons.quiz_outlined,
+                  color: AppColors.secondary,
+                  title: 'الأسئلة الشائعة',
+                  subtitle: 'كيف يعمل الحفظ والمراجعة',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const FaqScreen()),
+                  ),
+                ),
+                card(
+                  icon: Icons.bug_report_outlined,
+                  color: AppColors.amber,
+                  title: 'تواصل معنا',
+                  subtitle: 'أبلغ عن مشكلة أو اقترح ميزة',
+                  onTap: () => openExternal(context, Uri.parse(kIssuesUrl)),
+                ),
+                card(
+                  icon: Icons.info_outline,
+                  color: AppColors.purple,
+                  title: 'عن التطبيق',
+                  subtitle: 'الإصدار والخصوصية',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AboutScreen()),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'يمكنك التواصل معنا عبر:',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              leading: const Icon(Icons.email),
-              title: const Text('البريد الإلكتروني'),
-              subtitle: const Text('support@kottabapp.com'),
-              onTap: () {
-                // TODO: Open email client
-                Navigator.of(context).pop();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.message),
-              title: const Text('مراسلة مباشرة'),
-              subtitle: const Text('ارسل لنا رسالة مباشرة'),
-              onTap: () {
-                // TODO: Open chat support
-                Navigator.of(context).pop();
-                _showFeatureComingSoonDialog(context);
-              },
-            ),
+            const SizedBox(height: 24),
+            Text('نصائح للحفظ', style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            tip(Icons.local_fire_department, 'التتابع اليومي',
+                'الاستمرار على ورد صغير كل يوم أفضل من جلسات طويلة متباعدة.'),
+            tip(Icons.refresh, 'راجع قبل أن تحفظ',
+                'ابدأ بمراجعة القريب والبعيد ثم انتقل إلى الحفظ الجديد؛ التثبيت أهم من الكمية.'),
+            tip(Icons.tune, 'اضبط الهدف على قدرك',
+                'إن تراكمت المراجعات البعيدة فقلّل الآيات الجديدة أو وسّع دورة المجموعة القديمة من تبويب الجدول.'),
+            tip(Icons.notifications_active_outlined, 'استخدم التذكير',
+                'فعّل التذكير اليومي في وقت تكون فيه هادئ الذهن.'),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إغلاق'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Show feature coming soon dialog
-  void _showFeatureComingSoonDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('قادم قريباً'),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.engineering,
-              color: AppColors.primary,
-              size: 48,
-            ),
-            SizedBox(height: 16),
-            Text(
-              'هذه الميزة قادمة في الإصدارات القادمة. ترقبوا المزيد!',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('حسناً'),
-          ),
-        ],
       ),
     );
   }

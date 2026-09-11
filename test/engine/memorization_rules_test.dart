@@ -72,7 +72,9 @@ void main() {
 
     test('a memorized set that fails lapses back to in progress', () {
       var s = review(fresh(), 0.9, day: 1);
-      for (var d = 2; d <= 4; d++) s = review(s, 0.9, day: d);
+      for (var d = 2; d <= 4; d++) {
+        s = review(s, 0.9, day: d);
+      }
       expect(s.isMemorized, isTrue);
       s = review(s, 0.3, day: 10, old: true);
       expect(s.status, MemorizationStatus.inProgress);
@@ -120,7 +122,9 @@ void main() {
 
     test('EF never drops below 1.3', () {
       var s = review(fresh(), 0.9, day: 1);
-      for (var d = 2; d < 20; d++) s = review(s, 0.0, day: d, old: true);
+      for (var d = 2; d < 20; d++) {
+        s = review(s, 0.0, day: d, old: true);
+      }
       expect(s.easinessFactor, MemorizationRules.minEasiness);
     });
   });

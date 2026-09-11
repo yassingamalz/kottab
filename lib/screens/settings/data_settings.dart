@@ -1,275 +1,191 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/settings_provider.dart';
+import 'package:kottab/providers/statistics_provider.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:provider/provider.dart';
 
-class DataSettings extends StatelessWidget {
+class DataSettings extends StatefulWidget {
   const DataSettings({super.key});
 
   @override
+  State<DataSettings> createState() => _DataSettingsState();
+}
+
+class _DataSettingsState extends State<DataSettings> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _export() => _run(() async {
+        final ok = await context.read<SettingsProvider>().exportData();
+        if (!mounted) return;
+        if (!ok) {
+          showCustomSnackBar(
+              context: context, message: 'تعذّر إنشاء ملف النسخة الاحتياطية', type: SnackBarType.error);
+        }
+      });
+
+  Future<void> _import() => _run(() async {
+        final confirmed = await _confirm(
+          title: 'استيراد البيانات',
+          body: 'سيتم استبدال جميع بياناتك الحالية بمحتوى النسخة الاحتياطية. هل تريد المتابعة؟',
+          action: 'استيراد',
+        );
+        if (!confirmed || !mounted) return;
+        final settings = context.read<SettingsProvider>();
+        final outcome = await settings.importData();
+        if (!mounted) return;
+        switch (outcome) {
+          case ImportOutcome.imported:
+            showCustomSnackBar(context: context, message: 'تم استيراد البيانات بنجاح', type: SnackBarType.success);
+            break;
+          case ImportOutcome.cancelled:
+            break;
+          case ImportOutcome.invalid:
+            showCustomSnackBar(
+                context: context,
+                message: settings.lastImportError ?? 'الملف غير صالح',
+                type: SnackBarType.error);
+            break;
+        }
+      });
+
+  Future<void> _reset() => _run(() async {
+        final confirmed = await _confirm(
+          title: 'إعادة تعيين البيانات',
+          body: 'سيتم حذف كل التقدم والجلسات والإعدادات نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+          action: 'حذف كل شيء',
+          destructive: true,
+        );
+        if (!confirmed || !mounted) return;
+        await context.read<SettingsProvider>().resetAllData();
+        if (!mounted) return;
+        showCustomSnackBar(context: context, message: 'تمت إعادة تعيين البيانات', type: SnackBarType.info);
+      });
+
+  Future<bool> _confirm({
+    required String title,
+    required String body,
+    required String action,
+    bool destructive = false,
+  }) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('إلغاء')),
+            FilledButton(
+              style: destructive
+                  ? FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error)
+                  : null,
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      ),
+    );
+    return result ?? false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final stats = context.watch<StatisticsProvider>().statistics;
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+
+    Widget tile({
+      required IconData icon,
+      required Color color,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+    }) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.border),
+        ),
+        child: ListTile(
+          enabled: !_busy,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          title: Text(title),
+          subtitle: Text(subtitle),
+          trailing: _busy
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Icon(Icons.chevron_left, color: colors.textTertiary),
+          onTap: onTap,
+        ),
+      );
+    }
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('البيانات والنسخ الاحتياطي'),
-        ),
-        body: Consumer<SettingsProvider>(
-          builder: (context, settingsProvider, child) {
-            return ListView(
-              children: [
-                // Backup and restore section
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text(
-                    'النسخ الاحتياطي والاستعادة',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-
-                // Export data
-                _buildDataOption(
-                  context,
-                  title: 'تصدير البيانات',
-                  subtitle: 'تصدير بياناتك لملف',
-                  icon: Icons.upload_file,
-                  onTap: () {
-                    _showExportDialog(context, settingsProvider);
-                  },
-                ),
-
-                // Import data
-                _buildDataOption(
-                  context,
-                  title: 'استيراد البيانات',
-                  subtitle: 'استيراد بياناتك من ملف',
-                  icon: Icons.download,
-                  onTap: () {
-                    // TODO: Implement import functionality
-                    _showFeatureComingSoonDialog(context);
-                  },
-                ),
-
-                const Divider(height: 32),
-
-                // Data management section
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text(
-                    'إدارة البيانات',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-
-                // Update profile
-                _buildDataOption(
-                  context,
-                  title: 'تحديث بيانات الملف الشخصي',
-                  subtitle: 'تغيير اسمك وإعدادات أخرى',
-                  icon: Icons.person,
-                  onTap: () {
-                    _showUpdateProfileDialog(context, settingsProvider);
-                  },
-                ),
-
-                // Reset data
-                _buildDataOption(
-                  context,
-                  title: 'إعادة تعيين البيانات',
-                  subtitle: 'حذف جميع بياناتك وإعادة تعيين التطبيق',
-                  icon: Icons.delete_forever,
-                  iconColor: Colors.red.shade700,
-                  onTap: () {
-                    _showResetDataConfirmation(context, settingsProvider);
-                  },
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  /// Build a data option
-  Widget _buildDataOption(
-      BuildContext context, {
-        required String title,
-        required String subtitle,
-        required IconData icon,
-        required VoidCallback onTap,
-        Color? iconColor,
-      }) {
-    return ListTile(
-      leading: Icon(
-        icon,
-        color: iconColor ?? AppColors.primary,
-      ),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
-    );
-  }
-
-  /// Show export dialog
-  void _showExportDialog(BuildContext context, SettingsProvider provider) {
-    // In a real app, this would handle actual file export
-    // For now, just show a mock dialog
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('تصدير البيانات'),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
+        appBar: AppBar(title: const Text('البيانات والنسخ الاحتياطي')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            Icon(
-              Icons.check_circle,
-              color: AppColors.primary,
-              size: 48,
-            ),
-            SizedBox(height: 16),
-            Text(
-              'تم تصدير بياناتك بنجاح',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إغلاق'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Show update profile dialog
-  void _showUpdateProfileDialog(BuildContext context, SettingsProvider provider) {
-    final nameController = TextEditingController();
-    nameController.text = provider.user?.name ?? '';
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('تحديث الملف الشخصي'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'الاسم',
-                border: OutlineInputBorder(),
+            Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.tint(AppColors.primary),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                'بياناتك محفوظة على هذا الجهاز فقط: ${ArabicNumbers.toArabicDigits(stats.totalSessions)} جلسة، '
+                '${ArabicNumbers.formatVerseCount(stats.memorizedVerses)} محفوظة. '
+                'صدّر نسخة احتياطية قبل تغيير الجهاز.',
+                style: text.bodyMedium?.copyWith(color: AppColors.primary, height: 1.5),
               ),
             ),
-
-            const SizedBox(height: 16),
-
-            const Text(
-              'ستتم إضافة المزيد من الخيارات في الإصدارات القادمة.',
-              style: TextStyle(
-                fontStyle: FontStyle.italic,
-                color: AppColors.textSecondary,
-                fontSize: 12,
-              ),
+            tile(
+              icon: Icons.upload_outlined,
+              color: AppColors.blue,
+              title: 'تصدير نسخة احتياطية',
+              subtitle: 'ملف JSON يمكن حفظه أو مشاركته',
+              onTap: _export,
+            ),
+            tile(
+              icon: Icons.download_outlined,
+              color: AppColors.purple,
+              title: 'استيراد نسخة احتياطية',
+              subtitle: 'يستبدل البيانات الحالية بمحتوى الملف',
+              onTap: _import,
+            ),
+            const SizedBox(height: 8),
+            tile(
+              icon: Icons.delete_forever_outlined,
+              color: const Color(0xFFDC2626),
+              title: 'إعادة تعيين البيانات',
+              subtitle: 'حذف كل التقدم والجلسات والإعدادات',
+              onTap: _reset,
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إلغاء'),
-          ),
-          TextButton(
-            onPressed: () {
-              provider.setUserName(nameController.text);
-              Navigator.of(context).pop();
-              showCustomSnackBar(
-                context: context,
-                message: 'تم تحديث الملف الشخصي',
-                type: SnackBarType.success,
-              );
-            },
-            child: const Text('حفظ'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Show reset data confirmation dialog
-  void _showResetDataConfirmation(BuildContext context, SettingsProvider provider) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('إعادة تعيين البيانات'),
-        content: const Text(
-          'هذا سيؤدي إلى حذف جميع بياناتك وإعادة تعيين التطبيق. هذا الإجراء لا يمكن التراجع عنه. هل أنت متأكد؟',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إلغاء'),
-          ),
-          TextButton(
-            onPressed: () async {
-              await provider.resetAllData();
-              if (context.mounted) {
-                Navigator.of(context).pop();
-                showCustomSnackBar(
-                  context: context,
-                  message: 'تمت إعادة تعيين البيانات',
-                  type: SnackBarType.success,
-                );
-              }
-            },
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.red.shade700,
-            ),
-            child: const Text('إعادة تعيين'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Show feature coming soon dialog
-  void _showFeatureComingSoonDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('قادم قريباً'),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.engineering,
-              color: AppColors.primary,
-              size: 48,
-            ),
-            SizedBox(height: 16),
-            Text(
-              'هذه الميزة قادمة في الإصدارات القادمة. ترقبوا المزيد!',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('حسناً'),
-          ),
-        ],
       ),
     );
   }

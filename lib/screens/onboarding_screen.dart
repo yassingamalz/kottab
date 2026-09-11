@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/screens/help/tutorial_screen.dart';
 import 'package:kottab/screens/main_screen.dart';
 import 'package:provider/provider.dart';
-import 'package:kottab/providers/settings_provider.dart';
 
+/// First run: tutorial → optional name → main screen.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -13,54 +15,38 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final TextEditingController _nameController = TextEditingController();
-  bool _hasCompletedTutorial = false;
+  bool _tutorialDone = false;
+  final TextEditingController _name = TextEditingController();
+  bool _saving = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _name.dispose();
     super.dispose();
   }
 
-  /// Set tutorial as completed
-  void _setTutorialComplete() {
-    setState(() {
-      _hasCompletedTutorial = true;
-    });
-  }
-
-  /// Complete onboarding and navigate to main app
-  void _completeOnboarding() async {
-    final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
-
-    // Update user name if provided
-    if (_nameController.text.isNotEmpty) {
-      await settingsProvider.setUserName(_nameController.text);
+  Future<void> _complete() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final name = _name.text.trim();
+    if (name.isNotEmpty) {
+      await context.read<SettingsProvider>().setUserName(name);
     }
-
-    // Save onboarding completed status
-    // In a real app, you would save this to SharedPreferences
-
-    // Navigate to main screen
-    if (mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const MainScreen()),
-      );
-    }
+    if (!mounted) return;
+    await context.read<AppStore>().repository.setOnboardingDone(true);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const MainScreen()),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_hasCompletedTutorial) {
-      // Show tutorial first
-      return TutorialScreen(
-        isOnboarding: true,
-        // Override normal completion to mark tutorial as completed
-        // and then show the profile setup
-      );
+    if (!_tutorialDone) {
+      return TutorialScreen(onFinished: () => setState(() => _tutorialDone = true));
     }
-
-    // After tutorial, show profile setup
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -68,92 +54,44 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Profile setup header
-                const SizedBox(height: 40),
-
-                Center(
-                  child: Text(
-                    'أكمل ملفك الشخصي',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                Center(
-                  child: Text(
-                    'أضف اسمك لتخصيص تجربتك',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-
-                const SizedBox(height: 40),
-
-                // User avatar (placeholder)
-                Center(
-                  child: Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.person,
-                      size: 60,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-
-                // Name field
-                TextField(
-                  controller: _nameController,
-                  textDirection: TextDirection.rtl,
-                  decoration: InputDecoration(
-                    labelText: 'الاسم',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                Text(
-                  'ملاحظة: يمكنك تخطي هذه الخطوة وإضافة اسمك لاحقًا من الإعدادات.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-
                 const Spacer(),
-
-                // Complete button
-                ElevatedButton(
-                  onPressed: _completeOnboarding,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 56),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text(
-                    'بدء الاستخدام',
-                    style: TextStyle(
-                      fontSize: 18,
-                    ),
+                Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
+                  child: const Icon(Icons.person_outline, size: 48, color: AppColors.primary),
+                ),
+                const SizedBox(height: 24),
+                Text('ما اسمك؟', style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(
+                  'اختياري — يُستخدم للترحيب بك فقط ولا يغادر جهازك.',
+                  textAlign: TextAlign.center,
+                  style: text.bodyMedium?.copyWith(color: colors.textSecondary),
+                ),
+                const SizedBox(height: 24),
+                TextField(
+                  controller: _name,
+                  maxLength: 30,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _complete(),
+                  decoration: InputDecoration(
+                    hintText: 'الاسم',
+                    counterText: '',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _complete,
+                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                    child: const Text('ابدأ الحفظ'),
+                  ),
+                ),
+                TextButton(onPressed: _saving ? null : _complete, child: const Text('تخطي')),
               ],
             ),
           ),

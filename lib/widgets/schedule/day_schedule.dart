@@ -1,151 +1,110 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/models/daily_plan.dart';
+import 'package:kottab/models/session_type.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
-import 'package:kottab/widgets/schedule/session_card.dart';
-import '../../providers/schedule_provider.dart' as ScheduleProvider;
+import 'package:kottab/widgets/home/today_focus.dart';
 
+/// One day of the week plan. Today's tasks are tappable; future days are a
+/// projection that assumes every task gets done.
 class DaySchedule extends StatelessWidget {
-  final ScheduleProvider.DaySchedule day;
+  final DailyPlan plan;
+  final bool isToday;
+  final DateTime today;
+  final ValueChanged<PlannedTask>? onTaskTap;
 
   const DaySchedule({
     super.key,
-    required this.day,
+    required this.plan,
+    required this.isToday,
+    required this.today,
+    this.onTaskTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final formattedDate = DateFormatter.formatArabicDate(day.date);
-    final shortFormattedDate = '${day.date.day} ${DateFormatter.getArabicMonthName(day.date.month)}';
-    final dayName = DateFormatter.getArabicDayName(day.date.weekday);
-
-    // SAFETY: Enforce display limits based on the day
-    final bool isTomorrow = !day.isToday && _isDateTomorrow(day.date);
-    final sessionLimit = isTomorrow ? 2 : 5; // Stricter limit for tomorrow
-    final displaySessions = day.sessions.take(sessionLimit).toList();
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final label = isToday
+        ? 'اليوم'
+        : plan.date.difference(today).inDays == 1
+            ? 'غدًا'
+            : DateFormatter.getArabicDayName(plan.date.weekday);
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: day.isToday 
-            ? const Color(0xFFF0FDF9)
-            : Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: const Color(0xFFE2E8F0),
-            width: 1,
-          ),
-        ),
-        boxShadow: day.isToday ? [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ] : null,
+        color: colors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isToday ? AppColors.primary.withValues(alpha: 0.5) : colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Day header with date
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Day name with indicator
-              Row(
-                children: [
-                  // Today indicator
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: day.isToday 
-                        ? AppColors.primary
-                        : (isTomorrow ? Colors.amber : const Color(0xFFE2E8F0)),
-                      boxShadow: day.isToday ? [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.2),
-                          blurRadius: 4,
-                          spreadRadius: 1,
-                        ),
-                      ] : null,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isToday ? AppColors.primary : colors.subtleFill,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    label,
+                    style: text.labelLarge?.copyWith(
+                      color: isToday ? Colors.white : colors.textPrimary,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-
-                  const SizedBox(width: 10),
-
-                  // Day name
-                  Text(
-                    day.isToday ? 'اليوم' : (isTomorrow ? 'غدًا' : dayName),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: day.isToday 
-                        ? AppColors.primary
-                        : (isTomorrow ? Colors.amber.shade800 : const Color(0xFF0F172A)),
-                      fontWeight: day.isToday || isTomorrow ? FontWeight.bold : FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-
-              // Date
-              Text(
-                shortFormattedDate,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: const Color(0xFF64748B),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    DateFormatter.formatArabicDate(plan.date),
+                    style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(
+                  plan.isEmpty
+                      ? 'لا مهام'
+                      : isToday
+                          ? '${ArabicNumbers.toArabicDigits(plan.doneTasks)}/${ArabicNumbers.toArabicDigits(plan.totalTasks)}'
+                          : '${ArabicNumbers.toArabicDigits(plan.totalTasks)} ${plan.totalTasks == 1 ? 'مهمة' : 'مهام'}',
+                  style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                ),
+              ],
+            ),
           ),
-
-          const SizedBox(height: 16),
-
-          // Sessions grid
-          if (displaySessions.isNotEmpty)
-            Column(
-              children: displaySessions.map((session) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: SessionCard(session: session),
-              )).toList(),
+          if (plan.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Text('لا توجد مهام مجدولة لهذا اليوم',
+                  style: text.bodyMedium?.copyWith(color: colors.textTertiary)),
             )
           else
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Text(
-                  'لا توجد جلسات مجدولة',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF64748B),
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ),
-            ),
-            
-          // Add "more sessions" indicator if sessions were limited
-          if (day.sessions.length > displaySessions.length)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Center(
-                child: Text(
-                  '+ ${day.sessions.length - displaySessions.length} جلسات أخرى',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Column(
+                children: [
+                  for (final lane in SessionType.values)
+                    for (final task in plan.tasksFor(lane))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: TaskCard(
+                          task: task,
+                          today: isToday ? today : null,
+                          onTap: isToday && onTaskTap != null ? () => onTaskTap!(task) : null,
+                        ),
+                      ),
+                ],
               ),
             ),
         ],
       ),
     );
-  }
-  
-  // Helper method to check if a date is tomorrow
-  bool _isDateTomorrow(DateTime date) {
-    final now = DateTime.now();
-    final tomorrow = DateTime(now.year, now.month, now.day + 1);
-    return date.year == tomorrow.year && 
-           date.month == tomorrow.month && 
-           date.day == tomorrow.day;
   }
 }

@@ -82,7 +82,7 @@ class AchievementService {
       for (final s in surahs)
         if (s.isMemorized) s.id,
     };
-    final juzAmmaTotal = 114 - 78 + 1;
+    const juzAmmaTotal = 114 - 78 + 1;
     final juzAmmaDone =
         memorizedSurahIds.where((id) => id >= 78).length;
 

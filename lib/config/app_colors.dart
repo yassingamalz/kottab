@@ -37,3 +37,73 @@ class AppColors {
   static const Color darkBorder = Color(0xFF374151);
   static const Color darkDivider = Color(0xFF374151);
 }
+
+/// Brightness-aware neutral colours. Widgets must read these (or
+/// `Theme.of(context)`) instead of hardcoding `Colors.white`, so that the
+/// dark theme actually applies.
+class KottabColors {
+  final Color background;
+  final Color card;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textTertiary;
+  final Color border;
+  final Color divider;
+
+  /// Very light fill for chips, summaries and inactive tracks.
+  final Color subtleFill;
+
+  const KottabColors._({
+    required this.background,
+    required this.card,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textTertiary,
+    required this.border,
+    required this.divider,
+    required this.subtleFill,
+  });
+
+  static const light = KottabColors._(
+    background: AppColors.background,
+    card: AppColors.card,
+    textPrimary: AppColors.textPrimary,
+    textSecondary: AppColors.textSecondary,
+    textTertiary: AppColors.textTertiary,
+    border: AppColors.border,
+    divider: AppColors.divider,
+    subtleFill: Color(0xFFF3F4F6),
+  );
+
+  static const dark = KottabColors._(
+    background: AppColors.darkBackground,
+    card: AppColors.darkCard,
+    textPrimary: AppColors.darkTextPrimary,
+    textSecondary: AppColors.darkTextSecondary,
+    textTertiary: AppColors.darkTextTertiary,
+    border: AppColors.darkBorder,
+    divider: AppColors.darkDivider,
+    subtleFill: Color(0xFF283548),
+  );
+
+  /// Tint for a coloured lane/status chip that stays readable in the dark.
+  Color tint(Color color) => this == dark
+      ? color.withValues(alpha: 0.18)
+      : color.withValues(alpha: 0.12);
+}
+
+extension KottabColorsContext on BuildContext {
+  KottabColors get kColors => Theme.of(this).brightness == Brightness.dark
+      ? KottabColors.dark
+      : KottabColors.light;
+
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+}
+
+/// Colours of the three lanes, used consistently across the app.
+class LaneColors {
+  LaneColors._();
+  static const Color newMemorization = AppColors.primary;
+  static const Color recentReview = AppColors.secondary;
+  static const Color oldReview = AppColors.tertiary;
+}

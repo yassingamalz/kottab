@@ -1,86 +1,91 @@
-/// Utility class for formatting dates in Arabic context
+import 'package:kottab/utils/arabic_numbers.dart';
+
+/// Arabic date/time formatting helpers (Arabic-Indic digits throughout).
 class DateFormatter {
-  /// Get the Arabic name of a weekday
-  static String getArabicDayName(int weekday) {
-    switch (weekday) {
-      case DateTime.monday:
-        return 'الإثنين';
-      case DateTime.tuesday:
-        return 'الثلاثاء';
-      case DateTime.wednesday:
-        return 'الأربعاء';
-      case DateTime.thursday:
-        return 'الخميس';
-      case DateTime.friday:
-        return 'الجمعة';
-      case DateTime.saturday:
-        return 'السبت';
-      case DateTime.sunday:
-        return 'الأحد';
-      default:
-        return '';
+  DateFormatter._();
+
+  static const List<String> _dayNames = [
+    'الإثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+    'الأحد',
+  ];
+
+  static const List<String> _dayShortNames = ['ن', 'ث', 'ر', 'خ', 'ج', 'س', 'ح'];
+
+  static const List<String> _monthNames = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
+
+  /// [weekday] follows [DateTime.weekday] (1 = Monday … 7 = Sunday).
+  static String getArabicDayName(int weekday) =>
+      weekday >= 1 && weekday <= 7 ? _dayNames[weekday - 1] : '';
+
+  static String getArabicDayShortName(int weekday) =>
+      weekday >= 1 && weekday <= 7 ? _dayShortNames[weekday - 1] : '';
+
+  static String getArabicMonthName(int month) =>
+      month >= 1 && month <= 12 ? _monthNames[month - 1] : '';
+
+  /// e.g. "الخميس، ١١ سبتمبر"
+  static String formatArabicDate(DateTime date) =>
+      '${getArabicDayName(date.weekday)}، ${ArabicNumbers.toArabicDigits(date.day)} ${getArabicMonthName(date.month)}';
+
+  /// e.g. "١١ سبتمبر ٢٠٢٦"
+  static String formatArabicDateWithYear(DateTime date) =>
+      '${ArabicNumbers.toArabicDigits(date.day)} ${getArabicMonthName(date.month)} ${ArabicNumbers.toArabicDigits(date.year)}';
+
+  /// e.g. "٢٠:٠٥"
+  static String formatArabicTime(DateTime time) =>
+      '${ArabicNumbers.toArabicDigits(time.hour)}:${ArabicNumbers.toArabicDigits(time.minute).padLeft(2, '٠')}';
+
+  /// "اليوم" / "أمس" / "قبل ٣ أيام" / "٤ مايو"
+  static String getRelativeDateString(DateTime date, {DateTime? now}) {
+    final n = now ?? DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    final day = DateTime(date.year, date.month, date.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return 'اليوم';
+    if (diff == 1) return 'أمس';
+    if (diff == 2) return 'قبل يومين';
+    if (diff > 2 && diff <= 10) return 'قبل ${ArabicNumbers.toArabicDigits(diff)} أيام';
+    if (diff > 10 && diff <= 30) return 'قبل ${ArabicNumbers.toArabicDigits(diff)} يومًا';
+    return '${ArabicNumbers.toArabicDigits(date.day)} ${getArabicMonthName(date.month)}';
+  }
+
+  /// "منذ ٥ دقائق" / "منذ ساعتين" / falls back to [getRelativeDateString].
+  static String timeAgo(DateTime time, {DateTime? now}) {
+    final n = now ?? DateTime.now();
+    final diff = n.difference(time);
+    if (diff.inMinutes < 1) return 'الآن';
+    if (diff.inMinutes < 60) {
+      final m = diff.inMinutes;
+      if (m == 1) return 'منذ دقيقة';
+      if (m == 2) return 'منذ دقيقتين';
+      if (m <= 10) return 'منذ ${ArabicNumbers.toArabicDigits(m)} دقائق';
+      return 'منذ ${ArabicNumbers.toArabicDigits(m)} دقيقة';
     }
-  }
-
-  /// Get the Arabic name of a month
-  static String getArabicMonthName(int month) {
-    switch (month) {
-      case DateTime.january:
-        return 'يناير';
-      case DateTime.february:
-        return 'فبراير';
-      case DateTime.march:
-        return 'مارس';
-      case DateTime.april:
-        return 'أبريل';
-      case DateTime.may:
-        return 'مايو';
-      case DateTime.june:
-        return 'يونيو';
-      case DateTime.july:
-        return 'يوليو';
-      case DateTime.august:
-        return 'أغسطس';
-      case DateTime.september:
-        return 'سبتمبر';
-      case DateTime.october:
-        return 'أكتوبر';
-      case DateTime.november:
-        return 'نوفمبر';
-      case DateTime.december:
-        return 'ديسمبر';
-      default:
-        return '';
+    if (diff.inHours < 24) {
+      final h = diff.inHours;
+      if (h == 1) return 'منذ ساعة';
+      if (h == 2) return 'منذ ساعتين';
+      if (h <= 10) return 'منذ ${ArabicNumbers.toArabicDigits(h)} ساعات';
+      return 'منذ ${ArabicNumbers.toArabicDigits(h)} ساعة';
     }
-  }
-
-  /// Format a date in Arabic style (day, DD month)
-  static String formatArabicDate(DateTime date) {
-    final day = getArabicDayName(date.weekday);
-    final month = getArabicMonthName(date.month);
-    return '$day، ${date.day} $month';
-  }
-
-  /// Format a time in Arabic style (HH:MM)
-  static String formatArabicTime(DateTime time) {
-    return '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
-  }
-
-  /// Get relative date string (today, yesterday, etc)
-  static String getRelativeDateString(DateTime date) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
-    final dateDay = DateTime(date.year, date.month, date.day);
-
-    if (dateDay == today) {
-      return 'اليوم';
-    } else if (dateDay == yesterday) {
-      return 'أمس';
-    } else if (today.difference(dateDay).inDays <= 7) {
-      return 'قبل ${today.difference(dateDay).inDays} أيام';
-    } else {
-      return '${date.day}/${date.month}';
-    }
+    return getRelativeDateString(time, now: n);
   }
 }

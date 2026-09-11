@@ -3,189 +3,131 @@ import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/surah_model.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/widgets/shared/circle_progress.dart';
 import 'package:kottab/widgets/surahs/verse_set_card.dart';
-import 'package:kottab/providers/session_provider.dart';
-import 'package:kottab/widgets/sessions/add_session_modal.dart';
-import 'package:provider/provider.dart';
 
+/// Expandable surah row with a progress ring; expands to its verse sets.
 class SurahCard extends StatelessWidget {
   final Surah surah;
   final bool isExpanded;
-  final Function(int) onToggle;
+  final int reviewsToGraduate;
+  final ValueChanged<int> onToggle;
+  final ValueChanged<VerseSet> onSetTap;
 
   const SurahCard({
     super.key,
     required this.surah,
     required this.isExpanded,
+    required this.reviewsToGraduate,
     required this.onToggle,
+    required this.onSetTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Debug output to verify progress values
-    print('SurahCard for ${surah.arabicName}: Progress = ${surah.memorizedPercentage}');
-    
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final memorized = surah.memorizedPercentage;
+    final partial = surah.progressPercentage(reviewsToGraduate);
+    final ringColor = surah.isMemorized
+        ? AppColors.primary
+        : surah.isStarted
+            ? AppColors.amber
+            : colors.textTertiary;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.card,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: isExpanded ? AppColors.primary.withValues(alpha: 0.4) : colors.border),
       ),
       child: Column(
         children: [
-          // Surah header
           InkWell(
             onTap: () => onToggle(surah.id),
             borderRadius: BorderRadius.circular(16),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  // Surah number
                   Container(
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
+                      color: surah.isMemorized ? AppColors.primary : colors.tint(AppColors.primary),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
                       child: Text(
                         ArabicNumbers.toArabicDigits(surah.id),
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
+                        style: text.titleMedium?.copyWith(
+                          color: surah.isMemorized ? Colors.white : AppColors.primary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                   ),
-
-                  const SizedBox(width: 16),
-
-                  // Surah name and details
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text(surah.arabicName, style: text.titleMedium, overflow: TextOverflow.ellipsis),
                         Text(
-                          surah.arabicName,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          '${ArabicNumbers.formatVerseCount(surah.verseCount)}',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+                          '${ArabicNumbers.formatVerseCount(surah.verseCount)} · ${ArabicNumbers.toArabicDigits(surah.verseSets.length)} ${surah.verseSets.length == 1 ? 'مجموعة' : 'مجموعات'}',
+                          style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
-
-                  // Progress indicator - now always showing if progress is present
-                  Container(
-                    width: 40,
-                    height: 40,
-                    margin: const EdgeInsets.only(left: 8),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          value: surah.memorizedPercentage,
-                          backgroundColor: Colors.grey.shade100,
-                          color: AppColors.primary,
-                          strokeWidth: 5,
-                        ),
-                        Text(
-                          surah.memorizedPercentage > 0 
-                              ? ArabicNumbers.formatPercentage(surah.memorizedPercentage)
-                              : '٠٪',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(width: 8),
+                  CircleProgress(
+                    progress: partial,
+                    color: ringColor,
+                    backgroundColor: colors.subtleFill,
+                    size: 42,
+                    strokeWidth: 5,
+                    child: Text(
+                      ArabicNumbers.formatPercentage(memorized),
+                      style: text.labelSmall?.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ),
-
-                  // Expand/collapse icon
                   AnimatedRotation(
                     turns: isExpanded ? 0.5 : 0.0,
-                    duration: const Duration(milliseconds: 300),
-                    child: Icon(
-                      Icons.keyboard_arrow_down,
-                      color: AppColors.textSecondary,
-                    ),
+                    duration: const Duration(milliseconds: 250),
+                    child: Icon(Icons.keyboard_arrow_down, color: colors.textSecondary),
                   ),
                 ],
               ),
             ),
           ),
-
-          // Expanded content with LazyBuilder for better performance
           AnimatedSize(
-            duration: const Duration(milliseconds: 300),
+            duration: const Duration(milliseconds: 250),
             curve: Curves.easeInOut,
             alignment: Alignment.topCenter,
             child: isExpanded
                 ? Container(
-                    padding: const EdgeInsets.all(16),
-                    color: AppColors.background,
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: surah.verseSets.length,
-                      itemBuilder: (context, index) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: VerseSetCard(
-                            verseSet: surah.verseSets[index],
-                            surahName: surah.arabicName,
-                            onReviewPressed: () => _handleReviewPressed(context, surah.verseSets[index]),
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: Column(
+                      children: [
+                        for (final set in surah.verseSets)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: VerseSetCard(
+                              verseSet: set,
+                              reviewsToGraduate: reviewsToGraduate,
+                              onTap: () => onSetTap(set),
+                            ),
                           ),
-                        );
-                      },
+                      ],
                     ),
                   )
                 : const SizedBox.shrink(),
           ),
         ],
       ),
-    );
-  }
-
-  /// Handle review button press
-  void _handleReviewPressed(BuildContext context, final verseSet) {
-    // Get the provider
-    final sessionProvider = Provider.of<SessionProvider>(context, listen: false);
-    
-    // Initialize a new session with this verse set's data
-    sessionProvider.startNewSession(
-      surahId: verseSet.surahId,
-      type: verseSet.status == MemorizationStatus.memorized 
-          ? SessionType.recentReview 
-          : SessionType.newMemorization,
-    );
-    
-    // Update verse range
-    sessionProvider.updateSessionVerseRange(
-      verseSet.startVerse, 
-      verseSet.endVerse
-    );
-    
-    // Show modal
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      isDismissible: false,
-      builder: (context) => const AddSessionModal(),
     );
   }
 }

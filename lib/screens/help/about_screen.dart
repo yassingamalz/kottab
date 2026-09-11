@@ -1,205 +1,116 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/screens/help/help_screen.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
-class AboutScreen extends StatelessWidget {
+class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
 
   @override
+  State<AboutScreen> createState() => _AboutScreenState();
+}
+
+class _AboutScreenState extends State<AboutScreen> {
+  String _version = '';
+
+  @override
+  void initState() {
+    super.initState();
+    PackageInfo.fromPlatform().then((info) {
+      if (mounted) setState(() => _version = '${info.version} (${info.buildNumber})');
+    }).catchError((_) {});
+  }
+
+  void _showPrivacy() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('سياسة الخصوصية'),
+          content: const SingleChildScrollView(
+            child: Text(
+              'كتّاب لا يجمع أي بيانات شخصية ولا يرسلها إلى أي خادم.\n\n'
+              '• كل ما تسجله (الجلسات، التقدم، الإعدادات، الاسم) يُحفظ محليًا على جهازك فقط.\n'
+              '• لا يوجد حساب، ولا تتبع، ولا إعلانات، ولا أدوات تحليل.\n'
+              '• التطبيق لا يحتاج إلى الإنترنت.\n'
+              '• النسخة الاحتياطية ملف تنشئه أنت وتقرر أين تحفظه أو تشاركه.\n'
+              '• الإشعارات تُجدول محليًا على الجهاز.\n\n'
+              'حذف التطبيق أو "إعادة تعيين البيانات" يمحو كل شيء نهائيًا.',
+              style: TextStyle(height: 1.6),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('حسنًا')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+
+    Widget tile(IconData icon, String title, String subtitle, {VoidCallback? onTap}) => Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: colors.border),
+          ),
+          child: ListTile(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            leading: Icon(icon, color: AppColors.primary),
+            title: Text(title),
+            subtitle: Text(subtitle, style: text.bodySmall?.copyWith(color: colors.textSecondary, height: 1.5)),
+            trailing: onTap == null ? null : Icon(Icons.open_in_new, size: 18, color: colors.textTertiary),
+            onTap: onTap,
+          ),
+        );
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('عن التطبيق'),
-        ),
-        body: SingleChildScrollView(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
+        appBar: AppBar(title: const Text('عن التطبيق')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Center(
               child: Column(
                 children: [
-                  // App logo
                   Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.menu_book,
-                      size: 56,
-                      color: Colors.white,
-                    ),
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(24)),
+                    child: const Icon(Icons.menu_book, size: 44, color: Colors.white),
                   ),
-
-                  const SizedBox(height: 24),
-
-                  // App name and version
-                  Text(
-                    'كتّاب',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Text(
-                    'رفيقك في حفظ القرآن',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  Text(
-                    'الإصدار 1.0.0',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // About text
-                  _buildAboutSection(
-                    context,
-                    title: 'نبذة عن التطبيق',
-                    content: 'تطبيق كتّاب هو أداة مصممة لمساعدة المسلمين في حفظ القرآن الكريم بطريقة منظمة وفعالة. يستخدم التطبيق نظام المراجعة المتباعدة الذي يعتمد على أحدث النظريات العلمية في مجال الذاكرة والتعلم.',
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  _buildAboutSection(
-                    context,
-                    title: 'فلسفة التطبيق',
-                    content: 'يؤمن فريق كتّاب بأن حفظ القرآن الكريم يجب أن يكون متاحًا للجميع بطريقة سهلة ومنظمة. لذلك، صممنا تطبيقًا يجمع بين البساطة في الاستخدام والفعالية في النتائج، مما يساعد المستخدمين على بناء عادة يومية للحفظ والمراجعة.',
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  _buildAboutSection(
-                    context,
-                    title: 'فريق التطوير',
-                    content: 'تم تطوير التطبيق بواسطة فريق من المبرمجين والمصممين المهتمين بخدمة القرآن الكريم وتيسير حفظه. نسعى دائمًا لتحسين التطبيق وإضافة ميزات جديدة بناءً على اقتراحات المستخدمين.',
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // Links
-                  _buildLinkButton(
-                    context,
-                    title: 'الموقع الإلكتروني',
-                    icon: Icons.language,
-                    onPressed: () {
-                      // TODO: Open website
-                    },
-                  ),
-
                   const SizedBox(height: 12),
-
-                  _buildLinkButton(
-                    context,
-                    title: 'سياسة الخصوصية',
-                    icon: Icons.privacy_tip,
-                    onPressed: () {
-                      // TODO: Show privacy policy
-                    },
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _buildLinkButton(
-                    context,
-                    title: 'شروط الاستخدام',
-                    icon: Icons.description,
-                    onPressed: () {
-                      // TODO: Show terms of service
-                    },
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // Copyright
-                  Text(
-                    '© 2025 كتّاب. جميع الحقوق محفوظة.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
+                  Text('كتّاب', style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+                  Text('رفيقك في حفظ القرآن', style: text.bodyMedium?.copyWith(color: colors.textSecondary)),
+                  if (_version.isNotEmpty)
+                    Text('الإصدار ${ArabicNumbers.convertDigits(_version)}',
+                        style: text.bodySmall?.copyWith(color: colors.textTertiary)),
                 ],
               ),
             ),
-          ),
+            const SizedBox(height: 24),
+            tile(Icons.info_outline, 'نبذة',
+                'تطبيق مفتوح المصدر لتنظيم حفظ القرآن الكريم بأسلوب "المراجعة المتباعدة مع نافذة مراجعة متحركة".'),
+            tile(Icons.lightbulb_outline, 'الفلسفة',
+                'ورد صغير كل يوم، ومراجعة لا تنقطع، وتثبيت قبل الانتقال. التطبيق يخطط ويتابع، والحفظ من مصحفك.'),
+            tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'بياناتك على جهازك فقط. اضغط للتفاصيل.', onTap: _showPrivacy),
+            tile(Icons.code, 'صفحة المشروع', kProjectUrl,
+                onTap: () => openExternal(context, Uri.parse(kProjectUrl))),
+            tile(Icons.bug_report_outlined, 'الإبلاغ عن مشكلة', 'صفحة المشكلات على GitHub',
+                onTap: () => openExternal(context, Uri.parse(kIssuesUrl))),
+            const SizedBox(height: 16),
+            Text('صُنع بحب لخدمة كتاب الله',
+                textAlign: TextAlign.center, style: text.bodySmall?.copyWith(color: colors.textTertiary)),
+          ],
         ),
-      ),
-    );
-  }
-
-  /// Build about section with title and content
-  Widget _buildAboutSection(
-      BuildContext context, {
-        required String title,
-        required String content,
-      }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          content,
-          style: Theme.of(context).textTheme.bodyMedium,
-          textAlign: TextAlign.justify,
-        ),
-      ],
-    );
-  }
-
-  /// Build link button
-  Widget _buildLinkButton(
-      BuildContext context, {
-        required String title,
-        required IconData icon,
-        required VoidCallback onPressed,
-      }) {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primaryLight,
-        foregroundColor: AppColors.primary,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
-        ),
-        minimumSize: const Size(double.infinity, 48),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon),
-          const SizedBox(width: 8),
-          Text(title),
-        ],
       ),
     );
   }

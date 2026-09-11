@@ -1,84 +1,142 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/screens/settings/appearance_settings.dart';
-import 'package:kottab/screens/settings/notification_settings.dart';
 import 'package:kottab/screens/settings/data_settings.dart';
+import 'package:kottab/screens/settings/notification_settings.dart';
+import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final colors = context.kColors;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('الإعدادات'),
-        ),
+        appBar: AppBar(title: const Text('الإعدادات')),
         body: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            // Appearance settings
-            _buildSettingsSection(
-              context,
-              title: 'المظهر',
+            _Tile(
+              icon: Icons.person_outline,
+              color: AppColors.primary,
+              title: 'الاسم',
+              subtitle: settings.user.name.isEmpty ? 'لم يُحدَّد بعد' : settings.user.name,
+              onTap: () => showEditNameDialog(context),
+            ),
+            _Tile(
               icon: Icons.palette_outlined,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const AppearanceSettings()),
-                );
-              },
+              color: AppColors.purple,
+              title: 'المظهر',
+              subtitle: 'الوضع الفاتح والداكن',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AppearanceSettings()),
+              ),
             ),
-
-            const Divider(height: 1),
-
-            // Notification settings
-            _buildSettingsSection(
-              context,
-              title: 'الإشعارات',
+            _Tile(
               icon: Icons.notifications_outlined,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const NotificationSettings()),
-                );
-              },
+              color: AppColors.amber,
+              title: 'الإشعارات',
+              subtitle: 'التذكير اليومي وإشعارات الإنجازات',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const NotificationSettings()),
+              ),
             ),
-
-            const Divider(height: 1),
-
-            // Data & backup settings
-            _buildSettingsSection(
-              context,
+            _Tile(
+              icon: Icons.storage_outlined,
+              color: AppColors.blue,
               title: 'البيانات والنسخ الاحتياطي',
-              icon: Icons.backup_outlined,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const DataSettings()),
-                );
-              },
+              subtitle: 'تصدير، استيراد، إعادة تعيين',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DataSettings()),
+              ),
             ),
-
-            const Divider(height: 1),
+            const SizedBox(height: 16),
+            Text(
+              'إعدادات خوارزمية الحفظ موجودة في تبويب الجدول.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+            ),
           ],
         ),
       ),
     );
   }
+}
 
-  /// Build a settings section
-  Widget _buildSettingsSection(
-      BuildContext context, {
-        required String title,
-        required IconData icon,
-        required VoidCallback onTap,
-      }) {
-    return ListTile(
-      leading: Icon(
-        icon,
-        color: AppColors.primary,
+/// Name editor shared by settings and the drawer.
+Future<void> showEditNameDialog(BuildContext context) async {
+  final settings = context.read<SettingsProvider>();
+  final controller = TextEditingController(text: settings.user.name);
+  final result = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: const Text('الاسم'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 30,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(hintText: 'اكتب اسمك'),
+          onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: const Text('حفظ'),
+          ),
+        ],
       ),
-      title: Text(title),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
+    ),
+  );
+  controller.dispose();
+  if (result != null) await settings.setUserName(result);
+}
+
+class _Tile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _Tile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.kColors;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
+          child: Icon(icon, color: color, size: 20),
+        ),
+        title: Text(title),
+        subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: Icon(Icons.chevron_left, color: colors.textTertiary),
+        onTap: onTap,
+      ),
     );
   }
 }

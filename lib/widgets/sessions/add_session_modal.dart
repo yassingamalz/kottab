@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/config/lane_styles.dart';
+import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/session_provider.dart';
-import 'package:kottab/providers/statistics_provider.dart';
-import 'package:kottab/providers/quran_provider.dart';
-import 'package:kottab/providers/settings_provider.dart';
-import 'package:kottab/providers/schedule_provider.dart' as ScheduleProvider;
+import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/widgets/sessions/session_quality_selector.dart';
 import 'package:kottab/widgets/sessions/session_type_selector.dart';
 import 'package:kottab/widgets/sessions/verse_range_selector.dart';
-import 'package:kottab/widgets/sessions/session_quality_selector.dart';
-import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:provider/provider.dart';
 
+/// Bottom sheet that edits [SessionProvider.draft] and saves it.
+/// Pops with the [RecordResult] on success.
 class AddSessionModal extends StatefulWidget {
   const AddSessionModal({super.key});
 
@@ -19,8 +19,15 @@ class AddSessionModal extends StatefulWidget {
 }
 
 class _AddSessionModalState extends State<AddSessionModal> {
-  final TextEditingController _notesController = TextEditingController();
-  bool _isSubmitting = false;
+  late final TextEditingController _notesController;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = context.read<SessionProvider>().draft;
+    _notesController = TextEditingController(text: draft?.notes ?? '');
+  }
 
   @override
   void dispose() {
@@ -28,278 +35,222 @@ class _AddSessionModalState extends State<AddSessionModal> {
     super.dispose();
   }
 
-  /// Handle save button press
-  Future<void> _handleSave(BuildContext context, SessionProvider provider) async {
-    setState(() {
-      _isSubmitting = true;
-    });
-
-    try {
-      final success = await provider.saveCurrentSession();
-
-      if (!mounted) return;
-
-      if (success) {
-        // Force refresh all providers after session is saved
-        final statsProvider = Provider.of<StatisticsProvider>(context, listen: false);
-        final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
-        final quranProvider = Provider.of<QuranProvider>(context, listen: false);
-        final scheduleProvider = Provider.of<ScheduleProvider.ScheduleProvider>(context, listen: false);
-        
-        // Wait for all refreshes to complete together
-        await Future.wait([
-          statsProvider.refreshData(),
-          settingsProvider.refreshData(),
-          quranProvider.refreshData(),
-          scheduleProvider.refreshData(),
-        ]);
-        
-        // Close the modal
-        if (mounted) {
-          Navigator.of(context).pop();
-          
-          // Show success message
-          showCustomSnackBar(
-            context: context,
-            message: 'تم تسجيل الجلسة بنجاح!',
-            type: SnackBarType.success,
-          );
-          
-          // Force additional UI updates after a short delay
-          Future.delayed(const Duration(milliseconds: 300), () {
-            if (mounted) {
-              // This extra notifyListeners call helps ensure UI updates
-              provider.notifyListeners();
-              statsProvider.notifyListeners();
-              quranProvider.notifyListeners();
-              scheduleProvider.notifyListeners();
-            }
-          });
-        }
-      } else {
-        showCustomSnackBar(
-          context: context,
-          message: 'حدث خطأ أثناء تسجيل الجلسة. يرجى المحاولة مرة أخرى.',
-          type: SnackBarType.error,
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      showCustomSnackBar(
-        context: context,
-        message: 'حدث خطأ أثناء تسجيل الجلسة. يرجى المحاولة مرة أخرى.',
-        type: SnackBarType.error,
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSubmitting = false;
-        });
-      }
+  Future<void> _save(SessionProvider provider) async {
+    setState(() => _error = null);
+    final result = await provider.save();
+    if (!mounted) return;
+    if (result == null) {
+      setState(() => _error = 'حدث خطأ أثناء تسجيل الجلسة. يرجى المحاولة مرة أخرى.');
+      return;
     }
+    Navigator.of(context).pop<RecordResult>(result);
+  }
+
+  void _cancel(SessionProvider provider) {
+    provider.clear();
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.kColors;
     return Consumer<SessionProvider>(
-      builder: (context, sessionProvider, child) {
-        // Get the current session being edited
-        final session = sessionProvider.currentSession;
+      builder: (context, provider, _) {
+        final draft = provider.draft;
+        if (draft == null) return const SizedBox.shrink();
+        final covered = provider.coveredSets;
+        final suggested = provider.suggestedType;
 
-        if (session == null) {
-          return const SizedBox.shrink();
-        }
-
-        // Update notes controller
-        if (!_isSubmitting) {
-          _notesController.text = session.notes;
-        }
-
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.9,
-          ),
-          padding: const EdgeInsets.all(16),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(24),
-              topRight: Radius.circular(24),
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.9,
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'تسجيل جلسة حفظ/مراجعة',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      sessionProvider.clearCurrentSession();
-                    },
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-
-              const Divider(),
-
-              // Content
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Session type selector
-                      SessionTypeSelector(
-                        selectedType: session.type,
-                        onTypeSelected: (type) {
-                          sessionProvider.updateSessionType(type);
-                        },
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Verse range selector
-                      VerseRangeSelector(
-                        surahs: sessionProvider.surahs,
-                        selectedSurahId: session.surahId,
-                        startVerse: session.startVerse,
-                        endVerse: session.endVerse,
-                        onSurahChanged: (surahId) {
-                          sessionProvider.updateSessionSurah(surahId);
-                        },
-                        onRangeChanged: (start, end) {
-                          sessionProvider.updateSessionVerseRange(start, end);
-                        },
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Quality selector
-                      SessionQualitySelector(
-                        quality: session.quality,
-                        onQualityChanged: (quality) {
-                          sessionProvider.updateSessionQuality(quality);
-                        },
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Notes
-                      Text(
-                        'ملاحظات (اختياري)',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      TextField(
-                        controller: _notesController,
-                        decoration: InputDecoration(
-                          hintText: 'أضف ملاحظات حول الجلسة...',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                        ),
-                        maxLines: 3,
-                        onChanged: (value) {
-                          sessionProvider.updateSessionNotes(value);
-                        },
-                      ),
-                    ],
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 12,
+              bottom: 16 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Actions
-              Row(
-                children: [
-                  Expanded(
-                    child: Material(
-                      borderRadius: BorderRadius.circular(12),
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: _isSubmitting
-                            ? null
-                            : () {
-                                Navigator.of(context).pop();
-                                sessionProvider.clearCurrentSession();
-                              },
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey.shade300),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Center(
-                            child: Text(
-                              'إلغاء',
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'تسجيل جلسة',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-
-                  const SizedBox(width: 16),
-
-                  Expanded(
-                    child: Material(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        onTap: _isSubmitting
-                            ? null
-                            : () => _handleSave(context, sessionProvider),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Center(
-                            child: _isSubmitting
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(
-                                    'حفظ',
-                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                      color: Colors.white,
-                                    ),
-                                  ),
+                    IconButton(
+                      tooltip: 'إغلاق',
+                      onPressed: provider.isSaving ? null : () => _cancel(provider),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SessionTypeSelector(
+                          selected: draft.type,
+                          suggested: suggested,
+                          onSelected: provider.updateType,
+                        ),
+                        const SizedBox(height: 20),
+                        VerseRangeSelector(
+                          surahs: provider.surahs,
+                          selectedSurahId: draft.surahId,
+                          startVerse: draft.startVerse,
+                          endVerse: draft.endVerse,
+                          onSurahChanged: provider.updateSurah,
+                          onRangeChanged: provider.updateRange,
+                        ),
+                        const SizedBox(height: 12),
+                        _CoveredSetsSummary(covered: covered),
+                        const SizedBox(height: 20),
+                        SessionQualitySelector(
+                          quality: draft.quality,
+                          onQualityChanged: provider.updateQuality,
+                        ),
+                        const SizedBox(height: 20),
+                        Text('ملاحظات (اختياري)',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _notesController,
+                          onChanged: provider.updateNotes,
+                          maxLines: 3,
+                          maxLength: 300,
+                          textInputAction: TextInputAction.done,
+                          decoration: InputDecoration(
+                            hintText: 'أضف ملاحظات حول الجلسة...',
+                            counterText: '',
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           ),
                         ),
-                      ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          Text(_error!,
+                              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                        ],
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: provider.isSaving ? null : () => _cancel(provider),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text('إلغاء'),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: provider.isSaving || covered.isEmpty
+                            ? null
+                            : () => _save(provider),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: draft.type.color,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: provider.isSaving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.check),
+                        label: const Text('حفظ'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+class _CoveredSetsSummary extends StatelessWidget {
+  final List covered;
+  const _CoveredSetsSummary({required this.covered});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.kColors;
+    final verses = covered.fold<int>(0, (s, set) => s + (set.verseCount as int));
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.subtleFill,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              covered.length == 1
+                  ? 'مجموعة واحدة · ${ArabicNumbers.formatVerseCount(verses)}'
+                  : '${ArabicNumbers.toArabicDigits(covered.length)} مجموعات · ${ArabicNumbers.formatVerseCount(verses)}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          Wrap(
+            spacing: 4,
+            children: [
+              for (final set in covered)
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: set.isMemorized
+                        ? AppColors.primary
+                        : set.isStarted
+                            ? AppColors.amber
+                            : colors.border,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,193 +1,128 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/providers/statistics_provider.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/utils/date_formatter.dart';
+import 'package:kottab/widgets/shared/circle_progress.dart';
+import 'package:kottab/widgets/stats/stats_widgets.dart';
+import 'package:provider/provider.dart';
 
+/// Day-by-day completion for the last two weeks.
 class WeeklyDetailScreen extends StatelessWidget {
   const WeeklyDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<StatisticsProvider>();
+    final now = context.read<AppStore>().now;
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final days = provider.lastDays(14).reversed.toList();
+    final week = provider.lastDays(7);
+    final weekVerses = week.fold<int>(0, (s, d) => s + d.versesCovered);
+    final weekDone = week.fold<int>(0, (s, d) => s + d.tasksDone);
+    final weekTotal = week.fold<int>(0, (s, d) => s + d.tasksTotal);
+    final activeDays = week.where((d) => d.versesCovered > 0).length;
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('تفاصيل تقدم الأسبوع'),
-        ),
-        body: SingleChildScrollView(
+        appBar: AppBar(title: const Text('تقدم الأسبوع')),
+        body: ListView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'أداء الأسبوع',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              
-              // Weekly chart visualization
-              Container(
-                height: 220, // Increased height to prevent overflow
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
+          children: [
+            StatsSection(
+              title: 'ملخص آخر ٧ أيام',
+              child: Row(
+                children: [
+                  Expanded(
+                    child: MilestoneCard(
+                      icon: Icons.menu_book,
+                      color: AppColors.primary,
+                      title: 'آيات تمت تلاوتها',
+                      value: ArabicNumbers.toArabicDigits(weekVerses),
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: List.generate(7, (index) {
-                      final isToday = index == 4; // Example: Wednesday is today
-                      final height = 100.0 + (index % 3) * 30.0; // Varied heights
-                      
-                      return Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: MilestoneCard(
+                      icon: Icons.task_alt,
+                      color: AppColors.secondary,
+                      title: 'مهام مكتملة',
+                      value:
+                          '${ArabicNumbers.toArabicDigits(weekDone)}/${ArabicNumbers.toArabicDigits(weekTotal)}',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: MilestoneCard(
+                      icon: Icons.calendar_today,
+                      color: AppColors.amber,
+                      title: 'أيام نشطة',
+                      value: '${ArabicNumbers.toArabicDigits(activeDays)}/٧',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            StatsSection(
+              title: 'آخر ١٤ يومًا',
+              color: AppColors.secondary,
+              child: Column(
+                children: [
+                  for (var i = 0; i < days.length; i++)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        border: i == days.length - 1
+                            ? null
+                            : Border(bottom: BorderSide(color: colors.divider)),
+                      ),
+                      child: Row(
                         children: [
-                          Container(
-                            width: 30,
-                            height: height,
-                            decoration: BoxDecoration(
-                              color: isToday ? AppColors.primary : AppColors.primaryLight,
-                              borderRadius: BorderRadius.circular(8),
+                          CircleProgress(
+                            progress: days[i].progress,
+                            color: days[i].progress >= 1 ? AppColors.primary : AppColors.secondary,
+                            backgroundColor: colors.subtleFill,
+                            size: 36,
+                            strokeWidth: 4,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  i == 0 ? 'اليوم' : DateFormatter.formatArabicDate(days[i].date),
+                                  style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  days[i].tasksTotal == 0 && days[i].versesCovered == 0
+                                      ? 'لا نشاط'
+                                      : '${ArabicNumbers.toArabicDigits(days[i].tasksDone)} من ${ArabicNumbers.toArabicDigits(days[i].tasksTotal)} مهام · ${ArabicNumbers.formatVerseCount(days[i].versesCovered)}',
+                                  style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 8),
                           Text(
-                            _getDayAbbreviation(index),
-                            style: TextStyle(
-                              fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-                              color: isToday ? AppColors.primary : AppColors.textSecondary,
-                            ),
+                            ArabicNumbers.formatPercentage(days[i].progress),
+                            style: text.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                           ),
                         ],
-                      );
-                    }),
-                  ),
-                ),
+                      ),
+                    ),
+                ],
               ),
-              
-              const SizedBox(height: 30),
-              
-              // Weekly stats
-              const Text(
-                'إحصائيات الأسبوع',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              
-              _buildStatCard(
-                context, 
-                title: 'مجموع الآيات المحفوظة', 
-                value: '٧٥', 
-                icon: Icons.menu_book,
-                color: AppColors.primary,
-              ),
-              
-              const SizedBox(height: 12),
-              
-              _buildStatCard(
-                context, 
-                title: 'عدد جلسات المراجعة', 
-                value: '١٢', 
-                icon: Icons.refresh,
-                color: AppColors.blue,
-              ),
-              
-              const SizedBox(height: 12),
-              
-              _buildStatCard(
-                context, 
-                title: 'نسبة الإنجاز', 
-                value: '٨٥٪', 
-                icon: Icons.trending_up,
-                color: Colors.amber.shade700,
-              ),
-            ],
-          ),
+            ),
+            Text(
+              'آخر تحديث: ${DateFormatter.formatArabicDate(now)}',
+              textAlign: TextAlign.center,
+              style: text.bodySmall?.copyWith(color: colors.textTertiary),
+            ),
+          ],
         ),
-      ),
-    );
-  }
-  
-  // Get day abbreviation
-  String _getDayAbbreviation(int index) {
-    switch (index) {
-      case 0: return 'س';
-      case 1: return 'ح';
-      case 2: return 'ن';
-      case 3: return 'ث';
-      case 4: return 'ر';
-      case 5: return 'خ';
-      case 6: return 'ج';
-      default: return '';
-    }
-  }
-  
-  // Build stat card
-  Widget _buildStatCard(
-    BuildContext context, {
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 5,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                Text(
-                  value,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

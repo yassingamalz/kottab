@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 
+/// Quality slider in 10 % steps with the engine's thresholds explained.
 class SessionQualitySelector extends StatelessWidget {
   final double quality;
-  final Function(double) onQualityChanged;
+  final ValueChanged<double> onQualityChanged;
 
   const SessionQualitySelector({
     super.key,
@@ -12,104 +14,80 @@ class SessionQualitySelector extends StatelessWidget {
     required this.onQualityChanged,
   });
 
+  static Color colorFor(double q) {
+    if (q >= MemorizationRules.goodQuality) return AppColors.primary;
+    if (q >= MemorizationRules.failQuality) return AppColors.amber;
+    return const Color(0xFFEF4444);
+  }
+
+  static String descriptionFor(double q) {
+    if (q >= 0.9) return 'ممتاز — حفظ متقن دون أخطاء';
+    if (q >= MemorizationRules.goodQuality) return 'جيد — يُحتسب في التثبيت';
+    if (q >= MemorizationRules.failQuality) return 'متوسط — لا يُحتسب ولا يُعيد العدّ';
+    return 'ضعيف — يُعاد العدّ من البداية';
+  }
+
+  static IconData iconFor(double q) {
+    if (q >= MemorizationRules.goodQuality) return Icons.sentiment_very_satisfied;
+    if (q >= MemorizationRules.failQuality) return Icons.sentiment_neutral;
+    return Icons.sentiment_dissatisfied;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colors = context.kColors;
+    final color = colorFor(quality);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'جودة الحفظ/المراجعة',
-              style: Theme.of(context).textTheme.titleMedium,
+            Expanded(
+              child: Text('جودة الحفظ/المراجعة',
+                  style: Theme.of(context).textTheme.titleMedium,
+                  overflow: TextOverflow.ellipsis),
             ),
             Text(
               ArabicNumbers.formatPercentage(quality),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: _getQualityColor(quality),
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(color: color, fontWeight: FontWeight.bold),
             ),
           ],
         ),
-
-        const SizedBox(height: 16),
-
-        // Quality slider
+        const SizedBox(height: 8),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            trackHeight: 10,
-            thumbShape: const RoundSliderThumbShape(
-              enabledThumbRadius: 12,
-            ),
-            overlayShape: const RoundSliderOverlayShape(
-              overlayRadius: 24,
-            ),
-            activeTrackColor: _getQualityColor(quality),
-            inactiveTrackColor: Colors.grey.shade200,
-            thumbColor: _getQualityColor(quality),
-            overlayColor: _getQualityColor(quality).withOpacity(0.2),
+            trackHeight: 8,
+            activeTrackColor: color,
+            inactiveTrackColor: colors.subtleFill,
+            thumbColor: color,
+            overlayColor: color.withValues(alpha: 0.2),
           ),
           child: Slider(
             value: quality,
             min: 0.0,
             max: 1.0,
             divisions: 10,
-            onChanged: onQualityChanged,
+            label: ArabicNumbers.formatPercentage(quality),
+            onChanged: (v) => onQualityChanged((v * 10).round() / 10),
           ),
         ),
-
-        // Labels
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'ضعيف',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-            Text(
-              'متوسط',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-            Text(
-              'ممتاز',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 16),
-
-        // Quality description
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: _getQualityColor(quality).withOpacity(0.1),
+            color: colors.tint(color),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _getQualityColor(quality).withOpacity(0.3),
-            ),
           ),
           child: Row(
             children: [
-              Icon(
-                _getQualityIcon(quality),
-                color: _getQualityColor(quality),
-              ),
-              const SizedBox(width: 12),
+              Icon(iconFor(quality), color: color),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  _getQualityDescription(quality),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: _getQualityColor(quality),
-                  ),
+                  descriptionFor(quality),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color),
                 ),
               ),
             ],
@@ -117,38 +95,5 @@ class SessionQualitySelector extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  /// Get color based on quality value
-  Color _getQualityColor(double value) {
-    if (value >= 0.8) {
-      return AppColors.primary;
-    } else if (value >= 0.5) {
-      return Colors.amber.shade700;
-    } else {
-      return Colors.red.shade700;
-    }
-  }
-
-  /// Get icon based on quality value
-  IconData _getQualityIcon(double value) {
-    if (value >= 0.8) {
-      return Icons.sentiment_very_satisfied;
-    } else if (value >= 0.5) {
-      return Icons.sentiment_neutral;
-    } else {
-      return Icons.sentiment_dissatisfied;
-    }
-  }
-
-  /// Get description based on quality value
-  String _getQualityDescription(double value) {
-    if (value >= 0.8) {
-      return 'ممتاز! حفظ/مراجعة متقنة وقوية.';
-    } else if (value >= 0.5) {
-      return 'حفظ/مراجعة جيدة، تحتاج لبعض التعزيز.';
-    } else {
-      return 'ضعيف، تحتاج إلى مزيد من المراجعة والتكرار.';
-    }
   }
 }

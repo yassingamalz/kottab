@@ -1,85 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 
-/// Display a custom snackbar with the given message and type
+enum SnackBarType { success, error, warning, info }
+
+/// Floating, theme-aware snackbar with an icon.
 void showCustomSnackBar({
   required BuildContext context,
   required String message,
   SnackBarType type = SnackBarType.info,
   Duration duration = const Duration(seconds: 3),
 }) {
-  // Configure colors based on type
-  late final Color backgroundColor;
-  late final Color textColor;
-  late final IconData icon;
-
+  final Color color;
+  final IconData icon;
   switch (type) {
     case SnackBarType.success:
-      backgroundColor = AppColors.primaryLight;
-      textColor = AppColors.primary;
+      color = AppColors.primary;
       icon = Icons.check_circle;
       break;
     case SnackBarType.error:
-      backgroundColor = Colors.red.shade50;
-      textColor = Colors.red.shade700;
+      color = const Color(0xFFDC2626);
       icon = Icons.error;
       break;
     case SnackBarType.warning:
-      backgroundColor = Colors.amber.shade50;
-      textColor = Colors.amber.shade800;
-      icon = Icons.warning;
+      color = AppColors.amber;
+      icon = Icons.warning_amber_rounded;
       break;
     case SnackBarType.info:
-      backgroundColor = AppColors.blueLight;
-      textColor = AppColors.blue;
+      color = AppColors.blue;
       icon = Icons.info;
       break;
   }
-
-  // Create and show the snackbar
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Row(
-        children: [
-          Icon(
-            icon,
-            color: textColor,
-            size: 20,
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Row(
+            children: [
+              Icon(icon, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Expanded(child: Text(message, style: const TextStyle(color: Colors.white))),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: textColor,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
+        ),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: duration,
       ),
-      backgroundColor: backgroundColor,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
-      margin: const EdgeInsets.all(16),
-      duration: duration,
-      action: SnackBarAction(
-        label: 'إغلاق',
-        textColor: textColor,
-        onPressed: () {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        },
-      ),
-    ),
-  );
-}
-
-/// Types of snackbar notifications
-enum SnackBarType {
-  success,
-  error,
-  warning,
-  info,
+    );
 }

@@ -1,285 +1,115 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/models/achievement.dart';
+import 'package:kottab/providers/statistics_provider.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/utils/date_formatter.dart';
+import 'package:kottab/widgets/home/achievement_row.dart';
+import 'package:provider/provider.dart';
 
 class AchievementsScreen extends StatelessWidget {
   const AchievementsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<StatisticsProvider>();
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final unlocked = provider.unlockedAchievements
+      ..sort((a, b) => b.unlockedAt!.compareTo(a.unlockedAt!));
+    final locked = provider.lockedAchievements
+      ..sort((a, b) => b.progress.compareTo(a.progress));
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('الإنجازات'),
-        ),
-        body: SingleChildScrollView(
+        appBar: AppBar(title: const Text('الإنجازات')),
+        body: ListView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'إنجازاتك',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: colors.tint(AppColors.amber),
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(height: 8),
-              
-              Text(
-                'استمر في الحفظ والمراجعة لفتح المزيد من الإنجازات',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              
-              const SizedBox(height: 24),
-              
-              // Achievement categories
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 5,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildCategoryTab(
-                      context,
-                      label: 'الكل',
-                      isSelected: true,
-                    ),
-                    _buildCategoryTab(
-                      context,
-                      label: 'التتابع',
-                      isSelected: false,
-                    ),
-                    _buildCategoryTab(
-                      context,
-                      label: 'الحفظ',
-                      isSelected: false,
-                    ),
-                    _buildCategoryTab(
-                      context,
-                      label: 'المراجعة',
-                      isSelected: false,
-                    ),
-                  ],
-                ),
-              ),
-              
-              const SizedBox(height: 24),
-              
-              // Unlocked achievements
-              const Text(
-                'الإنجازات المفتوحة',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
+              child: Row(
                 children: [
-                  _buildAchievementItem(
-                    context,
-                    title: '١٠ أيام متتالية',
-                    icon: Icons.emoji_events,
-                    color: Colors.amber.shade700,
-                  ),
-                  _buildAchievementItem(
-                    context,
-                    title: 'حفظ سورة كاملة',
-                    icon: Icons.menu_book,
-                    color: AppColors.primary,
-                  ),
-                  _buildAchievementItem(
-                    context,
-                    title: '٥٠ مراجعة',
-                    icon: Icons.refresh,
-                    color: AppColors.blue,
+                  const Icon(Icons.emoji_events, color: AppColors.amber, size: 32),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'فتحت ${ArabicNumbers.toArabicDigits(unlocked.length)} من ${ArabicNumbers.toArabicDigits(provider.achievements.length)} إنجازات',
+                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),
-              
-              const SizedBox(height: 32),
-              
-              // Locked achievements
-              const Text(
-                'الإنجازات القادمة',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
-                children: [
-                  _buildAchievementItem(
-                    context,
-                    title: '٣٠ يوم متتالي',
-                    icon: Icons.emoji_events,
-                    color: Colors.grey,
-                    isLocked: true,
-                  ),
-                  _buildAchievementItem(
-                    context,
-                    title: 'حفظ ٥ سور',
-                    icon: Icons.menu_book,
-                    color: Colors.grey,
-                    isLocked: true,
-                  ),
-                  _buildAchievementItem(
-                    context,
-                    title: '١٠٠ مراجعة',
-                    icon: Icons.refresh,
-                    color: Colors.grey,
-                    isLocked: true,
-                  ),
-                  _buildAchievementItem(
-                    context,
-                    title: '١٠٠ آية محفوظة',
-                    icon: Icons.bookmark,
-                    color: Colors.grey,
-                    isLocked: true,
-                  ),
-                  _buildAchievementItem(
-                    context,
-                    title: 'تحدي أسبوعي',
-                    icon: Icons.star,
-                    color: Colors.grey,
-                    isLocked: true,
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+            _Section(title: 'الإنجازات المفتوحة', items: unlocked),
+            _Section(title: 'الإنجازات القادمة', items: locked),
+          ],
         ),
       ),
     );
   }
-  
-  // Build category tab
-  Widget _buildCategoryTab(
-    BuildContext context, {
-    required String label,
-    required bool isSelected,
-  }) {
-    return InkWell(
-      onTap: () {
-        // Would handle category selection
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryLight : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-      ),
-    );
-  }
-  
-  // Build achievement item
-  Widget _buildAchievementItem(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required Color color,
-    bool isLocked = false,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 5,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: isLocked ? Colors.grey.shade100 : color.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 30,
-                ),
+}
+
+class _Section extends StatelessWidget {
+  final String title;
+  final List<Achievement> items;
+  const _Section({required this.title, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        for (final a in items)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: a.isUnlocked ? AppColors.amber.withValues(alpha: 0.5) : colors.border,
               ),
-              if (isLocked)
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.3),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.lock,
-                    color: Colors.white,
-                    size: 24,
+            ),
+            child: Row(
+              children: [
+                AchievementBadge(achievement: a, size: 52),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a.title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(a.description, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+                      const SizedBox(height: 4),
+                      Text(
+                        a.isUnlocked
+                            ? 'فُتح ${DateFormatter.formatArabicDateWithYear(a.unlockedAt!)}'
+                            : 'التقدم: ${ArabicNumbers.formatPercentage(a.progress)}',
+                        style: text.labelSmall?.copyWith(
+                          color: a.isUnlocked ? AppColors.amber : colors.textTertiary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                color: isLocked ? Colors.grey : AppColors.textPrimary,
-                fontWeight: isLocked ? FontWeight.normal : FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              ],
             ),
           ),
-        ],
-      ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 }

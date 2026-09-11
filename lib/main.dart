@@ -1,95 +1,112 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:kottab/config/app_theme.dart';
-import 'package:kottab/config/launch/app_initializer.dart';
 import 'package:kottab/config/launch/error_handler.dart';
+import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/quran_provider.dart';
-import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/providers/schedule_provider.dart';
+import 'package:kottab/providers/search_provider.dart';
 import 'package:kottab/providers/session_provider.dart';
 import 'package:kottab/providers/settings_provider.dart';
-import 'package:kottab/providers/search_provider.dart';
+import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/screens/main_screen.dart';
 import 'package:kottab/screens/onboarding_screen.dart';
-import 'package:kottab/utils/performance/app_performance.dart';
 import 'package:provider/provider.dart';
 
-void main() async {
-  // Ensure Flutter binding is initialized
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorHandler.install();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
 
-  // Initialize error handling
-  ErrorHandler.instance.init();
+  final store = AppStore();
+  await store.load();
+  final onboardingDone = await store.repository.isOnboardingDone();
 
-  // Initialize the app
-  await AppInitializer.instance.initializeApp();
-
-  // Run the app with error zones
-  runApp(const KottabApp());
-
-  // Run post-initialization tasks
-  AppInitializer.instance.runPostInitTasks();
+  runApp(KottabApp(store: store, showOnboarding: !onboardingDone));
 }
 
-class KottabApp extends StatelessWidget {
-  const KottabApp({super.key});
+/// Root widget. [store] must already be loaded.
+class KottabApp extends StatefulWidget {
+  final AppStore store;
+  final bool showOnboarding;
+
+  const KottabApp({super.key, required this.store, this.showOnboarding = false});
+
+  @override
+  State<KottabApp> createState() => _KottabAppState();
+}
+
+class _KottabAppState extends State<KottabApp> with WidgetsBindingObserver {
+  late final SettingsProvider _settings;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _settings = SettingsProvider(widget.store);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _settings.initNotifications());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) widget.store.refreshIfDayChanged();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _settings.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Measure build time
-    AppPerformance.instance.startMeasure('app_build');
-
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => QuranProvider()),
-        ChangeNotifierProvider(create: (_) => StatisticsProvider()),
-        ChangeNotifierProvider(create: (_) => ScheduleProvider()),
-        ChangeNotifierProvider(create: (_) => SessionProvider()),
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
-        ChangeNotifierProvider(create: (_) => SearchProvider()),
+        ChangeNotifierProvider<AppStore>.value(value: widget.store),
+        ChangeNotifierProvider<SettingsProvider>.value(value: _settings),
+        ChangeNotifierProvider(create: (_) => QuranProvider(widget.store)),
+        ChangeNotifierProvider(create: (_) => SessionProvider(widget.store)),
+        ChangeNotifierProvider(create: (_) => ScheduleProvider(widget.store)),
+        ChangeNotifierProvider(create: (_) => StatisticsProvider(widget.store)),
+        ChangeNotifierProvider(create: (_) => SearchProvider(widget.store)),
       ],
       child: Consumer<SettingsProvider>(
-        builder: (context, settingsProvider, child) {
-          // End build time measurement
-          AppPerformance.instance.endMeasure('app_build');
-
+        builder: (context, settings, _) {
+          final brightness = switch (settings.themeMode) {
+            ThemeMode.dark => Brightness.dark,
+            ThemeMode.light => Brightness.light,
+            ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+          };
+          SystemChrome.setSystemUIOverlayStyle(
+            brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
+                : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+          );
           return MaterialApp(
             title: 'كتّاب',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode: settingsProvider.themeMode,
+            themeMode: settings.themeMode,
             locale: const Locale('ar', 'SA'),
-            supportedLocales: const [
-              Locale('ar', 'SA'),
-            ],
+            supportedLocales: const [Locale('ar', 'SA')],
             localizationsDelegates: const [
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            // Use either onboarding or main screen based on first run status
-            home: AppInitializer.instance.isFirstRun
-                ? const OnboardingScreen()
-                : const MainScreen(),
-            builder: (context, child) {
-              // Apply global error handling for widgets
-              ErrorWidget.builder = (FlutterErrorDetails details) {
-                return ErrorHandler.instance.buildErrorWidget(
-                  details.exception,
-                  details.stack ?? StackTrace.current,
-                );
-              };
-
-              // Apply any global modifications to the widget tree
-              return MediaQuery(
-                // Prevent system text scaling from breaking our layout
-                data: MediaQuery.of(context).copyWith(
-                  textScaleFactor: 1.0,
-                ),
-                child: child ?? const SizedBox.shrink(),
-              );
-            },
+            home: widget.showOnboarding ? const OnboardingScreen() : const MainScreen(),
+            // Honour the system font size, within a range the layouts can take.
+            builder: (context, child) => MediaQuery.withClampedTextScaling(
+              minScaleFactor: 0.85,
+              maxScaleFactor: 1.3,
+              child: child ?? const SizedBox.shrink(),
+            ),
           );
         },
       ),

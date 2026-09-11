@@ -1,219 +1,125 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
-import 'package:kottab/providers/session_provider.dart';
-import 'package:kottab/widgets/sessions/add_session_modal.dart';
+import 'package:kottab/widgets/shared/circle_progress.dart';
 
+/// One verse set: status chip, graduation progress, review count and last
+/// session. Tapping opens the session modal pre-filled with this set.
 class VerseSetCard extends StatelessWidget {
   final VerseSet verseSet;
-  final String surahName;
-  final VoidCallback? onReviewPressed;
+  final int reviewsToGraduate;
+  final VoidCallback onTap;
 
   const VerseSetCard({
     super.key,
     required this.verseSet,
-    required this.surahName,
-    this.onReviewPressed,
+    required this.reviewsToGraduate,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Configure colors based on status
-    late final Color bgColor;
-    late final Color textColor;
-    late final Color borderColor;
-    late final String statusText;
-    // Allow recording even for not started sets - we'll consider it a new memorization
-    final bool isDisabled = false;
-
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final Color statusColor;
     switch (verseSet.status) {
       case MemorizationStatus.memorized:
-        bgColor = AppColors.primaryLight;
-        textColor = AppColors.primary;
-        borderColor = AppColors.primary.withOpacity(0.3);
-        statusText = 'محفوظ';
+        statusColor = AppColors.primary;
         break;
       case MemorizationStatus.inProgress:
-        bgColor = Colors.amber.shade50;
-        textColor = Colors.amber.shade800;
-        borderColor = Colors.amber.shade200;
-        statusText = 'قيد الحفظ';
+        statusColor = AppColors.amber;
         break;
       case MemorizationStatus.notStarted:
-        bgColor = Colors.grey.shade50;
-        textColor = Colors.grey.shade600;
-        borderColor = Colors.grey.shade200;
-        statusText = 'لم يبدأ بعد';
+        statusColor = colors.textTertiary;
         break;
     }
+    final progress = verseSet.progress(reviewsToGraduate);
+    final detail = verseSet.isStarted
+        ? [
+            verseSet.reviewCount == 0
+                ? 'لم تُراجع بعد'
+                : '${ArabicNumbers.toArabicDigits(verseSet.reviewCount)} ${verseSet.reviewCount == 1 ? 'مراجعة' : verseSet.reviewCount == 2 ? 'مراجعتان' : verseSet.reviewCount <= 10 ? 'مراجعات' : 'مراجعة'}',
+            if (verseSet.lastReviewAt != null)
+              'آخر جلسة: ${DateFormatter.getRelativeDateString(verseSet.lastReviewAt!)}',
+            if (verseSet.status == MemorizationStatus.inProgress)
+              'التثبيت: ${ArabicNumbers.toArabicDigits(verseSet.successStreak)}/${ArabicNumbers.toArabicDigits(reviewsToGraduate)}',
+            if (verseSet.nextReviewAt != null && !verseSet.isMemorized)
+              'المراجعة القادمة: ${DateFormatter.getRelativeDateString(verseSet.nextReviewAt!)}',
+          ].join(' · ')
+        : 'اضغط لبدء الحفظ';
 
-    // Format the last review date if available
-    final String lastReviewText = verseSet.lastReviewDate != null
-        ? DateFormatter.getRelativeDateString(verseSet.lastReviewDate!)
-        : 'لم تتم المراجعة بعد';
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: colors.subtleFill,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header with verse range and status
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'الآيات ${verseSet.rangeText}',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  Text(
-                    surahName,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  statusText,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: textColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Review stats
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${ArabicNumbers.toArabicDigits(verseSet.reviewCount)} مراجعات',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                lastReviewText,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Review button - make sure it's always clickable
-          Material(
-            color: isDisabled ? Colors.grey.shade200 : AppColors.primary,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: isDisabled ? null : () => _handleReviewPressed(context),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: double.infinity,
-                height: 40,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.refresh,
-                      size: 16,
-                      color: isDisabled ? Colors.grey.shade500 : Colors.white,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'تسجيل المراجعة',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isDisabled ? Colors.grey.shade500 : Colors.white,
-                        fontWeight: FontWeight.w500,
+            border: Border.all(color: statusColor.withValues(alpha: verseSet.isStarted ? 0.5 : 0.0)),
+          ),
+          child: Row(
+            children: [
+              CircleProgress(
+                progress: progress,
+                color: statusColor,
+                backgroundColor: colors.border,
+                size: 40,
+                strokeWidth: 4,
+                child: verseSet.isMemorized
+                    ? Icon(Icons.check, size: 18, color: statusColor)
+                    : Text(
+                        ArabicNumbers.toArabicDigits(verseSet.verseCount),
+                        style: text.labelSmall?.copyWith(fontWeight: FontWeight.bold),
                       ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'الآيات ${ArabicNumbers.toArabicDigits(verseSet.startVerse)}-${ArabicNumbers.toArabicDigits(verseSet.endVerse)}',
+                            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: colors.tint(statusColor),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            verseSet.status.label,
+                            style: text.labelSmall?.copyWith(color: statusColor, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      detail,
+                      style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_left, color: colors.textTertiary),
+            ],
           ),
-        ],
+        ),
       ),
     );
-  }
-  
-  // Direct handler for review button
-  void _handleReviewPressed(BuildContext context) {
-    if (onReviewPressed != null) {
-      onReviewPressed!();
-      return;
-    }
-    
-    try {
-      // Show session modal with correct parameters
-      final sessionProvider = Provider.of<SessionProvider>(context, listen: false);
-      
-      // Ensure we have the provider first
-      if (sessionProvider == null) {
-        print("Error: SessionProvider not found");
-        return;
-      }
-      
-      // Initialize a new session - make sure to wait for data to load if needed
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Clear any existing session first
-        sessionProvider.clearCurrentSession();
-        
-        // Start a new session with the correct parameters
-        sessionProvider.startNewSession(
-          surahId: verseSet.surahId,
-          type: verseSet.status == MemorizationStatus.memorized 
-              ? SessionType.recentReview 
-              : SessionType.newMemorization,
-        );
-        
-        // Explicitly update the verse range after session is initialized
-        Future.delayed(Duration(milliseconds: 100), () {
-          sessionProvider.updateSessionVerseRange(
-            verseSet.startVerse, 
-            verseSet.endVerse
-          );
-          
-          // Show the modal after settings are applied
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            isDismissible: false,
-            builder: (context) => const AddSessionModal(),
-          );
-        });
-      });
-    } catch (e) {
-      print("Error initializing session: $e");
-      // Show error snackbar
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('حدث خطأ أثناء إنشاء الجلسة. حاول مرة أخرى.'))
-      );
-    }
   }
 }

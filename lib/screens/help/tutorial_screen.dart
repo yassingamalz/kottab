@@ -1,185 +1,155 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
-import 'package:kottab/screens/main_screen.dart';
-import 'package:kottab/widgets/tutorial/tutorial_page.dart';
 
+/// Four-page walkthrough. Calls [onFinished] when completed or skipped; when
+/// no callback is given it simply pops (help-menu replay).
 class TutorialScreen extends StatefulWidget {
-  final bool isOnboarding;
+  final VoidCallback? onFinished;
 
-  const TutorialScreen({
-    super.key,
-    this.isOnboarding = false,
-  });
+  const TutorialScreen({super.key, this.onFinished});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
 }
 
 class _TutorialScreenState extends State<TutorialScreen> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+  final PageController _controller = PageController();
+  int _page = 0;
+
+  static const _pages = [
+    (
+      icon: Icons.menu_book,
+      color: AppColors.primary,
+      title: 'مرحبًا بك في كتّاب',
+      body: 'رفيقك في رحلة حفظ القرآن الكريم: خطة يومية واضحة، ومراجعة لا تُنسى.',
+    ),
+    (
+      icon: Icons.view_agenda_outlined,
+      color: AppColors.secondary,
+      title: 'ثلاث مهام كل يوم',
+      body: 'حفظ جديد بقدر هدفك اليومي، ومراجعة قريبة لآخر ما حفظت، ومراجعة بعيدة لما ثبت في صدرك.',
+    ),
+    (
+      icon: Icons.auto_awesome,
+      color: AppColors.purple,
+      title: 'المراجعة المتباعدة',
+      body: 'قيّم كل جلسة؛ المجموعات الجيدة تعود على فترات أطول، والضعيفة تعود سريعًا. تُعدّ المجموعة محفوظة بعد ثلاث مراجعات جيدة متتالية.',
+    ),
+    (
+      icon: Icons.local_fire_department,
+      color: AppColors.amber,
+      title: 'الاستمرارية اليومية',
+      body: 'حافظ على تتابعك اليومي، وتابع إحصائياتك وإنجازاتك، وفعّل التذكير اليومي حتى لا يفوتك ورد.',
+    ),
+  ];
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
-  /// Go to the next page
-  void _nextPage() {
-    _pageController.nextPage(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  /// Skip tutorial
-  void _skipTutorial() {
-    _finishTutorial();
-  }
-
-  /// Complete tutorial
-  void _completeTutorial() {
-    _finishTutorial();
-  }
-
-  /// Finish tutorial (either by completing or skipping)
-  void _finishTutorial() {
-    if (widget.isOnboarding) {
-      // Navigate to main screen and replace the current screen
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const MainScreen()),
-      );
+  void _finish() {
+    if (widget.onFinished != null) {
+      widget.onFinished!();
     } else {
       Navigator.of(context).pop();
     }
   }
 
+  void _next() {
+    if (_page == _pages.length - 1) {
+      _finish();
+    } else {
+      _controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final last = _page == _pages.length - 1;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         body: SafeArea(
           child: Column(
             children: [
-              // Tutorial pages
-              Expanded(
-                child: PageView(
-                  controller: _pageController,
-                  onPageChanged: (page) {
-                    setState(() {
-                      _currentPage = page;
-                    });
-                  },
-                  children: [
-                    // Welcome page
-                    TutorialPage(
-                      title: 'مرحبًا بك في كتّاب',
-                      description: 'رفيقك في رحلة حفظ القرآن الكريم',
-                      image: _buildTutorialImage(1),
-                      onNext: _nextPage,
-                      onSkip: _skipTutorial,
-                    ),
-
-                    // Memorization tracking
-                    TutorialPage(
-                      title: 'تتبع حفظك',
-                      description: 'سجّل تقدمك في الحفظ واستعرض إحصائياتك بسهولة',
-                      image: _buildTutorialImage(2),
-                      onNext: _nextPage,
-                      onSkip: _skipTutorial,
-                    ),
-
-                    // Spaced repetition
-                    TutorialPage(
-                      title: 'المراجعة المتباعدة',
-                      description: 'نظام ذكي يساعدك على جدولة المراجعات بناءً على أدائك',
-                      image: _buildTutorialImage(3),
-                      onNext: _nextPage,
-                      onSkip: _skipTutorial,
-                    ),
-
-                    // Daily streak
-                    TutorialPage(
-                      title: 'الاستمرارية اليومية',
-                      description: 'حافظ على تتابع يومي وشاهد إنجازاتك تتراكم',
-                      image: _buildTutorialImage(4),
-                      isLastPage: true,
-                      onNext: _nextPage,
-                      onSkip: _skipTutorial,
-                      onComplete: _completeTutorial,
-                    ),
-                  ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: last ? null : _finish,
+                  child: Text(last ? '' : 'تخطي'),
                 ),
               ),
-
-              // Page indicator
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(4, (index) {
-                    return Container(
-                      width: 10,
-                      height: 10,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _currentPage == index
-                            ? AppColors.primary
-                            : AppColors.border,
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: _pages.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (context, i) {
+                    final p = _pages[i];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 140,
+                            height: 140,
+                            decoration: BoxDecoration(color: colors.tint(p.color), shape: BoxShape.circle),
+                            child: Icon(p.icon, size: 64, color: p.color),
+                          ),
+                          const SizedBox(height: 32),
+                          Text(p.title,
+                              textAlign: TextAlign.center,
+                              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 12),
+                          Text(p.body,
+                              textAlign: TextAlign.center,
+                              style: text.bodyLarge?.copyWith(color: colors.textSecondary, height: 1.6)),
+                        ],
                       ),
                     );
-                  }),
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < _pages.length; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            width: i == _page ? 24 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: i == _page ? AppColors.primary : colors.border,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _next,
+                        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                        child: Text(last ? 'ابدأ' : 'التالي'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  /// Build a tutorial image placeholder
-  /// In a real app, these would be actual illustrations
-  Widget _buildTutorialImage(int index) {
-    IconData iconData;
-    Color color;
-
-    switch (index) {
-      case 1:
-        iconData = Icons.menu_book;
-        color = AppColors.primary;
-        break;
-      case 2:
-        iconData = Icons.bar_chart;
-        color = AppColors.blue;
-        break;
-      case 3:
-        iconData = Icons.replay;
-        color = AppColors.purple;
-        break;
-      case 4:
-        iconData = Icons.local_fire_department;
-        color = Colors.amber;
-        break;
-      default:
-        iconData = Icons.help;
-        color = AppColors.primary;
-    }
-
-    return Container(
-      width: 250,
-      height: 250,
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        iconData,
-        size: 120,
-        color: color,
       ),
     );
   }

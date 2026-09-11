@@ -1,139 +1,95 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:kottab/providers/session_provider.dart';
+import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/providers/quran_provider.dart';
+import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/screens/home_screen.dart';
 import 'package:kottab/screens/schedule_screen.dart';
 import 'package:kottab/screens/search_screen.dart';
 import 'package:kottab/screens/stats_screen.dart';
 import 'package:kottab/screens/surahs_screen.dart';
 import 'package:kottab/widgets/navigation/app_drawer.dart';
-import 'package:kottab/widgets/sessions/add_session_modal.dart';
-import 'package:kottab/widgets/splash_screen.dart';
+import 'package:kottab/widgets/sessions/session_modal_launcher.dart';
+import 'package:provider/provider.dart';
 
-import '../config/app_colors.dart';
-
+/// Tabbed shell: home / surahs / statistics / schedule.
 class MainScreen extends StatefulWidget {
+  static const int homeTab = 0;
+  static const int surahsTab = 1;
+  static const int statsTab = 2;
+  static const int scheduleTab = 3;
+
   const MainScreen({super.key});
+
+  /// Switches the enclosing [MainScreen] to [tab]; optionally expands a surah.
+  static void switchTo(BuildContext context, int tab, {int? surahId}) {
+    final state = context.findAncestorStateOfType<_MainScreenState>();
+    state?._select(tab);
+    if (surahId != null) context.read<QuranProvider>().expandSurah(surahId);
+  }
 
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _currentIndex = 0;
-  bool _isLoading = true;
+  int _currentIndex = MainScreen.homeTab;
 
-  // Screen controller
-  final List<Widget> _screens = const [
-    HomeScreen(),
-    SurahsScreen(),
-    StatsScreen(),
-    ScheduleScreen(),
-  ];
+  static const _titles = ['كتّاب', 'سور القرآن', 'الإحصائيات', 'جدول المراجعة'];
 
-  @override
-  void initState() {
-    super.initState();
-    // Simulate loading time
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    });
-  }
-
-  // Get the title for app bar based on current tab
-  String _getTitleForTab(int index) {
-    switch (index) {
-      case 0:
-        return 'كتّاب';
-      case 1:
-        return 'سور القرآن';
-      case 2:
-        return 'الإحصائيات';
-      case 3:
-        return 'جدول المراجعة';
-      default:
-        return 'كتّاب';
-    }
+  void _select(int index) {
+    if (index == _currentIndex) return;
+    setState(() => _currentIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const SplashScreen();
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _getTitleForTab(_currentIndex),
-          style: Theme.of(context).textTheme.titleLarge,
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_titles[_currentIndex], style: Theme.of(context).textTheme.titleLarge),
+          actions: [
+            IconButton(
+              tooltip: 'بحث',
+              icon: const Icon(Icons.search),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SearchScreen()),
+              ),
+            ),
+          ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {
-              // Navigate to search screen
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const SearchScreen()),
-              );
-            },
-          ),
-        ],
+        drawer: AppDrawer(onSelectTab: _select),
+        body: IndexedStack(
+          index: _currentIndex,
+          children: const [HomeScreen(), SurahsScreen(), StatsScreen(), ScheduleScreen()],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: _select,
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
+            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'السور'),
+            NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'الإحصائيات'),
+            NavigationDestination(icon: Icon(Icons.calendar_today_outlined), selectedIcon: Icon(Icons.calendar_today), label: 'الجدول'),
+          ],
+        ),
+        floatingActionButton: FloatingActionButton(
+          tooltip: 'تسجيل جلسة',
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          onPressed: () {
+            // Pre-fill with the first pending task of today, else the next new set.
+            final plan = context.read<ScheduleProvider>().todayPlan;
+            final pending = plan.allTasks.where((t) => !t.done).toList();
+            if (pending.isNotEmpty) {
+              startSessionForTask(context, pending.first);
+            } else {
+              startSessionForSurah(context, plan.newTasks.isNotEmpty ? plan.newTasks.first.set.surahId : 1);
+            }
+          },
+          child: const Icon(Icons.add),
+        ),
       ),
-      drawer: const AppDrawer(),
-      body: _screens[_currentIndex],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: Colors.grey,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book),
-            label: 'الرئيسية',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.bookmark),
-            label: 'السور',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.bar_chart),
-            label: 'الإحصائيات',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: 'الجدول',
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primary,
-        onPressed: () => _showAddSessionModal(context),
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
-    );
-  }
-
-  /// Show the add session modal
-  void _showAddSessionModal(BuildContext context) {
-    // Initialize a new session
-    Provider.of<SessionProvider>(context, listen: false).startNewSession();
-
-    // Show modal bottom sheet
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      isDismissible: false,
-      builder: (context) => const AddSessionModal(),
     );
   }
 }

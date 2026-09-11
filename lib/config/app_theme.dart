@@ -11,7 +11,7 @@ class AppTheme {
         primary: AppColors.primary,
         secondary: AppColors.blue,
         tertiary: AppColors.purple,
-        background: AppColors.background,
+        surface: AppColors.card,
       ),
       scaffoldBackgroundColor: AppColors.background,
       appBarTheme: const AppBarTheme(
@@ -171,7 +171,7 @@ class AppTheme {
         primary: AppColors.primary,
         secondary: AppColors.blue,
         tertiary: AppColors.purple,
-        background: AppColors.darkBackground,
+        surface: AppColors.darkCard,
         brightness: Brightness.dark,
       ),
       scaffoldBackgroundColor: AppColors.darkBackground,
