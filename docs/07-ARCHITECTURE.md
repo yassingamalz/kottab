@@ -60,6 +60,13 @@ memorized set lapses to `inProgress`); 0.5–0.69 → no change. Streak reaching
 **Window** = started sets sorted newest first by `startedAt`, accumulated while the running total of
 ayat is below `reviewWindowVerses` (the set that crosses the limit is included).
 
+**A day's plan is fixed at the start of the day** (`Scheduler.windowSetIdsAt`): the window used for
+*today* is computed over sets started **before** today, so a set started today is today's *new*
+material and only pushes older sets out of the window from tomorrow. Consequently the order in which
+today's tasks are recorded never changes the plan — recording the new set first neither drops a
+planned recent review nor relabels it as an old (purple) one — and `laneFor` / `recordSession` use the
+same day-based lane as the cards on screen (found on-device 2026-09-12, fixed the same day).
+
 **Today's plan**
 - *New*: sets started today (done) + next not-started sets in mushaf order while they fit in
   `dailyVerseTarget` (at least one when nothing was started today).

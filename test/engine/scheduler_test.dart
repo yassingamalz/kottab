@@ -73,17 +73,88 @@ void main() {
     sets = apply(sets, '1:1-7', DateTime(2026, 9, 2, 9, 30)); // recent review
     sets = apply(sets, '2:11-20', DateTime(2026, 9, 3, 9));
 
-    final window = Scheduler.windowSetIds(sets, 20);
-    expect(window, {'2:11-20', '2:1-10'});
+    // Live window vs. the window a day is planned with.
+    expect(Scheduler.windowSetIds(sets, 20), {'2:11-20', '2:1-10'});
+    expect(Scheduler.windowSetIdsAt(sets, 20, DateTime(2026, 9, 3)), {'2:1-10', '1:1-7'},
+        reason: 'the set started on day 3 joins the window on day 4');
+    expect(Scheduler.windowSetIdsAt(sets, 20, DateTime(2026, 9, 4)), {'2:11-20', '2:1-10'});
 
+    // Day 3: the new set was recorded, but the plan still lists both reviews.
     final day3 = Scheduler.buildPlan(day: DateTime(2026, 9, 3), allSets: sets, settings: settings);
-    expect(ids(day3.recentTasks), ['2:1-10']);
-    expect(day3.oldTasks, isEmpty, reason: 'Fatiha left the window on day 3 and is due 5 days after its last review');
+    expect(ids(day3.recentTasks), ['1:1-7', '2:1-10']);
+    expect(day3.oldTasks, isEmpty);
+
+    // Day 4: Fatiha has left the window and is due 5 days after its last review.
+    final day4 = Scheduler.buildPlan(day: DateTime(2026, 9, 4), allSets: sets, settings: settings);
+    expect(ids(day4.recentTasks), ['2:1-10', '2:11-20']);
+    expect(day4.oldTasks, isEmpty);
 
     final day7 = Scheduler.buildPlan(day: DateTime(2026, 9, 7), allSets: sets, settings: settings);
     expect(ids(day7.oldTasks), ['1:1-7']);
     expect(day7.oldTasks.single.dueDate, DateTime(2026, 9, 7));
     expect(day7.oldTasks.single.overdueDays(DateTime(2026, 9, 9)), 2);
+  });
+
+  test("recording today's new set first neither drops nor recolours a planned review", () {
+    // Sept 13–16 as tested on the phone: Fatiha, then one Baqarah set per day.
+    var sets = apply(QuranData.allSets(), '1:1-7', DateTime(2026, 9, 13, 9));
+    sets = apply(sets, '2:1-10', DateTime(2026, 9, 14, 9));
+    sets = apply(sets, '1:1-7', DateTime(2026, 9, 14, 9, 30));
+    sets = apply(sets, '2:11-20', DateTime(2026, 9, 15, 9));
+    sets = apply(sets, '1:1-7', DateTime(2026, 9, 15, 9, 30));
+    sets = apply(sets, '2:1-10', DateTime(2026, 9, 15, 9, 40));
+    final day16 = DateTime(2026, 9, 16);
+
+    final morning = Scheduler.buildPlan(day: day16, allSets: sets, settings: settings);
+    expect(ids(morning.newTasks), ['2:21-30']);
+    expect(ids(morning.recentTasks), ['2:1-10', '2:11-20']);
+    expect(morning.oldTasks, isEmpty);
+
+    // The new set is recorded before the reviews.
+    sets = apply(sets, '2:21-30', DateTime(2026, 9, 16, 9));
+    final afterNew = Scheduler.buildPlan(day: day16, allSets: sets, settings: settings);
+    expect(afterNew.newTasks.single.done, isTrue);
+    expect(ids(afterNew.recentTasks), ['2:1-10', '2:11-20'], reason: '2:1-10 must not vanish');
+    expect(afterNew.recentTasks.every((t) => !t.done), isTrue);
+    expect(afterNew.oldTasks, isEmpty);
+    expect(afterNew.totalTasks, morning.totalTasks);
+    expect(afterNew.isComplete, isFalse);
+
+    // Both reviews are then recorded: the day is complete and every task
+    // keeps the lane (and colour) it was planned in.
+    sets = apply(sets, '2:1-10', DateTime(2026, 9, 16, 9, 30));
+    sets = apply(sets, '2:11-20', DateTime(2026, 9, 16, 9, 40));
+    final evening = Scheduler.buildPlan(day: day16, allSets: sets, settings: settings);
+    expect(evening.isComplete, isTrue);
+    expect(ids(evening.recentTasks), ['2:1-10', '2:11-20']);
+    expect(evening.oldTasks, isEmpty);
+
+    // Next morning 2:1-10 has left the window; it comes back as an old
+    // review 5 days after today's review, not earlier.
+    final day17 = Scheduler.buildPlan(day: DateTime(2026, 9, 17), allSets: sets, settings: settings);
+    expect(ids(day17.newTasks), ['2:31-40']);
+    expect(ids(day17.recentTasks), ['2:11-20', '2:21-30']);
+    expect(day17.oldTasks, isEmpty);
+    final day21 = Scheduler.buildPlan(day: DateTime(2026, 9, 21), allSets: sets, settings: settings);
+    expect(ids(day21.oldTasks), ['1:1-7', '2:1-10'], reason: 'Fatiha (due 9/20) first, then 2:1-10 (due 9/21)');
+    expect(day21.oldTasks.last.dueDate, DateTime(2026, 9, 21));
+  });
+
+  test('a set reviewed as recent stays in the recent lane after the new set is recorded', () {
+    // Sept 15 as on the phone: Fatiha reviewed (recent), then the new set.
+    var sets = apply(QuranData.allSets(), '1:1-7', DateTime(2026, 9, 13, 9));
+    sets = apply(sets, '2:1-10', DateTime(2026, 9, 14, 9));
+    sets = apply(sets, '1:1-7', DateTime(2026, 9, 14, 9, 30));
+    final day15 = DateTime(2026, 9, 15);
+    sets = apply(sets, '1:1-7', DateTime(2026, 9, 15, 9));
+    sets = apply(sets, '2:1-10', DateTime(2026, 9, 15, 9, 10));
+    sets = apply(sets, '2:11-20', DateTime(2026, 9, 15, 9, 20));
+
+    final plan = Scheduler.buildPlan(day: day15, allSets: sets, settings: settings);
+    expect(ids(plan.recentTasks), ['1:1-7', '2:1-10']);
+    expect(plan.recentTasks.every((t) => t.done), isTrue);
+    expect(plan.oldTasks, isEmpty, reason: 'Fatiha was reviewed as recent today and must not be relabelled old');
+    expect(plan.laneProgress(SessionType.recentReview), 1.0);
   });
 
   test('old review done today stays visible as done; next one follows SM-2', () {
@@ -114,14 +185,20 @@ void main() {
     expect(ids(plan.oldTasks), ['2:11-20', '2:1-10', '1:1-7']);
   });
 
-  test('laneFor reflects window membership', () {
+  test('laneFor reflects window membership on the given day', () {
     var sets = apply(QuranData.allSets(), '1:1-7', DateTime(2026, 9, 1, 9));
     sets = apply(sets, '2:1-10', DateTime(2026, 9, 2, 9));
     sets = apply(sets, '2:11-20', DateTime(2026, 9, 3, 9));
     VerseSet byId(String id) => sets.firstWhere((s) => s.id == id);
-    expect(Scheduler.laneFor(byId('2:21-30'), sets, settings), SessionType.newMemorization);
-    expect(Scheduler.laneFor(byId('2:11-20'), sets, settings), SessionType.recentReview);
-    expect(Scheduler.laneFor(byId('1:1-7'), sets, settings), SessionType.oldReview);
+    final day3 = DateTime(2026, 9, 3, 15);
+    final day4 = DateTime(2026, 9, 4, 15);
+    expect(Scheduler.laneFor(byId('2:21-30'), sets, settings, day3), SessionType.newMemorization);
+    expect(Scheduler.laneFor(byId('2:11-20'), sets, settings, day3), SessionType.newMemorization,
+        reason: "started today: still today's new material");
+    expect(Scheduler.laneFor(byId('1:1-7'), sets, settings, day3), SessionType.recentReview,
+        reason: 'the set started today pushes Fatiha out only from tomorrow');
+    expect(Scheduler.laneFor(byId('2:11-20'), sets, settings, day4), SessionType.recentReview);
+    expect(Scheduler.laneFor(byId('1:1-7'), sets, settings, day4), SessionType.oldReview);
   });
 
   test('week projection: 7 days, new material advances, nothing floods', () {

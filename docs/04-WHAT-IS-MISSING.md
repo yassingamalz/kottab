@@ -84,8 +84,9 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
 ## Still open (maintained list)
 
-1. **Build & install on a device** — `flutter build apk --debug` has not been run successfully since the
-   platform changes (Kotlin 2.1.0, desugaring, new plugins). First build needs internet for Gradle.
+1. ~~**Build & install on a device**~~ — done by the owner on 2026-09-12 (debug build, Android); an
+   8-day walkthrough with the phone's date moved forward found the mid-day plan change and the
+   achievements-strip overflow, both fixed the same day (see 07 § 7.3 and the tests).
 2. **On-device verification** of: notification permission prompt + daily reminder delivery,
    achievement toast, share-sheet export, file-picker import, external links.
 3. **Release signing** — generate `upload.jks` and `android/key.properties` (owner only).

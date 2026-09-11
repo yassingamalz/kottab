@@ -13,6 +13,11 @@ import 'package:kottab/services/memorization_rules.dart';
 ///   recently started `reviewWindowVerses` ayat — is reviewed every day.
 /// * **Old** (مراجعة بعيدة): sets that left the window come due on their SM-2
 ///   date, whose base interval is `oldReviewCycleDays`.
+///
+/// A day's plan is fixed at the start of that day: sets first started today
+/// are today's *new* material and only join the window from tomorrow, so the
+/// order in which the day's tasks are recorded never changes the plan (see
+/// [windowSetIdsAt]).
 class Scheduler {
   Scheduler._();
 
@@ -42,6 +47,23 @@ class Scheduler {
     return ids;
   }
 
+  /// The window as it stood at the start of [day]: [windowSetIds] over the
+  /// sets started *before* that day. A set started on [day] itself is that
+  /// day's new material; it pushes older sets out of the window only from the
+  /// next day, so recording the new set first cannot drop a review that was
+  /// planned for [day], nor turn a *recent* review into an *old* one.
+  static Set<String> windowSetIdsAt(
+    Iterable<VerseSet> sets,
+    int windowVerses,
+    DateTime day,
+  ) {
+    final start = dateOnly(day);
+    return windowSetIds(
+      sets.where((s) => s.startedAt != null && s.startedAt!.isBefore(start)),
+      windowVerses,
+    );
+  }
+
   /// Next not-started sets in mushaf order that fit the daily target on top
   /// of [alreadyPlannedVerses]. Always returns at least one set when nothing
   /// was planned yet (and one exists).
@@ -67,14 +89,19 @@ class Scheduler {
     return result;
   }
 
-  /// The lane a set belongs to right now (for pre-filling the session modal).
+  /// The lane a set belongs to on [day] — the same answer the plan of that
+  /// day gives, so the session modal and the engine agree with the cards on
+  /// screen. A set started on [day] stays in the new lane for the whole day.
   static SessionType laneFor(
     VerseSet set,
     Iterable<VerseSet> allSets,
     AppSettings settings,
+    DateTime day,
   ) {
-    if (!set.isStarted) return SessionType.newMemorization;
-    if (windowSetIds(allSets, settings.reviewWindowVerses).contains(set.id)) {
+    if (!set.isStarted || MemorizationRules.isSameDay(set.startedAt, dateOnly(day))) {
+      return SessionType.newMemorization;
+    }
+    if (windowSetIdsAt(allSets, settings.reviewWindowVerses, day).contains(set.id)) {
       return SessionType.recentReview;
     }
     return SessionType.oldReview;
@@ -106,11 +133,12 @@ class Scheduler {
         PlannedTask(set: s, lane: SessionType.newMemorization, done: false),
     ];
 
-    // Recent lane.
-    final window = windowSetIds(allSets, settings.reviewWindowVerses);
+    // Recent lane: the window as it stood this morning (sets started today
+    // are in the new lane above and join the window tomorrow).
+    final window = windowSetIdsAt(allSets, settings.reviewWindowVerses, today);
     final recentTasks = <PlannedTask>[
       for (final s in allSets)
-        if (window.contains(s.id) && !isToday(s.startedAt))
+        if (window.contains(s.id))
           PlannedTask(
             set: s,
             lane: SessionType.recentReview,
@@ -175,15 +203,13 @@ class Scheduler {
 
       // Assume the remaining tasks of this day get done, then move on.
       final byId = {for (final s in simulated) s.id: s};
-      final windowIds = windowSetIds(simulated, settings.reviewWindowVerses);
       for (final task in plan.allTasks) {
         if (task.done) continue;
-        final current = byId[task.set.id]!;
         byId[task.set.id] = MemorizationRules.applySession(
-          current,
+          byId[task.set.id]!,
           at: day.add(const Duration(hours: 12)),
           quality: MemorizationRules.goodQuality + 0.1,
-          asOldReview: current.isStarted && !windowIds.contains(current.id),
+          asOldReview: task.lane == SessionType.oldReview,
           oldReviewCycleDays: settings.oldReviewCycleDays,
         );
       }

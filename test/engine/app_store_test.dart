@@ -141,6 +141,77 @@ void main() {
     expect(reloaded.settings.dailyVerseTarget, 30);
   });
 
+  test("recording the day's new set first keeps the planned reviews and their lanes", () async {
+    // The phone test of Sept 13–16: Fatiha, then one Baqarah set per day.
+    final store = await loaded();
+    Future<void> day(int d, List<(int, int, int, SessionType)> sessions) async {
+      now = DateTime(2026, 9, d, 9);
+      store.refreshIfDayChanged();
+      for (final (surah, start, end, type) in sessions) {
+        await store.recordSession(surahId: surah, startVerse: start, endVerse: end, type: type, quality: 0.8);
+      }
+    }
+
+    await day(13, [(1, 1, 7, SessionType.newMemorization)]);
+    await day(14, [(2, 1, 10, SessionType.newMemorization), (1, 1, 7, SessionType.recentReview)]);
+    await day(15, [
+      (1, 1, 7, SessionType.recentReview),
+      (2, 1, 10, SessionType.recentReview),
+      (2, 11, 20, SessionType.newMemorization),
+    ]);
+    // Day 15: Fatiha was reviewed as recent; recording the new set afterwards
+    // must not move it to the old lane (purple) nor start its SM-2 schedule.
+    expect(store.todayPlan.oldTasks, isEmpty);
+    expect(store.todayPlan.recentTasks.map((t) => t.set.id), ['1:1-7', '2:1-10']);
+    expect(store.todayPlan.isComplete, isTrue);
+    expect(store.setById('1:1-7').nextReviewAt, isNull);
+
+    // Day 16 morning: 21-30 new, 1-10 and 11-20 recent.
+    now = DateTime(2026, 9, 16, 9);
+    store.refreshIfDayChanged();
+    expect(store.todayPlan.recentTasks.map((t) => t.set.id), ['2:1-10', '2:11-20']);
+    expect(store.laneFor(store.setById('2:1-10')), SessionType.recentReview);
+
+    // The new set is recorded first: nothing disappears, nothing is done yet.
+    await store.recordSession(surahId: 2, startVerse: 21, endVerse: 30, type: SessionType.newMemorization, quality: 0.8);
+    expect(store.todayPlan.totalTasks, 3);
+    expect(store.todayPlan.recentTasks.map((t) => t.set.id), ['2:1-10', '2:11-20']);
+    expect(store.todayPlan.doneTasks, 1);
+    expect(store.todayPlan.isComplete, isFalse);
+    expect(store.laneFor(store.setById('2:1-10')), SessionType.recentReview);
+    expect(store.laneFor(store.setById('2:21-30')), SessionType.newMemorization);
+
+    // 1-10 is then reviewed: applied as a recent review (streak only), and the
+    // stored daily progress counts all three tasks.
+    await store.recordSession(surahId: 2, startVerse: 1, endVerse: 10, type: SessionType.recentReview, quality: 0.8);
+    final set = store.setById('2:1-10');
+    expect(set.nextReviewAt, isNull);
+    expect(set.successStreak, 2);
+    expect(store.user.progressOn(now)!.tasksTotal, 3);
+    expect(store.user.progressOn(now)!.tasksDone, 2);
+
+    // Day 17: 1-10 has left the window and is due 5 days after its review.
+    now = DateTime(2026, 9, 17, 9);
+    store.refreshIfDayChanged();
+    expect(store.todayPlan.recentTasks.map((t) => t.set.id), ['2:11-20', '2:21-30']);
+    expect(store.laneFor(store.setById('2:1-10')), SessionType.oldReview);
+    expect(store.todayPlan.oldTasks, isEmpty);
+    now = DateTime(2026, 9, 21, 9);
+    store.refreshIfDayChanged();
+    expect(store.todayPlan.oldTasks.map((t) => t.set.id), ['1:1-7', '2:1-10']);
+  });
+
+  test('a second session on a set started today is not an old review', () async {
+    final store = await loaded();
+    await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.newMemorization, quality: 0.9);
+    await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.recentReview, quality: 0.9);
+    expect(store.setById('1:1-7').nextReviewAt, isNull);
+    expect(store.setById('1:1-7').repetitionCount, 0);
+    expect(store.laneFor(store.setById('1:1-7')), SessionType.newMemorization);
+    expect(store.todayPlan.newTasks.single.done, isTrue);
+    expect(store.todayPlan.recentTasks, isEmpty);
+  });
+
   test('daily progress snapshot reflects plan completion', () async {
     final store = await loaded();
     expect(store.user.progressOn(now), isNull);

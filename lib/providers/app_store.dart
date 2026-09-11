@@ -98,7 +98,8 @@ class AppStore extends ChangeNotifier {
     return fresh;
   }
 
-  SessionType laneFor(VerseSet set) => Scheduler.laneFor(set, _allSets, _settings);
+  /// The lane [set] is in today (matches today's plan and the session modal).
+  SessionType laneFor(VerseSet set) => Scheduler.laneFor(set, _allSets, _settings, now);
 
   // ---------------------------------------------------------------- load
 
@@ -204,16 +205,18 @@ class AppStore extends ChangeNotifier {
       throw ArgumentError('Range $startVerse-$endVerse covers no verse set');
     }
 
-    final window = Scheduler.windowSetIds(_allSets, _settings.reviewWindowVerses);
     final updated = <VerseSet>[];
     final newlyMemorized = <VerseSet>[];
     for (final fresh in covered) {
       final current = _sets[fresh.id] ?? fresh;
+      // The engine follows the lane today's plan shows for the set, whatever
+      // label the user picked and whatever was recorded earlier today.
+      final lane = Scheduler.laneFor(current, _allSets, _settings, at);
       final next = MemorizationRules.applySession(
         current,
         at: at,
         quality: quality,
-        asOldReview: current.isStarted && !window.contains(current.id),
+        asOldReview: lane == SessionType.oldReview,
         oldReviewCycleDays: _settings.oldReviewCycleDays,
       );
       _sets[fresh.id] = next;
