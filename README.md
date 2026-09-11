@@ -13,6 +13,22 @@ _Your companion for Quran memorization_
 
 </div>
 
+## 📌 Project Status (2026-09-11)
+
+> **Paused since 2025-05-16 — resumable.** The UI is largely complete and the app builds, but the
+> spaced-repetition engine does not persist its state, several screens show placeholder data, and
+> there are no passing tests. The feature list below describes the *design intent*; for what actually
+> works today, what is missing, and how to resume, read the verified project docs:
+>
+> | | |
+> |---|---|
+> | [docs/README.md](docs/README.md) | Index + one-paragraph summary |
+> | [docs/01-PURPOSE.md](docs/01-PURPOSE.md) | Purpose and vision |
+> | [docs/02-FEATURES-AND-USE-CASES.md](docs/02-FEATURES-AND-USE-CASES.md) | Feature-by-feature status (✅ / ⚠️ / ❌) and user flows |
+> | [docs/03-CURRENT-STATE.md](docs/03-CURRENT-STATE.md) | Actual situation, architecture, known defects, README accuracy audit |
+> | [docs/04-WHAT-IS-MISSING.md](docs/04-WHAT-IS-MISSING.md) | Gap analysis and roadmap |
+> | [docs/05-TESTING.md](docs/05-TESTING.md) | Test status and recommended test plan |
+
 ## 📱 About Kottab
 
 Kottab (كتاب) is a modern, user-friendly Quran memorization app designed to help Muslims systematically memorize the Quran. The app follows the "Spaced Repetition with a Rolling Review Window" method, breaking the Quran into manageable verse sets and scheduling reviews at strategic intervals to optimize retention.
@@ -173,7 +189,7 @@ flutter test test/widget_test.dart
 - [ ] Advanced analytics and insights
 - [ ] Multiple Quran translations support
 
-See [NEXT_STEPS.md](NEXT_STEPS.md) for a detailed roadmap of planned features and improvements.
+See [docs/04-WHAT-IS-MISSING.md](docs/04-WHAT-IS-MISSING.md) for a detailed, prioritized roadmap.
 
 ## 🤝 Contributing
 
