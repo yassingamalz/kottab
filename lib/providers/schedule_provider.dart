@@ -37,7 +37,7 @@ class ScheduleProvider extends ChangeNotifier {
       _store.updateSettings((s) => s.copyWith(oldReviewCycleDays: value));
 
   /// Recomputes the plan if the calendar day changed since the last build.
-  void refresh() => _store.refreshIfDayChanged();
+  Future<void> refresh() => _store.refreshIfDayChanged();
 
   @override
   void dispose() {

@@ -24,6 +24,11 @@ class MemorizationRules {
 
   static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  /// Midnight [days] calendar days after [d]. Unlike `add(Duration(days:))`
+  /// this is not thrown off by a daylight-saving change in between.
+  static DateTime addDays(DateTime d, int days) =>
+      DateTime(d.year, d.month, d.day + days);
+
   static bool isSameDay(DateTime? a, DateTime? b) =>
       a != null &&
       b != null &&
@@ -101,7 +106,7 @@ class MemorizationRules {
       }
       ef = ef + 0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02);
       if (ef < minEasiness) ef = minEasiness;
-      next = dateOnly(at).add(Duration(days: interval));
+      next = addDays(at, interval);
     }
 
     return set.copyWith(
@@ -126,6 +131,6 @@ class MemorizationRules {
   static DateTime dueDate(VerseSet set, int oldReviewCycleDays) {
     if (set.nextReviewAt != null) return dateOnly(set.nextReviewAt!);
     final base = set.lastReviewAt ?? set.startedAt ?? DateTime.now();
-    return dateOnly(base).add(Duration(days: oldReviewCycleDays));
+    return addDays(base, oldReviewCycleDays);
   }
 }

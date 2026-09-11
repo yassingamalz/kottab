@@ -111,6 +111,7 @@ class AppStore extends ChangeNotifier {
     try {
       final snapshot = await repository.load(now: now);
       _apply(snapshot);
+      if (_recordMissedDays(now)) await repository.saveUser(_user);
       _isLoaded = true;
     } catch (e, st) {
       AppLogger.e('Failed to load app data', error: e, stackTrace: st);
@@ -146,13 +147,57 @@ class AppStore extends ChangeNotifier {
         achievementsUnlockedAt: Map.unmodifiable(_unlockedAt),
       );
 
-  /// Recomputes the plan when the calendar day has changed (call on resume).
-  void refreshIfDayChanged() {
+  /// Days of history the UI shows (weekly rings, 14-day list).
+  static const int historyDays = 14;
+
+  /// Recomputes the plan when the calendar day has changed (call on resume)
+  /// and writes the days that went by without a session into the history.
+  Future<void> refreshIfDayChanged() async {
     if (!_isLoaded) return;
-    if (!MemorizationRules.isSameDay(_derivedFor, now)) {
-      _recomputeDerived();
-      notifyListeners();
+    if (MemorizationRules.isSameDay(_derivedFor, now)) return;
+    _recomputeDerived();
+    if (_recordMissedDays(now)) await repository.saveUser(_user);
+    notifyListeners();
+  }
+
+  /// Gives every day since the last recorded activity that has no snapshot
+  /// yet a "0 of N" entry (within [historyDays]), so a skipped day keeps the
+  /// tasks that were planned for it instead of looking like a day with
+  /// nothing planned. The plan of such a day is rebuilt exactly from the
+  /// current state: no session has changed a set since then.
+  bool _recordMissedDays(DateTime today) {
+    final end = MemorizationRules.dateOnly(today);
+    DateTime? last;
+    for (final s in _sessions) {
+      final d = MemorizationRules.dateOnly(s.date);
+      if (last == null || d.isAfter(last)) last = d;
     }
+    for (final p in _user.dailyProgress) {
+      final d = MemorizationRules.dateOnly(p.date);
+      if (last == null || d.isAfter(last)) last = d;
+    }
+    if (last == null) return false;
+
+    var day = MemorizationRules.addDays(last, 1);
+    final floor = MemorizationRules.addDays(end, -historyDays);
+    if (day.isBefore(floor)) day = floor;
+    var changed = false;
+    while (day.isBefore(end)) {
+      if (_user.progressOn(day) == null) {
+        final plan = Scheduler.buildPlan(day: day, allSets: _allSets, settings: _settings);
+        if (plan.totalTasks > 0) {
+          _user = _user.withDailyProgress(DailyProgress(
+            date: day,
+            tasksDone: 0,
+            tasksTotal: plan.totalTasks,
+            versesCovered: 0,
+          ));
+          changed = true;
+        }
+      }
+      day = MemorizationRules.addDays(day, 1);
+    }
+    return changed;
   }
 
   void _recomputeDerived() {
@@ -199,6 +244,12 @@ class AppStore extends ChangeNotifier {
       throw ArgumentError.value(quality, 'quality', 'must be 0..1');
     }
     final at = now;
+    if (!MemorizationRules.isSameDay(_derivedFor, at)) {
+      // The app stayed open across midnight: close the days that went by
+      // before this session is applied (the user is saved below anyway).
+      _recomputeDerived();
+      _recordMissedDays(at);
+    }
     final range = QuranData.snapRange(surahId, startVerse, endVerse);
     final covered = QuranData.setsInRange(surahId, range.start, range.end);
     if (covered.isEmpty) {

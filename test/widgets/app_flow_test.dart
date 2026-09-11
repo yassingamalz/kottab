@@ -4,8 +4,11 @@ import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/main.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/screens/achievements_screen.dart';
+import 'package:kottab/screens/activity_detail_screen.dart';
 import 'package:kottab/screens/main_screen.dart';
 import 'package:kottab/screens/onboarding_screen.dart';
+import 'package:kottab/screens/weekly_detail_screen.dart';
 import 'package:kottab/widgets/home/today_focus.dart';
 import 'package:kottab/widgets/schedule/settings_item.dart';
 import 'package:kottab/widgets/sessions/add_session_modal.dart';
@@ -90,17 +93,27 @@ void main() {
       final e = tester.takeException();
       if (e != null) errors.add('$where: $e');
     }
-    // Lists lay out lazily: scroll each tab to the end so every section is built.
+    // Lists lay out lazily: scroll whatever page is on screen to its end so
+    // every section gets built (drag by coordinates: the top route wins).
     Future<void> scrollToEnd(String where) async {
-      final list = find.byType(Scrollable).first;
       for (var i = 0; i < 12; i++) {
-        await tester.drag(list, const Offset(0, -600), warnIfMissed: false);
+        await tester.dragFrom(const Offset(180, 400), const Offset(0, -600));
         await tester.pump(const Duration(milliseconds: 100));
       }
       await tester.pump(const Duration(milliseconds: 400));
       check(where);
     }
     check('home');
+    // The three "see all" detail screens reached from the home tab.
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    for (final screen in const <Widget>[WeeklyDetailScreen(), ActivityDetailScreen(), AchievementsScreen()]) {
+      navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
+      await tester.pump(const Duration(milliseconds: 800));
+      check('$screen');
+      await scrollToEnd('$screen (scrolled)');
+      navigator.pop();
+      await tester.pump(const Duration(milliseconds: 800));
+    }
     await scrollToEnd('home (scrolled)');
     for (final label in ['السور', 'الإحصائيات', 'الجدول']) {
       await tester.tap(find.text(label));

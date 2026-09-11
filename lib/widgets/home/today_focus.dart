@@ -63,7 +63,7 @@ class TodayFocus extends StatelessWidget {
               for (final task in plan.tasksFor(lane))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: TaskCard(task: task, onTap: () => onTaskTap(task)),
+                  child: TaskCard(task: task, today: plan.date, onTap: () => onTaskTap(task)),
                 ),
         ],
       ),
@@ -122,7 +122,7 @@ class TaskCard extends StatelessWidget {
                       [
                         task.lane.label,
                         ArabicNumbers.formatVerseCount(task.verseCount),
-                        if (overdue > 0) 'متأخر ${ArabicNumbers.toArabicDigits(overdue)} ${overdue == 1 ? 'يوم' : 'أيام'}',
+                        if (overdue > 0) 'متأخر ${ArabicNumbers.formatDayCount(overdue)}',
                       ].join(' · '),
                       style: text.bodySmall?.copyWith(
                         color: overdue > 0 ? const Color(0xFFEF4444) : colors.textSecondary,

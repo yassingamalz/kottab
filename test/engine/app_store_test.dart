@@ -212,6 +212,71 @@ void main() {
     expect(store.todayPlan.recentTasks, isEmpty);
   });
 
+  test('skipped days are recorded as 0 of N in the history and survive a reload', () async {
+    var store = await loaded();
+    await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.newMemorization, quality: 0.9);
+    now = DateTime(2026, 9, 2, 9);
+    await store.refreshIfDayChanged();
+    await store.recordSession(surahId: 2, startVerse: 1, endVerse: 10, type: SessionType.newMemorization, quality: 0.9);
+    await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.recentReview, quality: 0.9);
+
+    // Sept 3 and 4 go by without opening the app; back on Sept 5.
+    now = DateTime(2026, 9, 5, 9);
+    await store.refreshIfDayChanged();
+    for (final d in [3, 4]) {
+      final p = store.user.progressOn(DateTime(2026, 9, d));
+      expect(p, isNotNull, reason: 'Sept $d must keep its planned tasks');
+      expect(p!.tasksDone, 0);
+      expect(p.tasksTotal, 3, reason: 'new 2:11-20 + recent 1:1-7 and 2:1-10');
+      expect(p.versesCovered, 0);
+      expect(p.progress, 0.0);
+    }
+    expect(store.user.progressOn(DateTime(2026, 9, 5)), isNull, reason: 'today is not closed yet');
+    expect(store.user.progressOn(DateTime(2026, 9, 2))!.tasksDone, 2, reason: 'real snapshots are untouched');
+
+    // The schedule itself carried over: today's plan is what Sept 3 had.
+    expect(store.todayPlan.newTasks.single.set.id, '2:11-20');
+    expect(store.todayPlan.recentTasks.map((t) => t.set.id), ['1:1-7', '2:1-10']);
+
+    // Persisted, and idempotent.
+    store = await loaded();
+    expect(store.user.progressOn(DateTime(2026, 9, 3))!.tasksTotal, 3);
+    final before = store.user.dailyProgress.length;
+    await store.refreshIfDayChanged();
+    expect(store.user.dailyProgress.length, before);
+  });
+
+  test('a session recorded after midnight with the app still open closes the skipped days first', () async {
+    final store = await loaded();
+    await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.newMemorization, quality: 0.9);
+    now = DateTime(2026, 9, 3, 0, 30); // no resume, no refresh: straight to recording
+    await store.recordSession(surahId: 2, startVerse: 1, endVerse: 10, type: SessionType.newMemorization, quality: 0.9);
+    final skipped = store.user.progressOn(DateTime(2026, 9, 2))!;
+    expect(skipped.tasksDone, 0);
+    expect(skipped.tasksTotal, 2, reason: 'Sept 2 had 2:1-10 new + 1:1-7 recent');
+    final today = store.user.progressOn(DateTime(2026, 9, 3))!;
+    expect(today.tasksDone, 1);
+    expect(today.tasksTotal, 2);
+  });
+
+  test('history backfill is limited to the shown 14 days and needs prior activity', () async {
+    var store = await loaded();
+    now = DateTime(2026, 9, 10, 9);
+    await store.refreshIfDayChanged();
+    expect(store.user.dailyProgress, isEmpty, reason: 'nothing recorded yet: nothing to close');
+
+    now = DateTime(2026, 9, 1, 9);
+    store = await loaded();
+    await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.newMemorization, quality: 0.9);
+    now = DateTime(2026, 10, 15, 9); // away for six weeks
+    await store.refreshIfDayChanged();
+    final closed = store.user.dailyProgress.where((p) => p.tasksDone == 0).toList();
+    expect(closed.length, AppStore.historyDays);
+    expect(closed.first.date, DateTime(2026, 10, 1));
+    expect(closed.last.date, DateTime(2026, 10, 14));
+    expect(closed.every((p) => p.tasksTotal > 0), isTrue);
+  });
+
   test('daily progress snapshot reflects plan completion', () async {
     final store = await loaded();
     expect(store.user.progressOn(now), isNull);

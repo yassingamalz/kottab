@@ -42,7 +42,10 @@ lib/
 Data flow: **UI → provider → `AppStore.recordSession()` → `MemorizationRules` per covered set →
 append `MemorizationSession` → recompute (`Scheduler`, `StatisticsService`, `AchievementService`) →
 `AppRepository.save*` → `notifyListeners()` → every provider re-notifies → screens rebuild.**
-Screens never trigger refreshes; the only manual refresh is the day-change check on resume.
+Screens never trigger refreshes; the only manual refresh is the day-change check on resume, which
+also closes the days that went by without a session (their plans are rebuilt exactly, since no
+session changed a set since then) — the schedule itself never loses a task across skipped days: new
+material simply resumes, window sets stay in the window, old reviews become overdue and stay listed.
 
 ## 7.3 Engine rules (from `memorization_rules.dart` and `scheduler.dart`)
 
@@ -82,7 +85,7 @@ quality and re-plan.
 
 | Key | Content |
 |-----|---------|
-| `kottab.v1.user` | `User`: id, name, createdAt, `dailyProgress[]` snapshots (tasksDone/tasksTotal/versesCovered per day) |
+| `kottab.v1.user` | `User`: id, name, createdAt, `dailyProgress[]` snapshots (tasksDone/tasksTotal/versesCovered per day); a day skipped after the last activity gets a `0/N` snapshot on the next day change (`AppStore._recordMissedDays`, last 14 days), so the weekly summary counts its planned tasks |
 | `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, reviewWindowVerses, oldReviewCycleDays, themeMode, notification toggles, reminder time |
 | `kottab.v1.sets` | map id → `VerseSet` JSON, **started sets only** |
 | `kottab.v1.sessions` | append-only `MemorizationSession[]`, capped at 5 000 |

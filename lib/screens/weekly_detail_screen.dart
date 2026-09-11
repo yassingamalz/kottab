@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/models/user_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
@@ -11,6 +12,16 @@ import 'package:provider/provider.dart';
 /// Day-by-day completion for the last two weeks.
 class WeeklyDetailScreen extends StatelessWidget {
   const WeeklyDetailScreen({super.key});
+
+  /// "لا نشاط" for a day with nothing planned, "٠ من ٣ مهام · لم تُسجَّل جلسة"
+  /// for a skipped day, else tasks done and ayat covered.
+  static String _describe(DailyProgress day) {
+    if (day.tasksTotal == 0 && day.versesCovered == 0) return 'لا نشاط';
+    final tasks =
+        '${ArabicNumbers.toArabicDigits(day.tasksDone)} من ${ArabicNumbers.toArabicDigits(day.tasksTotal)} مهام';
+    if (day.versesCovered == 0) return '$tasks · لم تُسجَّل جلسة';
+    return '$tasks · ${ArabicNumbers.formatVerseCount(day.versesCovered)}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,36 +45,41 @@ class WeeklyDetailScreen extends StatelessWidget {
           children: [
             StatsSection(
               title: 'ملخص آخر ٧ أيام',
-              child: Row(
-                children: [
-                  Expanded(
-                    child: MilestoneCard(
-                      icon: Icons.menu_book,
-                      color: AppColors.primary,
-                      title: 'آيات تمت تلاوتها',
-                      value: ArabicNumbers.toArabicDigits(weekVerses),
+              // IntrinsicHeight + stretch: the three tiles share the height of
+              // the tallest one even when only some titles wrap to two lines.
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: MilestoneCard(
+                        icon: Icons.menu_book,
+                        color: AppColors.primary,
+                        title: 'آيات تمت تلاوتها',
+                        value: ArabicNumbers.toArabicDigits(weekVerses),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: MilestoneCard(
-                      icon: Icons.task_alt,
-                      color: AppColors.secondary,
-                      title: 'مهام مكتملة',
-                      value:
-                          '${ArabicNumbers.toArabicDigits(weekDone)}/${ArabicNumbers.toArabicDigits(weekTotal)}',
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: MilestoneCard(
+                        icon: Icons.task_alt,
+                        color: AppColors.secondary,
+                        title: 'مهام مكتملة',
+                        value:
+                            '${ArabicNumbers.toArabicDigits(weekDone)}/${ArabicNumbers.toArabicDigits(weekTotal)}',
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: MilestoneCard(
-                      icon: Icons.calendar_today,
-                      color: AppColors.amber,
-                      title: 'أيام نشطة',
-                      value: '${ArabicNumbers.toArabicDigits(activeDays)}/٧',
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: MilestoneCard(
+                        icon: Icons.calendar_today,
+                        color: AppColors.amber,
+                        title: 'أيام نشطة',
+                        value: '${ArabicNumbers.toArabicDigits(activeDays)}/٧',
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             StatsSection(
@@ -98,9 +114,7 @@ class WeeklyDetailScreen extends StatelessWidget {
                                   style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                                 ),
                                 Text(
-                                  days[i].tasksTotal == 0 && days[i].versesCovered == 0
-                                      ? 'لا نشاط'
-                                      : '${ArabicNumbers.toArabicDigits(days[i].tasksDone)} من ${ArabicNumbers.toArabicDigits(days[i].tasksTotal)} مهام · ${ArabicNumbers.formatVerseCount(days[i].versesCovered)}',
+                                  _describe(days[i]),
                                   style: text.bodySmall?.copyWith(color: colors.textSecondary),
                                 ),
                               ],

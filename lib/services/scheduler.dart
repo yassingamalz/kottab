@@ -214,7 +214,7 @@ class Scheduler {
         );
       }
       simulated = [for (final s in simulated) byId[s.id]!];
-      day = day.add(const Duration(days: 1));
+      day = MemorizationRules.addDays(day, 1);
     }
     return plans;
   }
