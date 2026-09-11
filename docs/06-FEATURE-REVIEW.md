@@ -1,6 +1,10 @@
 # 6. Deep Feature Review
 
-**Date:** 2026-09-11 · **Commit:** `852096f` (code) · **Reviewer method:**
+> **Status: RESOLVED.** This review graded commit `852096f`. Every 🔴/🟡/⚪ row was addressed on
+> branch `feat/production-ready` the same day; §6.6 maps each row to its current state. The current
+> feature status lives in [02-FEATURES-AND-USE-CASES.md](02-FEATURES-AND-USE-CASES.md).
+
+**Date:** 2026-09-11 · **Commit reviewed:** `852096f` · **Reviewer method:**
 
 1. Read all 81 Dart files in `lib/` (engine, providers, every screen and widget).
 2. Wrote a temporary harness (deleted afterwards) that boots the real app with in-memory
@@ -166,3 +170,41 @@ Code-quality grade: A (clean) → D (needs rewrite).
 9. Persist sessions and search history; bind activity/weekly/achievement screens to real data.
 10. Wire the dead taps (schedule card, search result, drawer items) or remove them; logger instead
     of `print`; fix the 68 warnings; add the tests from [05-TESTING.md](05-TESTING.md).
+
+## 6.6 Resolution per row (branch `feat/production-ready`)
+
+| # | Feature | Then | Now | What changed |
+|---|---------|:----:|:---:|--------------|
+| 1 | Boot / splash | 🟡 | ✅ | Store loaded before `runApp`; no fake delay; error handler installed once |
+| 2 | Onboarding | 🟡 | ✅ | Tutorial → name step → main |
+| 3 | Navigation | ✅ | ✅ | `NavigationBar`, `MainScreen.switchTo` for cross-screen jumps |
+| 4 | Drawer | 🟡 | ✅ | Dead items replaced by real destinations |
+| 5 | Quran metadata | ✅ | ✅ | Unchanged (cached) |
+| 6 | Verse-set chunking | ✅ | ✅ | Plus `snapRange` / `setsInRange` |
+| 7 | SM-2 maths | 🟡 | ✅ | Rules rewritten; 12 tests |
+| 8 | Record a session | 🟡 | ✅ | Full state + log persisted; type stored |
+| 9 | Today's plan | 🔴 | ✅ | Scheduler with real due dates |
+| 10 | Al-Fatiha gating | ✅ | ✅ | Mushaf order by data, manual jumps allowed |
+| 11 | 7-day schedule | 🔴 | ✅ | Projection, completion, tappable |
+| 12 | Algorithm settings | 🔴 | ✅ | All three honoured |
+| 13 | Hero rings | 🔴 | ✅ | Real lane completion |
+| 14 | Today's focus | 🟡 | ✅ | Real tasks, real tomorrow |
+| 15 | Weekly bars | 🟡 | ✅ | Snapshots; Sunday bug gone |
+| 16 | Activity timeline / detail | 🔴 | ✅ | Persisted log, grouped history |
+| 17 | Stat cards | ✅ | ✅ | |
+| 18 | Achievements | ⚪ | ✅ | 10 rules, unlock dates |
+| 19 | Surahs list | ✅ | ✅ | Cards show real review data |
+| 20 | Review button → modal | 🟡 | ✅ | One launcher, no timing hacks |
+| 21 | Session modal | 🟡 | ✅ | Set-boundary ranges, no cursor jump, no double counting |
+| 22 | Statistics screen | 🟡 | ✅ | Derived statistics |
+| 23 | Streak | 🟡 | ✅ | Per calendar day |
+| 24 | Search | 🟡 | ✅ | Persisted, navigates, no fake hits |
+| 25 | Dark mode | 🟡 | ✅ | Theme-aware everywhere (tested) |
+| 26 | Notifications | ⚪ | 🟡 | Implemented; device verification pending |
+| 27 | Export / import / reset | 🔴 | 🟡 | Implemented; device verification pending |
+| 28 | Help / FAQ / About | 🟡 | ✅ | Real links, FAQ rewritten, privacy dialog, version |
+| 29 | RTL & numerals | ✅ | ✅ | `formatPercentage` fixed |
+| 30 | Accessibility utils | ⚪ | ✅ | Dead utils removed; system font scaling honoured |
+| 31 | Error handling | 🟡 | ✅ | |
+| 32 | Offline-first | 🟡 | ✅ | Cairo bundled |
+| 33 | Tests / CI | 🔴 | 🟡 | 43 tests; CI workflow runs on first push |

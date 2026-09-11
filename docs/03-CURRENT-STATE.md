@@ -1,6 +1,11 @@
 # 3. Current State (Actual Situation)
 
-Snapshot: 2026-09-11, commit `852096f` on `main`, working tree clean.
+> **Status: RESOLVED.** This is the audit of commit `852096f` (the state the project was found in
+> on 2026-09-11). It is kept as the record of the starting point. The defects below were fixed the
+> same day on branch `feat/production-ready` — see the resolution table in §3.9 and
+> [07-ARCHITECTURE.md](07-ARCHITECTURE.md) for the current design.
+
+Snapshot audited: 2026-09-11, commit `852096f` on `main`, working tree clean.
 
 ## 3.1 Timeline
 
@@ -25,7 +30,7 @@ Snapshot: 2026-09-11, commit `852096f` on `main`, working tree clean.
 | `print()` debug statements left in `lib/` | 74 |
 | `TODO` / "In a real app" / "coming soon" markers | ~25 |
 | Dependencies | provider, shared_preferences, path_provider, google_fonts, flutter_svg, percent_indicator, intl, flutter_localizations |
-| Stray files | `lib/widgets/navigation/app_drawer.dart.backup`, empty `backups/` dir, `.idea/` committed |
+| Stray files | `lib/widgets/navigation/app_drawer.dart.backup`, empty `backups/` dir (`.idea/` was already git-ignored) |
 
 ## 3.3 Tooling / build status (verified on this machine, 2026-09-11)
 
@@ -140,3 +145,29 @@ How its claims hold up:
 - **Quality gates:** no tests, no CI, no release config.
 - Resuming the project is mostly *engine and persistence* work plus stub replacement — the
   screens can largely stay. See [04-WHAT-IS-MISSING.md](04-WHAT-IS-MISSING.md).
+
+## 3.9 Resolution (branch `feat/production-ready`, 2026-09-11)
+
+| # | Defect | Resolution |
+|---|--------|------------|
+| 1 | SM-2 state never saved | ✅ Full `VerseSet` state persisted per set (`kottab.v1.sets`); state merged over generated sets on load — `3cb9a77` |
+| 2 | Nothing ever due; review lanes empty | ✅ `Scheduler` builds the three lanes from real dates (rolling window + SM-2) — `3cb9a77` |
+| 3 | Tomorrow flooded with 798 sets; dead duplicate generator | ✅ Single scheduler with a 7-day projection; duplicate deleted; widgets no longer truncate — `3cb9a77`, `055de7a` |
+| 4 | Settings unused | ✅ Daily target, window size and cycle all drive the plan (tested) — `3cb9a77` |
+| 5 | Session history in memory only | ✅ Append-only session log (`kottab.v1.sessions`) — `3cb9a77` |
+| 6 | Hardcoded achievements / activity / weekly screens | ✅ Bound to derived data; 10 rule-based achievements — `055de7a` |
+| 7 | Notifications had no plugin | 🟡 `flutter_local_notifications` wired (permission, daily reminder, toasts); device verification pending — `3cb9a77`, `f460886` |
+| 8 | Fake export, missing import, partial reset | 🟡 Share-sheet export, file-picker import with validation, complete reset; device verification pending — `3cb9a77`, `055de7a` |
+| 9 | Double statistics bookkeeping | ✅ All statistics derived from sets + log — `3cb9a77` |
+| 10 | Streak per session | ✅ Streak/days-active computed from distinct session days — `3cb9a77` |
+| 11 | `null as Surah` casts | ✅ Removed with the provider rewrite — `3cb9a77` |
+| 12 | `notifyListeners` from widgets, delayed re-notifies | ✅ Providers listen to the store; screens never refresh manually — `3cb9a77`, `055de7a` |
+| 13 | Al-Fatiha/Al-Baqarah hardcoded in ~10 places | ✅ Mushaf-order progression is data-driven — `3cb9a77` |
+| 14 | 74 `print`s, 68 warnings | ✅ `AppLogger`; `flutter analyze` clean — `3cb9a77`, `055de7a` |
+| 15 | Cairo fetched at runtime | ✅ Cairo 400–700 bundled, google_fonts removed — `2eeeaa2` |
+| 16 | Release identity/signing | ✅ `com.yassingamalz.kottab`, كتّاب, `key.properties` signing, minify — `f460886` (keystore itself is the owner's) |
+| 17 | SM-2 sequence (3,1,6…) and single-rating graduation | ✅ First old interval = cycle; 3 consecutive good reviews graduate; lapse rule — `3cb9a77` |
+
+Metrics after the pass: 72 Dart files / ~9 400 lines in `lib/` (from 81 / ~16 300), 0 analyzer
+issues, 43 tests. The Gradle/APK build is the one item not verified from the audit environment
+(see [04-WHAT-IS-MISSING.md](04-WHAT-IS-MISSING.md) § "Still open").

@@ -18,12 +18,14 @@ as the portion becomes solid. Doing this by hand across 6,236 ayat is error-pron
 1. **Chunking** — the Quran is pre-split into small, fixed *verse sets* (5–10 ayat; a whole surah if
    it has ≤10 ayat). 114 surahs → **798 verse sets**. The user never has to decide "how much".
 2. **Three daily lanes** — mirroring the classical hifz method (سَبَق / سَبَقي / مَنزِل):
-   - **حفظ جديد** — new memorization (one new set per day),
-   - **مراجعة قريبة** — recent review of sets memorized in the last few days,
-   - **مراجعة بعيدة** — old review of well-known sets, cycled slowly.
-3. **Spaced repetition** — each set carries SM-2 state (repetition count, easiness factor,
-   interval, next review date). Rating a session 0–100 % moves the next review date closer or
-   farther. The README calls this "Spaced Repetition with a Rolling Review Window".
+   - **حفظ جديد** — new memorization (as many sets as fit the daily ayat target),
+   - **مراجعة قريبة** — daily review of the most recently memorized ayat (the rolling window),
+   - **مراجعة بعيدة** — spaced review of everything that has left the window.
+3. **Spaced repetition with a rolling review window** — the last *N* memorized ayat (the window,
+   default 20) are reviewed every day; once a set leaves the window it is scheduled with SM-2:
+   first after the "old-review cycle" (default 5 days), then at growing intervals when reviews are
+   good and back the next day when one fails. A set counts as *memorized* after three consecutive
+   good reviews (≥ 70 %).
 4. **Motivation & tracking** — daily streak, weekly progress, overall % of the Quran, statistics,
    achievements.
 
@@ -39,16 +41,16 @@ as the portion becomes solid. Doing this by hand across 6,236 ayat is error-pron
 
 | Principle | How it shows up in the code |
 |-----------|------------------------------|
-| Arabic-first, RTL | Single locale `ar_SA`; all strings hardcoded in Arabic; Arabic-Indic digits via `ArabicNumbers` util; Cairo + Amiri fonts |
-| Offline-first, privacy-first | No network layer at all; `shared_preferences` is the only store |
+| Arabic-first, RTL | Single locale `ar_SA`; all strings in Arabic; Arabic-Indic digits via `ArabicNumbers`; bundled Cairo (UI) + Amiri (Quranic text) fonts |
+| Offline-first, privacy-first | No network access at all (fonts bundled); `shared_preferences` JSON documents are the only store; backup is a user-owned file |
 | Zero-decision daily routine | Home screen "today's focus" + 7-day schedule; one-tap session recording |
 | Habit building | Streak counter, weekly bars, achievements, congratulatory message after finishing Al-Fatiha |
 | Modern Material 3 look | Custom theme, gradients, ring charts (Google-Fit style hero section), light/dark modes |
-| Accessibility & performance | Helper utils for text scaling, colour contrast, image cache, timing measurements |
+| Accessibility | System font scaling honoured (clamped 0.85–1.3×), theme-aware colours in light and dark |
 
-## Intended progression
+## Progression
 
-The code enforces a deliberate on-ramp: **the user must fully memorize Al-Fatiha (1:1-7) before
-any other surah is offered**, after which the plan continues with Al-Baqarah from verse 1 in sets of
-10. (See [03-CURRENT-STATE.md](03-CURRENT-STATE.md) for why this progression is currently
-hardcoded rather than algorithmic.)
+The automatic plan proposes new material in **mushaf order** (الفاتحة, then البقرة from verse 1 in
+sets of 10, and so on), as many sets as fit the daily ayat target. The user may record any set from
+the Surahs tab at any time; it then enters the same review cycle. The exact rules are in
+[07-ARCHITECTURE.md](07-ARCHITECTURE.md).

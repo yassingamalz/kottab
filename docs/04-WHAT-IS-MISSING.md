@@ -1,78 +1,96 @@
-# 4. What Is Missing
+# 4. What Is Missing — roadmap status
 
-This is the gap between what the app was designed to do ([01-PURPOSE.md](01-PURPOSE.md)) and what
-the code actually does ([03-CURRENT-STATE.md](03-CURRENT-STATE.md)), organised as a roadmap.
-Phases are ordered so that each one leaves the app in a shippable state.
+Written as the gap analysis on 2026-09-11 (audit of `852096f`), then executed the same day on
+branch `feat/production-ready`. Each item is marked with its outcome.
 
-## Phase 0 — Make the repo healthy again (½ day)
+Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
-| Task | Why |
-|------|-----|
-| Fix or delete `test/widget_test.dart` (references non-existent `MyApp`) | `flutter test` must pass before anything else is added |
-| `flutter pub upgrade` within current constraints, re-run `flutter analyze`, fix the 68 warnings (mostly unused imports, the two `null as Surah` casts, `notifyListeners` from widgets) | Clean baseline; the casts are latent crashes |
-| Replace 74 `print()` with a logger (`debugPrint` or `logging` package) behind a debug flag | Release logs |
-| Delete `lib/widgets/navigation/app_drawer.dart.backup`, empty `backups/`, add `.idea/` to `.gitignore` | Hygiene |
-| Add `flutter analyze` + `flutter test` GitHub Action | Never regress silently again |
+## Phase 0 — Repo health
 
-## Phase 1 — Make the memorization engine real (core of the project, ~1 week)
+| Task | Status |
+|------|:------:|
+| Fix or delete the template test that did not compile | ✅ replaced by a real suite (43 tests) |
+| Fix the 68 analyzer warnings / 275 infos | ✅ `flutter analyze`: 0 issues |
+| Replace 74 `print()` calls with a logger | ✅ `AppLogger` (debug-only) |
+| Remove stray files (`app_drawer.dart.backup`, empty `backups/`) | ✅ |
+| Add `assets/images/.gitkeep` so a fresh clone builds | ✅ |
+| CI (`analyze --fatal-warnings`, `test`, debug APK) | 🟡 workflow committed; runs on first push to GitHub |
 
-This is the single most important gap. Everything else is cosmetic by comparison.
+## Phase 1 — Make the engine real
 
-| Task | Detail |
-|------|--------|
-| **Persist `VerseSet` state** | Store the full `VerseSet.toJson()` (status, progressPercentage, repetitionCount, easinessFactor, interval, lastReviewDate, nextReviewDate, reviewHistory) per set. Simplest: one JSON map `verse_sets` keyed by set ID in SharedPreferences; better: a small SQLite/Drift or Hive/Isar box, since the map will grow to 798 entries × N reviews |
-| **Rewrite `getSurahsWithProgress()`** | Merge stored state over `generateDefaultSets()` instead of only overriding `status`; stop hardcoding `nextReviewDate = tomorrow` for untouched sets (use `null` = "not scheduled") |
-| **Make `generateTodayPlan()` the only source of truth** | With real dates, the "due today" filter works. Remove the Al-Fatiha/Al-Baqarah string literals from `ScheduleProvider`, `SessionProvider`, `HomeScreen` and express the on-ramp as a rule: *"next new set = first `notStarted` set in mushaf order, gated on the previous surah being memorized"* (or make gating optional) |
-| **Honour the three settings** | `dailyVerseTarget` → how many new sets/ayat per day; `reviewSetSize` → how many recent reviews per day; `oldReviewCycle` → how many old reviews per day (or the day-cycle for منزل). Currently all three are dead |
-| **Delete the duplicates** | One `SessionType` enum (move to `models/`), one week-schedule generator (in the service, used by the provider), one `MemorizationService` instance shared via DI instead of one per provider |
-| **Fix the SM-2 sequence and graduation rule** | First successful review → interval 1 (not 3); mark a set `memorized` by maturity (e.g. `repetitionCount ≥ 3` with average quality ≥ 0.8), not by a single ≥ 0.95 rating; consider a `mastered` tier for منزل |
-| **Fix streak** | Increment once per calendar day; reset only when a full day was skipped |
-| **Fix statistics** | Single update path: recompute `Statistics` from the persisted sets + sessions; drop the incremental adds |
-| **Persist sessions** | Append every saved session (date, set ID, type, quality, notes) to a `sessions` list → feeds the activity timeline, activity-detail screen, weekly-detail screen and "most reviewed set" |
-| **Replace `refreshStatistics()` + `Future.delayed(notifyListeners)` hacks** | Once state is persisted properly, a single reload after save is enough |
+| Task | Status |
+|------|:------:|
+| Persist the whole `VerseSet` state | ✅ `kottab.v1.sets` |
+| Rewrite state loading (merge stored state over generated sets) | ✅ `AppStore._recomputeDerived` |
+| Single plan source of truth, no hardcoded Al-Fatiha/Al-Baqarah | ✅ `Scheduler` (rolling window + SM-2) |
+| Honour the three settings | ✅ target / window / cycle all drive the plan (tested) |
+| One `SessionType`, one schedule generator, one service instance | ✅ |
+| Fix SM-2 sequence and graduation rule | ✅ first old interval = cycle; 3 good reviews graduate; lapse rule |
+| Fix streak and statistics | ✅ derived from the session log (once per day, days active, weekday pattern, most reviewed) |
+| Persist sessions | ✅ append-only log feeds timeline, history, search, streaks |
+| Remove `notifyListeners` hacks | ✅ providers listen to the store |
+| Forbid ad-hoc ranges / double counting | ✅ ranges snap to set boundaries |
+| Pass the session type to the engine | ✅ stored on the session; lanes come from window membership |
 
-Definition of done for Phase 1: record 3 sessions on day 1, change the device date to day 2/3/7/13,
-and see the correct sets appear in the three lanes with no hardcoded names anywhere.
+## Phase 2 — Replace the stubs
 
-## Phase 2 — Replace the stubs with real features (~1 week)
+| Feature | Status |
+|---------|:------:|
+| Achievements (rules, persisted unlock dates, real screen) | ✅ 10 achievements |
+| Activity detail / weekly detail bound to real data | ✅ |
+| Notifications (daily reminder, permission, achievement toasts) | 🟡 implemented and wired; **not yet verified on a device** |
+| Export / import | 🟡 share-sheet JSON export, file-picker import with validation; **not yet verified on a device** |
+| Complete reset | ✅ removes every `kottab.*` and legacy key |
+| Search: persisted history, real navigation, no fake results | ✅ |
+| Help/About links | ✅ url_launcher to the project page / issues; in-app privacy statement |
+| Tutorial illustrations | ✅ icon-based pages (no image assets needed) |
 
-| Feature | What's needed |
-|---------|---------------|
-| **Achievements** | Define ~10 rules (streak ≥ 7/30, first surah, 50/100 reviews, 100 ayat, juz ʿAmma complete…), evaluate them from `Statistics` on each save, persist `unlockedAt`, replace the static screen |
-| **Activity detail / weekly detail** | Bind to the persisted sessions list; delete the sample data |
-| **Notifications** | Add `flutter_local_notifications` (+ `timezone`), request permission (Android 13+), schedule a daily reminder at `reminderTime`, cancel when disabled; optionally a "you have N sets due" summary |
-| **Export / import** | Serialize all prefs (or the DB) to a JSON file via `path_provider` + `share_plus` / file picker; import with validation and a confirm dialog |
-| **Complete reset** | Also remove `in_progress_sets`, `progress_*`, sessions, search history (or just `prefs.clear()` after the migration to a single store) |
-| **Search** | Persist history; make results navigate (surah → Surahs tab expanded; set → session modal); remove the two fake activity results |
-| **Help/About links** | `url_launcher` for e-mail, website, privacy, terms — or remove the buttons |
-| **Tutorial illustrations** | Placeholder boxes → real images/SVGs |
+## Phase 3 — Product completeness (optional)
 
-## Phase 3 — Product completeness (optional, larger)
-
-| Feature | Notes |
-|---------|-------|
-| **Quran text inside the app** | Biggest UX gap: users currently need a separate mushaf. Bundle a text source (e.g. Tanzil Uthmani XML/JSON, or the `quran` pub package) and show the ayat of the current set in the session modal / a reader page. Requires care with font (Amiri is already bundled; KFGQPC/Uthmanic fonts are better) and Hafs numbering (verse counts in `quran_data.dart` already follow Hafs/Kufi — 6,236) |
-| **Audio** | Recitation per ayah (e.g. EveryAyah CDN) for listening-repeat mode — needs network |
-| **Custom set boundaries** | Let users merge/split sets at natural stops (the removed "Add new group" feature) |
-| **Multiple plans / khatmah goals** | "Finish juz 30 in 3 months" → auto-computed `dailyVerseTarget` |
-| **Cloud sync / backup** | Firebase or Supabase; ties into accounts — was explicitly out of scope |
-| **English UI / i18n** | Strings are hardcoded Arabic; extract to ARB files if a second language is ever wanted |
-| **Widgets / wear** | Home-screen widget with today's tasks |
+| Feature | Status |
+|---------|:------:|
+| Quran text inside the app | ⬜ not started (needs a text source + Uthmani font; out of the agreed scope) |
+| Audio recitation | ⬜ |
+| Custom set boundaries (merge/split) | ⬜ |
+| Khatmah goals / multiple plans | ⬜ |
+| Cloud sync / accounts | ⬜ (explicitly out of scope: local-only by design) |
+| English UI / i18n | ⬜ strings are hardcoded Arabic |
+| Home-screen widget | ⬜ |
 
 ## Phase 4 — Release readiness
 
-| Task |
-|------|
-| Change `applicationId` from `com.example.kottab` to a real ID; set launcher label to `كُتّاب`; generate a release keystore and signing config |
-| Bundle the Cairo font (or switch to Amiri/Tajawal locally) so first launch works offline |
-| App icon check, splash on Android 12+ (`flutter_native_splash`), adaptive icon |
-| Privacy policy page (required by Play Console even for offline apps) |
-| Fill in README placeholders (logo, screenshots, contact); remove the iOS badge or actually test iOS |
-| Unit + widget tests per [05-TESTING.md](05-TESTING.md) |
+| Task | Status |
+|------|:------:|
+| Real `applicationId`, Arabic launcher label | ✅ `com.yassingamalz.kottab`, كتّاب |
+| Release keystore wiring | 🟡 Gradle reads `android/key.properties`; **keystore itself must be generated by the owner** |
+| Minify / shrink / ProGuard | ✅ |
+| Bundled UI font (offline first launch) | ✅ Cairo 400–700 bundled, google_fonts removed |
+| Adaptive launcher icon | ✅ regenerated |
+| Privacy policy | 🟡 in-app dialog exists; **Play Console also needs a public URL** |
+| README placeholders (logo, screenshots, contact) | ✅ rewritten; no placeholders left (no screenshots yet) |
+| Gradle build verified | ⬜ **could not complete from the audit environment** (JDK pipe + TLS trust on this machine); must be run by the owner — see [07-ARCHITECTURE.md §7.6](07-ARCHITECTURE.md) |
+| iOS | ⬜ untouched scaffold: bundle id still `com.example.kottab`, no notification setup, never built |
 
-## What is *not* missing (keep as is)
+## Phase 5 — Tests
 
-- Screen designs, navigation, theming, RTL handling, Arabic numerals — all good.
-- `VerseSet` SM-2 maths, `QuranData` metadata, `generateDefaultSets()` chunking logic.
-- Model `toJson`/`fromJson` for `VerseSet`, `Surah`, `User`, `Statistics` — already written, just unused for sets.
-- Session modal UX (type / surah / range / quality / notes).
+| Task | Status |
+|------|:------:|
+| Unit tests: rules, scheduler | ✅ 22 |
+| Store tests: persistence, snapping, streaks, settings, reset, backup round-trip, migration, achievements | ✅ 15 |
+| Widget flow tests (onboarding, tabs light/dark, modal round-trips, schedule steppers) | ✅ 6 |
+| Golden tests | ⬜ |
+| Provider tests for `SearchProvider` / `SettingsProvider` | ⬜ (covered only indirectly) |
+| Device/integration test (notifications, share, file picker) | ⬜ |
+
+## Still open (maintained list)
+
+1. **Build & install on a device** — `flutter build apk --debug` has not been run successfully since the
+   platform changes (Kotlin 2.1.0, desugaring, new plugins). First build needs internet for Gradle.
+2. **On-device verification** of: notification permission prompt + daily reminder delivery,
+   achievement toast, share-sheet export, file-picker import, external links.
+3. **Release signing** — generate `upload.jks` and `android/key.properties` (owner only).
+4. **Play Store listing** — public privacy-policy URL, screenshots, feature graphic, store description.
+5. **iOS** — not configured or built.
+6. **Golden tests and provider unit tests** for search/settings.
+7. **Phase 3 features** (Quran text, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
+8. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).
