@@ -12,6 +12,7 @@
 | 3 | [03-CURRENT-STATE.md](03-CURRENT-STATE.md) | Actual situation: timeline, metrics, architecture, build status, known defects, README accuracy audit |
 | 4 | [04-WHAT-IS-MISSING.md](04-WHAT-IS-MISSING.md) | Gap analysis and a prioritized roadmap to resume the project |
 | 5 | [05-TESTING.md](05-TESTING.md) | What is (and is not) tested, actual test results, and a recommended test plan |
+| 6 | [06-FEATURE-REVIEW.md](06-FEATURE-REVIEW.md) | Deep review: every feature/use case graded (works / defective / broken / stub) with executed evidence, code-quality scorecard, fix order |
 
 ## One-paragraph summary
 

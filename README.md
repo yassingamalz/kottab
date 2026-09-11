@@ -28,6 +28,7 @@ _Your companion for Quran memorization_
 > | [docs/03-CURRENT-STATE.md](docs/03-CURRENT-STATE.md) | Actual situation, architecture, known defects, README accuracy audit |
 > | [docs/04-WHAT-IS-MISSING.md](docs/04-WHAT-IS-MISSING.md) | Gap analysis and roadmap |
 > | [docs/05-TESTING.md](docs/05-TESTING.md) | Test status and recommended test plan |
+> | [docs/06-FEATURE-REVIEW.md](docs/06-FEATURE-REVIEW.md) | Deep per-feature review with executed evidence and fix order |
 
 ## 📱 About Kottab
 
