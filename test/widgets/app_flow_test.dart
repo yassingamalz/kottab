@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/main.dart';
 import 'package:kottab/models/session_type.dart';
@@ -13,8 +12,6 @@ import 'package:kottab/widgets/sessions/add_session_modal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   late DateTime now;
 
   Future<AppStore> store() async {
