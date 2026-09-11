@@ -1,4 +1,4 @@
-package com.example.kottab
+package com.yassingamalz.kottab
 
 import io.flutter.embedding.android.FlutterActivity
 

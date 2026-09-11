@@ -91,3 +91,6 @@ firebase.json
 /android/key.properties
 /android/app/*.jks
 /android/app/*.keystore
+
+# Kotlin Gradle plugin session data
+/android/.kotlin/
