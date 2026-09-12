@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/statistics_model.dart';
+import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
@@ -14,6 +15,7 @@ class StatsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<StatisticsProvider>();
+    final now = context.read<AppStore>().now;
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     final s = provider.statistics;
@@ -104,7 +106,7 @@ class StatsScreen extends StatelessWidget {
                 ),
                 StatRow(
                   label: 'آخر نشاط',
-                  value: s.lastActivity == null ? '—' : DateFormatter.getRelativeDateString(s.lastActivity!),
+                  value: s.lastActivity == null ? '—' : DateFormatter.getRelativeDateString(s.lastActivity!, now: now),
                   last: true,
                 ),
                 const SizedBox(height: 16),

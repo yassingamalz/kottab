@@ -70,33 +70,56 @@ class SettingsScreen extends StatelessWidget {
 /// Name editor shared by settings and the drawer.
 Future<void> showEditNameDialog(BuildContext context) async {
   final settings = context.read<SettingsProvider>();
-  final controller = TextEditingController(text: settings.user.name);
   final result = await showDialog<String>(
     context: context,
-    builder: (dialogContext) => Directionality(
+    builder: (_) => _NameDialog(initial: settings.user.name),
+  );
+  if (result != null) await settings.setUserName(result);
+}
+
+/// Owns its text controller so it outlives the dialog's exit animation
+/// (the field is still on screen while the route animates out).
+class _NameDialog extends StatefulWidget {
+  final String initial;
+  const _NameDialog({required this.initial});
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final TextEditingController _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
         title: const Text('الاسم'),
         content: TextField(
-          controller: controller,
+          controller: _controller,
           autofocus: true,
           maxLength: 30,
           textInputAction: TextInputAction.done,
           decoration: const InputDecoration(hintText: 'اكتب اسمك'),
-          onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+          onSubmitted: (v) => Navigator.of(context).pop(v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إلغاء')),
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            onPressed: () => Navigator.of(context).pop(_controller.text),
             child: const Text('حفظ'),
           ),
         ],
       ),
-    ),
-  );
-  controller.dispose();
-  if (result != null) await settings.setUserName(result);
+    );
+  }
 }
 
 class _Tile extends StatelessWidget {

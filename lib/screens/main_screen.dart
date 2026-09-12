@@ -20,13 +20,6 @@ class MainScreen extends StatefulWidget {
 
   const MainScreen({super.key});
 
-  /// Switches the enclosing [MainScreen] to [tab]; optionally expands a surah.
-  static void switchTo(BuildContext context, int tab, {int? surahId}) {
-    final state = context.findAncestorStateOfType<_MainScreenState>();
-    state?._select(tab);
-    if (surahId != null) context.read<QuranProvider>().expandSurah(surahId);
-  }
-
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
@@ -41,6 +34,17 @@ class _MainScreenState extends State<MainScreen> {
     setState(() => _currentIndex = index);
   }
 
+  /// Search is a separate route; when it closes on a surah, this screen
+  /// (not the closed route) switches the tab and expands the surah.
+  Future<void> _openSearch() async {
+    final surahId = await Navigator.of(context).push<int>(
+      MaterialPageRoute<int>(builder: (_) => const SearchScreen()),
+    );
+    if (surahId == null || !mounted) return;
+    _select(MainScreen.surahsTab);
+    context.read<QuranProvider>().expandSurah(surahId);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -52,9 +56,7 @@ class _MainScreenState extends State<MainScreen> {
             IconButton(
               tooltip: 'بحث',
               icon: const Icon(Icons.search),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SearchScreen()),
-              ),
+              onPressed: _openSearch,
             ),
           ],
         ),

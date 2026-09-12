@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/quran_provider.dart';
 import 'package:kottab/widgets/sessions/session_modal_launcher.dart';
 import 'package:kottab/widgets/surahs/surah_card.dart';
@@ -23,28 +24,38 @@ class _SurahsScreenState extends State<SurahsScreen> {
     super.dispose();
   }
 
-  void _ensureVisible(int surahId) {
+  /// Scrolls the card of [surahId] (the [index]-th row) to the top of the
+  /// list. Rows are built lazily, so a card far down the list may not exist
+  /// yet: jump close to it first (all collapsed rows share one height),
+  /// then align it precisely once it has been built.
+  void _ensureVisible(int surahId, int index) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final ctx = _keys[surahId]?.currentContext;
-      if (ctx != null && mounted) {
-        Scrollable.ensureVisible(
-          ctx,
-          alignment: 0.05,
-          duration: const Duration(milliseconds: 300),
-        );
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx, alignment: 0.05, duration: const Duration(milliseconds: 300));
+        return;
       }
+      if (!_scroll.hasClients) return;
+      final builtRow = _keys.values.map((k) => k.currentContext?.size?.height).whereType<double>();
+      if (builtRow.isEmpty) return;
+      final rowHeight = builtRow.first; // includes the card's bottom margin
+      final estimate = 16 + index * rowHeight;
+      _scroll.jumpTo(estimate.clamp(0.0, _scroll.position.maxScrollExtent));
+      _ensureVisible(surahId, index);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<QuranProvider>();
+    final now = context.read<AppStore>().now;
     if (provider.isLoading) return const Center(child: CircularProgressIndicator());
 
     final expanded = provider.expandedSurahId;
     if (expanded != null && expanded != _lastExpanded) {
       _lastExpanded = expanded;
-      _ensureVisible(expanded);
+      _ensureVisible(expanded, provider.surahs.indexWhere((s) => s.id == expanded));
     } else if (expanded == null) {
       _lastExpanded = null;
     }
@@ -63,6 +74,7 @@ class _SurahsScreenState extends State<SurahsScreen> {
             surah: surah,
             isExpanded: expanded == surah.id,
             reviewsToGraduate: provider.reviewsToGraduate,
+            now: now,
             onToggle: provider.toggleSurahExpanded,
             onSetTap: (set) => startSessionForSet(context, set),
           );

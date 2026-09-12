@@ -12,11 +12,15 @@ class VerseSetCard extends StatelessWidget {
   final int reviewsToGraduate;
   final VoidCallback onTap;
 
+  /// The app's notion of "now" (relative dates are computed against it).
+  final DateTime now;
+
   const VerseSetCard({
     super.key,
     required this.verseSet,
     required this.reviewsToGraduate,
     required this.onTap,
+    required this.now,
   });
 
   @override
@@ -42,11 +46,11 @@ class VerseSetCard extends StatelessWidget {
                 ? 'لم تُراجع بعد'
                 : '${ArabicNumbers.toArabicDigits(verseSet.reviewCount)} ${verseSet.reviewCount == 1 ? 'مراجعة' : verseSet.reviewCount == 2 ? 'مراجعتان' : verseSet.reviewCount <= 10 ? 'مراجعات' : 'مراجعة'}',
             if (verseSet.lastReviewAt != null)
-              'آخر جلسة: ${DateFormatter.getRelativeDateString(verseSet.lastReviewAt!)}',
+              'آخر جلسة: ${DateFormatter.getRelativeDateString(verseSet.lastReviewAt!, now: now)}',
             if (verseSet.status == MemorizationStatus.inProgress)
               'التثبيت: ${ArabicNumbers.toArabicDigits(verseSet.successStreak)}/${ArabicNumbers.toArabicDigits(reviewsToGraduate)}',
             if (verseSet.nextReviewAt != null && !verseSet.isMemorized)
-              'المراجعة القادمة: ${DateFormatter.getRelativeDateString(verseSet.nextReviewAt!)}',
+              'المراجعة القادمة: ${DateFormatter.getRelativeDateString(verseSet.nextReviewAt!, now: now)}',
           ].join(' · ')
         : 'اضغط لبدء الحفظ';
 

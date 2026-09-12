@@ -64,6 +64,19 @@ class HelpScreen extends StatelessWidget {
       );
     }
 
+    // Two cards side by side, as tall as the taller one: text never overflows
+    // a fixed cell, whatever the font size.
+    Widget pair(Widget first, Widget second) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: first),
+              const SizedBox(width: 12),
+              Expanded(child: second),
+            ],
+          ),
+        );
+
     Widget tip(IconData icon, String title, String body) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(
@@ -91,49 +104,44 @@ class HelpScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.15,
-              children: [
-                card(
-                  icon: Icons.play_circle_outline,
-                  color: AppColors.primary,
-                  title: 'شاهد التعليمات',
-                  subtitle: 'جولة سريعة في التطبيق',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const TutorialScreen()),
-                  ),
+            pair(
+              card(
+                icon: Icons.play_circle_outline,
+                color: AppColors.primary,
+                title: 'شاهد التعليمات',
+                subtitle: 'جولة سريعة في التطبيق',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const TutorialScreen()),
                 ),
-                card(
-                  icon: Icons.quiz_outlined,
-                  color: AppColors.secondary,
-                  title: 'الأسئلة الشائعة',
-                  subtitle: 'كيف يعمل الحفظ والمراجعة',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const FaqScreen()),
-                  ),
+              ),
+              card(
+                icon: Icons.quiz_outlined,
+                color: AppColors.secondary,
+                title: 'الأسئلة الشائعة',
+                subtitle: 'كيف يعمل الحفظ والمراجعة',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const FaqScreen()),
                 ),
-                card(
-                  icon: Icons.bug_report_outlined,
-                  color: AppColors.amber,
-                  title: 'تواصل معنا',
-                  subtitle: 'أبلغ عن مشكلة أو اقترح ميزة',
-                  onTap: () => openExternal(context, Uri.parse(kIssuesUrl)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            pair(
+              card(
+                icon: Icons.bug_report_outlined,
+                color: AppColors.amber,
+                title: 'تواصل معنا',
+                subtitle: 'أبلغ عن مشكلة أو اقترح ميزة',
+                onTap: () => openExternal(context, Uri.parse(kIssuesUrl)),
+              ),
+              card(
+                icon: Icons.info_outline,
+                color: AppColors.purple,
+                title: 'عن التطبيق',
+                subtitle: 'الإصدار والخصوصية',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AboutScreen()),
                 ),
-                card(
-                  icon: Icons.info_outline,
-                  color: AppColors.purple,
-                  title: 'عن التطبيق',
-                  subtitle: 'الإصدار والخصوصية',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AboutScreen()),
-                  ),
-                ),
-              ],
+              ),
             ),
             const SizedBox(height: 24),
             Text('نصائح للحفظ', style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),

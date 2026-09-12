@@ -25,20 +25,25 @@ class SessionTypeSelector extends StatelessWidget {
       children: [
         Text('نوع الجلسة', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            for (final type in SessionType.values) ...[
-              Expanded(
-                child: _TypeOption(
-                  type: type,
-                  isSelected: selected == type,
-                  isSuggested: suggested == type,
-                  onTap: () => onSelected(type),
+        // All three chips take the height of the tallest, so a label that
+        // wraps at a large font size does not misalign the row.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final type in SessionType.values) ...[
+                Expanded(
+                  child: _TypeOption(
+                    type: type,
+                    isSelected: selected == type,
+                    isSuggested: suggested == type,
+                    onTap: () => onSelected(type),
+                  ),
                 ),
-              ),
-              if (type != SessionType.values.last) const SizedBox(width: 8),
+                if (type != SessionType.values.last) const SizedBox(width: 8),
+              ],
             ],
-          ],
+          ),
         ),
         if (selected != suggested) ...[
           const SizedBox(height: 8),
@@ -103,7 +108,7 @@ class _TypeOption extends StatelessWidget {
               Text(
                 type.label,
                 textAlign: TextAlign.center,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: isSelected ? color : colors.textSecondary,

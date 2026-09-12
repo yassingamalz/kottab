@@ -13,6 +13,7 @@ class SurahCard extends StatelessWidget {
   final int reviewsToGraduate;
   final ValueChanged<int> onToggle;
   final ValueChanged<VerseSet> onSetTap;
+  final DateTime now;
 
   const SurahCard({
     super.key,
@@ -21,6 +22,7 @@ class SurahCard extends StatelessWidget {
     required this.reviewsToGraduate,
     required this.onToggle,
     required this.onSetTap,
+    required this.now,
   });
 
   @override
@@ -118,6 +120,7 @@ class SurahCard extends StatelessWidget {
                             child: VerseSetCard(
                               verseSet: set,
                               reviewsToGraduate: reviewsToGraduate,
+                              now: now,
                               onTap: () => onSetTap(set),
                             ),
                           ),

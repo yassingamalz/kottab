@@ -5,11 +5,12 @@ import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/search_provider.dart';
 import 'package:kottab/screens/activity_detail_screen.dart';
-import 'package:kottab/screens/main_screen.dart';
 import 'package:kottab/widgets/sessions/session_modal_launcher.dart';
 import 'package:provider/provider.dart';
 
-/// Search over surahs, verse sets and the session log.
+/// Search over surahs, verse sets and the session log. Pops with the surah
+/// id when a surah result is chosen (the caller opens it), opens the session
+/// modal for a set result, and pushes the history for a session result.
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
 
@@ -48,8 +49,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (!mounted) return;
     switch (result.type) {
       case SearchResultType.surah:
-        Navigator.of(context).pop();
-        MainScreen.switchTo(context, MainScreen.surahsTab, surahId: result.surahId);
+        Navigator.of(context).pop<int>(result.surahId);
         break;
       case SearchResultType.verseSet:
         final id = VerseSet.makeId(result.surahId, result.startVerse!, result.endVerse!);
