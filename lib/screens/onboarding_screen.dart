@@ -6,13 +6,15 @@ import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/screens/help/tutorial_screen.dart';
 import 'package:kottab/screens/main_screen.dart';
+import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
 import 'package:kottab/widgets/schedule/pace_settings.dart';
 import 'package:provider/provider.dart';
 
-enum _Step { tutorial, name, pace }
+enum _Step { tutorial, name, pace, prior }
 
-/// First run: tutorial → optional name → daily pace → main screen.
-/// «تخطي» on any step finishes onboarding with the defaults.
+/// First run: tutorial → optional name → daily pace → «هل تحفظ شيئًا من
+/// القرآن؟» (→ the prior-knowledge wizard) → main screen. «تخطي» on any
+/// step finishes onboarding with the defaults.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -65,11 +67,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         case _Step.pace:
           await _savePace();
           if (!mounted) return;
+          setState(() => _step = _Step.prior);
+        case _Step.prior:
           await _finish();
       }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// «نعم»: run the wizard; finishing it lands on the main screen, backing
+  /// out of it stays on the question.
+  Future<void> _enterPriorKnowledge() async {
+    if (_saving) return;
+    final applied = await PriorKnowledgeWizard.open(context);
+    if (!mounted || !applied) return;
+    await _next();
   }
 
   /// Skips the remaining steps (what was entered so far is kept).
@@ -129,7 +142,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onDailyVerseTargetChanged: (v) => setState(() => _dailyVerseTarget = v),
             onRubPerDayChanged: (v) => setState(() => _rubPerDay = v),
           ),
-          action: 'ابدأ الحفظ',
+          action: 'متابعة',
+        );
+      case _Step.prior:
+        return _page(
+          icon: Icons.library_add_check_outlined,
+          title: 'هل تحفظ شيئًا من القرآن؟',
+          subtitle: 'إن كنت تحفظ سورًا أو أجزاءً من سور، أخبرنا لتُحتسب وتُراجَع، وليبدأ الحفظ الجديد من حيث وصلت.',
+          body: _ChoiceCard(
+            icon: Icons.menu_book,
+            title: 'نعم، أحفظ بعض السور',
+            subtitle: 'اختر السور وما وصلت إليه فيها',
+            onTap: _enterPriorKnowledge,
+          ),
+          action: 'لا، أبدأ من الفاتحة',
         );
     }
   }
@@ -190,6 +216,58 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 TextButton(onPressed: _saving ? null : _skip, child: const Text('تخطي')),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tappable option on the prior-knowledge question.
+class _ChoiceCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _ChoiceCard({required this.icon, required this.title, required this.subtitle, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: colors.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.5), width: 2),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
+                child: Icon(icon, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text(subtitle, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left, color: colors.textTertiary),
+            ],
           ),
         ),
       ),

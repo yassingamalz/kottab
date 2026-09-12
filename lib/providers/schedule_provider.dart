@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/daily_plan.dart';
+import 'package:kottab/models/prior_knowledge.dart';
 import 'package:kottab/providers/app_store.dart';
 
 /// Today's plan, the 7-day projection and the algorithm settings.
@@ -22,6 +23,14 @@ class ScheduleProvider extends ChangeNotifier {
       _store.weekPlan.length > 1 ? _store.weekPlan[1] : null;
 
   AppSettings get settings => _store.settings;
+
+  PriorKnowledge get priorKnowledge => _store.priorKnowledge;
+
+  /// Surah to ask «هل تراجع ما تحفظه منها أولًا؟» about, if any.
+  int? get pendingReachPrompt => _store.pendingReachPrompt;
+
+  Future<void> answerReachPrompt(int surahId, {required bool repeatFirst}) =>
+      _store.answerReachPrompt(surahId, repeatFirst: repeatFirst);
 
   int get dailyVerseTarget => _store.settings.dailyVerseTarget;
   PaceUnit get paceUnit => _store.settings.paceUnit;

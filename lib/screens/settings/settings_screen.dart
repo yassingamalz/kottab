@@ -4,6 +4,11 @@ import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/screens/settings/appearance_settings.dart';
 import 'package:kottab/screens/settings/data_settings.dart';
 import 'package:kottab/screens/settings/notification_settings.dart';
+import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
+import 'package:kottab/services/prior_knowledge_service.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/widgets/shared/custom_snackbar.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -12,7 +17,9 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
+    final prior = context.watch<AppStore>().priorKnowledge;
     final colors = context.kColors;
+    final knownVerses = PriorKnowledgeService.knownVerseCount(prior.knownUpTo);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -26,6 +33,20 @@ class SettingsScreen extends StatelessWidget {
               title: 'الاسم',
               subtitle: settings.user.name.isEmpty ? 'لم يُحدَّد بعد' : settings.user.name,
               onTap: () => showEditNameDialog(context),
+            ),
+            _Tile(
+              icon: Icons.library_add_check_outlined,
+              color: AppColors.secondary,
+              title: 'ما أحفظه بالفعل',
+              subtitle: prior.isEmpty
+                  ? 'أدخل ما تحفظه من قبل ليُحتسب ويُراجَع'
+                  : '${ArabicNumbers.formatVerseCount(knownVerses)} في ${ArabicNumbers.toArabicDigits(prior.knownUpTo.length)} ${prior.knownUpTo.length <= 10 ? 'سور' : 'سورة'}',
+              onTap: () async {
+                final applied = await PriorKnowledgeWizard.open(context);
+                if (applied && context.mounted) {
+                  showCustomSnackBar(context: context, message: 'تم تحديث ما تحفظه', type: SnackBarType.success);
+                }
+              },
             ),
             _Tile(
               icon: Icons.palette_outlined,

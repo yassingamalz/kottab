@@ -3,6 +3,7 @@ import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/quran_provider.dart';
 import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/screens/home_screen.dart';
+import 'package:kottab/widgets/home/reach_prompt.dart';
 import 'package:kottab/screens/schedule_screen.dart';
 import 'package:kottab/screens/search_screen.dart';
 import 'package:kottab/screens/stats_screen.dart';
@@ -63,7 +64,12 @@ class _MainScreenState extends State<MainScreen> {
         drawer: AppDrawer(onSelectTab: _select),
         body: IndexedStack(
           index: _currentIndex,
-          children: const [HomeScreen(), SurahsScreen(), StatsScreen(), ScheduleScreen()],
+          children: const [
+            ReachPromptHost(child: HomeScreen()),
+            SurahsScreen(),
+            StatsScreen(),
+            ScheduleScreen(),
+          ],
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _currentIndex,

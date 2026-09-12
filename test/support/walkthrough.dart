@@ -53,7 +53,8 @@ class Walkthrough {
 
   static ExpectedDay expected(int day) => days[day - 1];
 
-  /// Fresh install → tutorial (skipped) → name → pace (defaults) → home.
+  /// Fresh install → tutorial (skipped) → name → pace (defaults) → «no
+  /// prior knowledge» → home.
   /// Leaves the app on the home screen of day 1.
   Future<void> install({String name = 'ياسين'}) async {
     AppHarness.freshInstall();
@@ -67,7 +68,9 @@ class Walkthrough {
     }
     await h.tester.tap(find.text('متابعة')); // name → pace
     await h.settle();
-    await h.tester.tap(find.text('ابدأ الحفظ')); // pace → home
+    await h.tester.tap(find.text('متابعة')); // pace → prior knowledge question
+    await h.settle();
+    await h.tester.tap(find.text('لا، أبدأ من الفاتحة')); // → home
     await h.settle();
   }
 

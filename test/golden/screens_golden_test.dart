@@ -109,7 +109,38 @@ void main() {
     await tester.tap(find.text('بأرباع الحزب'));
     await h.settle();
     await h.golden('screens/onboarding_pace_hizb');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await h.golden('screens/onboarding_prior');
     h.expectClean('onboarding');
+  }, tags: ['golden']);
+
+  testWidgets('prior-knowledge wizard', (tester) async {
+    deterministicCursors();
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).install();
+    await h.openDrawerItem('الإعدادات');
+    await tester.tap(find.text('ما أحفظه بالفعل'));
+    await h.settle();
+    await tester.tap(find.text('الفاتحة'));
+    await tester.tap(find.text('البقرة'));
+    await tester.tap(find.text('جزء عمّ'));
+    await h.settle();
+    await h.golden('screens/prior_wizard_pick');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await tester.tap(find.byTooltip('نقل إلى جزئيًا').at(1));
+    await h.settle();
+    await h.golden('screens/prior_wizard_partial');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await tester.enterText(find.byType(TextField).first, '205');
+    await h.settle();
+    await h.golden('screens/prior_wizard_amounts');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await h.golden('screens/prior_wizard_summary');
+    h.expectClean('prior wizard');
   }, tags: ['golden']);
 
   testWidgets('settings screens', (tester) async {

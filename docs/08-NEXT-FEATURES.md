@@ -98,8 +98,8 @@ respects the device's own haptics setting automatically.
 | T4 | Pace UI: onboarding step «كيف تريد أن تحفظ؟» + schedule settings unit switch (`PaceSettings`, `SettingsChoice`) | ☑ |
 | T5 | `PriorKnowledge` model + repository key + backup export/import | ☑ |
 | T6 | Engine: `PriorKnowledgeService.apply` (known → memorized, window seed, staggered old lane, corrections), reach prompt + repeat queue in `Scheduler`/`AppStore` + tests | ☑ |
-| T7 | Wizard screens: question → surah checklist (search, juz quick picks) → full/partial drag-drop → per-surah ayah → summary | ☐ |
-| T8 | Onboarding integration (after name) + settings entry «ما أحفظه بالفعل» with reconciliation | ☐ |
+| T7 | Wizard screens: surah checklist (search, juz quick picks) → full/partial drag-drop (+ move button) → per-surah ayah → summary (`PriorKnowledgeWizard`) | ☑ |
+| T8 | Onboarding question step, settings entry «ما أحفظه بالفعل», reach popup (`ReachPromptHost`) + integration tests and goldens | ☑ |
 | T9 | Stats/rings/chips reflect prior knowledge; achievements rule (Q3) | ☐ |
 | T10 | Docs 07 fold-in, help/FAQ entries, tutorial page for the new step | ☐ |
 
