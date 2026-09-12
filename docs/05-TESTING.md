@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:24 +89: All tests passed!
+00:25 +92: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -18,7 +18,7 @@ replayed through the real screens on every `flutter test`, both as assertions an
 |-------|------|:-----:|----------------|
 | Engine | `test/engine/memorization_rules_test.dart` | 12 | First contact, graduation after 3 good reviews, streak reset, neutral band, lapse, SM-2 intervals/EF/cap, due-date fallback, JSON round trip |
 | Engine | `test/engine/scheduler_test.dart` | 12 | Fresh plan, daily target fitting, day-2 review, rolling window and the move to the old lane, **day-fixed window** (recording order never changes the plan or a lane), done-today old reviews, overdue ordering, `laneFor`, 7/10-day projection |
-| Store | `test/engine/app_store_test.dart` | 17 | Persistence across reload, range snapping, multi-set sessions, lanes engine-driven, graduation + achievement, streaks/days active, settings drive the plan, daily snapshots, reset, export → import, foreign-document rejection, legacy migration, stable unlock dates |
+| Store | `test/engine/app_store_test.dart` | 20 | Persistence across reload, range snapping, multi-set sessions, lanes engine-driven, graduation + achievement, streaks/days active, settings drive the plan, daily snapshots, skipped days recorded as "0 of N" (on load, on resume, before a session after midnight; limited to 14 days), reset, export → import, foreign-document rejection, legacy migration, stable unlock dates |
 | Providers | `test/providers/settings_provider_test.dart` | 12 | Reminder scheduled/cancelled from stored settings at start-up, permission denied keeps the toggle off, time change reschedules and persists, achievement toasts obey both toggles, theme/name persist, export document + file name, import cancelled / invalid / valid (replaces data, re-syncs reminder), reset restores defaults and keeps onboarding done — with fake notification and backup services |
 | Providers | `test/providers/search_provider_test.dart` | 9 | Hamza/taa-marbuta/tashkeel-insensitive surah search, Arabic or Western digits as surah ids, `١-٧` range hits, status words only for started sets, sessions by notes/lane/surah, blank query clears, result cap, history newest-first/unique/capped/persisted, remove and clear |
 | UI flows | `test/widgets/app_flow_test.dart` | 7 | Onboarding → main; four tabs at 360×640 and at 1.3× text (scrolled to the end) without overflow; dark theme; task card → modal → save; Surahs tab → set → modal; schedule stepper |

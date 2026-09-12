@@ -9,7 +9,7 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
 | Task | Status |
 |------|:------:|
-| Fix or delete the template test that did not compile | ✅ replaced by a real suite (89 tests) |
+| Fix or delete the template test that did not compile | ✅ replaced by a real suite (92 tests) |
 | Fix the 68 analyzer warnings / 275 infos | ✅ `flutter analyze`: 0 issues |
 | Replace 74 `print()` calls with a logger | ✅ `AppLogger` (debug-only) |
 | Remove stray files (`app_drawer.dart.backup`, empty `backups/`) | ✅ |
@@ -76,7 +76,7 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 | Task | Status |
 |------|:------:|
 | Unit tests: rules, scheduler | ✅ 24 |
-| Store tests: persistence, snapping, streaks, settings, reset, backup round-trip, migration, achievements | ✅ 17 |
+| Store tests: persistence, snapping, streaks, settings, skipped-day history, reset, backup round-trip, migration, achievements | ✅ 20 |
 | Widget flow tests (onboarding, tabs light/dark, 1.3× text, modal round-trips, schedule steppers) | ✅ 7 |
 | Provider tests for `SearchProvider` / `SettingsProvider` (fake notification/backup services) | ✅ 21 |
 | Integration: the 8-day phone walkthrough through the real UI + settings/data/search flows | ✅ 8 (2026-09-12) |

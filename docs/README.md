@@ -24,7 +24,7 @@ memorization in mushaf order up to a daily ayat target, daily review of the roll
 *N* memorized ayat, and SM-2-spaced review of everything older — and marks a set *memorized* after
 three consecutive good reviews. State is fully persisted (sets, session log, daily snapshots,
 achievements), every screen reads derived data, dark mode and system font scaling work, backups
-export/import as JSON, and a daily reminder is scheduled locally. `flutter analyze` is clean and 89
+export/import as JSON, and a daily reminder is scheduled locally. `flutter analyze` is clean and 92
 tests cover the engine, the providers, the UI flows, the owner's eight-day phone walkthrough replayed
 through the real screens, and 50 golden images of every screen. What remains is device verification
 of the plugins (notifications, share/file picker), a signed release build by the owner, and optional
@@ -37,7 +37,7 @@ product extensions (Quran text, audio, iOS).
 | Framework | Flutter 3.29 / Dart 3.7, Provider, SharedPreferences JSON documents |
 | Platforms | Android configured for release (`com.yassingamalz.kottab`); iOS/web/desktop scaffolds only |
 | Language | Arabic UI only (`ar_SA`), RTL; bundled Cairo (UI) and Amiri (Quran) fonts; no network use |
-| Code size | 72 Dart files, ~9,400 lines in `lib/`; 89 tests + 50 goldens |
+| Code size | 72 Dart files, ~9,400 lines in `lib/`; 92 tests + 50 goldens |
 | History | Built 2025-05-13 → 05-16 (120 commits); audited and rebuilt 2026-09-11 |
 | Repo | https://github.com/yassingamalz/kottab |
 | License | MIT (fonts under SIL OFL 1.1) |

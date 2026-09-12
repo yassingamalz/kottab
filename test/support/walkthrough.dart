@@ -96,7 +96,7 @@ class Walkthrough {
     for (var day = 1; day < toDay; day++) {
       if (day > 1) {
         h.nextDay();
-        store.refreshIfDayChanged();
+        await store.refreshIfDayChanged();
       }
       for (final task in expected(day).all) {
         h.later();
