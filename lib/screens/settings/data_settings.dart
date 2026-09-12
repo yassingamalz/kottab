@@ -113,35 +113,53 @@ class _DataSettingsState extends State<DataSettings> {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
 
-    Widget tile({
+    Widget actionRow({
       required IconData icon,
-      required Color color,
+      required Color iconColor,
+      required Color bgColor,
       required String title,
       required String subtitle,
       required VoidCallback onTap,
+      bool isDestructive = false,
     }) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: colors.border),
-        ),
-        child: ListTile(
-          enabled: !_busy,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-            child: Icon(icon, color: color, size: 20),
+      return InkWell(
+        onTap: _busy ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: text.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: isDestructive ? Theme.of(context).colorScheme.error : colors.textPrimary),
+                    ),
+                    Text(
+                      subtitle,
+                      style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              _busy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Icon(
+                      Icons.chevron_left,
+                      color: isDestructive ? Theme.of(context).colorScheme.error.withOpacity(0.7) : colors.textTertiary,
+                    ),
+            ],
           ),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          trailing: _busy
-              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : const ForwardChevron(),
-          onTap: onTap,
         ),
       );
     }
@@ -149,45 +167,105 @@ class _DataSettingsState extends State<DataSettings> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('البيانات والنسخ الاحتياطي')),
+        appBar: AppBar(
+          backgroundColor: colors.card,
+          scrolledUnderElevation: 0,
+          elevation: 0,
+          centerTitle: true,
+          title: Text(
+            'البيانات والنسخ الاحتياطي',
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ),
         body: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           children: [
             Container(
-              margin: const EdgeInsets.only(bottom: 16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: colors.tint(AppColors.primary),
-                borderRadius: BorderRadius.circular(14),
+                color: colors.tint(AppColors.primary).withOpacity(0.5),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.primary.withOpacity(0.2)),
               ),
-              child: Text(
-                'بياناتك محفوظة على هذا الجهاز فقط: ${ArabicNumbers.toArabicDigits(stats.totalSessions)} جلسة، '
-                '${ArabicNumbers.formatVerseCount(stats.memorizedVerses)} محفوظة. '
-                'صدّر نسخة احتياطية قبل تغيير الجهاز.',
-                style: text.bodyMedium?.copyWith(color: AppColors.primary, height: 1.5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    margin: const EdgeInsets.only(top: 2),
+                    decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
+                    child: const Icon(Icons.verified_user, color: AppColors.primary, size: 18),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'تخزين محلي آمن',
+                          style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'بياناتك محفوظة على هذا الجهاز فقط: ${ArabicNumbers.toArabicDigits(stats.totalSessions)} جلسة، '
+                          '${ArabicNumbers.formatVerseCount(stats.memorizedVerses)} محفوظة. '
+                          'صدّر نسخة احتياطية قبل تغيير الجهاز.',
+                          style: text.bodyMedium?.copyWith(color: colors.textPrimary, height: 1.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            tile(
-              icon: Icons.upload_outlined,
-              color: AppColors.blue,
-              title: 'تصدير نسخة احتياطية',
-              subtitle: 'ملف JSON يمكن حفظه أو مشاركته',
-              onTap: _export,
+            const SizedBox(height: 24),
+            Container(
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Column(
+                  children: [
+                    actionRow(
+                      icon: Icons.upload_file,
+                      iconColor: AppColors.secondary,
+                      bgColor: colors.tint(AppColors.secondary),
+                      title: 'تصدير نسخة احتياطية',
+                      subtitle: 'ملف JSON يمكن حفظه أو مشاركته',
+                      onTap: _export,
+                    ),
+                    Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
+                    actionRow(
+                      icon: Icons.download,
+                      iconColor: AppColors.primary,
+                      bgColor: colors.tint(AppColors.primary),
+                      title: 'استيراد نسخة احتياطية',
+                      subtitle: 'يستبدل البيانات الحالية بمحتوى الملف',
+                      onTap: _import,
+                    ),
+                    Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
+                    actionRow(
+                      icon: Icons.delete_sweep,
+                      iconColor: Theme.of(context).colorScheme.error,
+                      bgColor: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                      title: 'إعادة تعيين البيانات',
+                      subtitle: 'حذف كل التقدم والجلسات والإعدادات',
+                      onTap: _reset,
+                      isDestructive: true,
+                    ),
+                  ],
+                ),
+              ),
             ),
-            tile(
-              icon: Icons.download_outlined,
-              color: AppColors.purple,
-              title: 'استيراد نسخة احتياطية',
-              subtitle: 'يستبدل البيانات الحالية بمحتوى الملف',
-              onTap: _import,
-            ),
-            const SizedBox(height: 8),
-            tile(
-              icon: Icons.delete_forever_outlined,
-              color: const Color(0xFFDC2626),
-              title: 'إعادة تعيين البيانات',
-              subtitle: 'حذف كل التقدم والجلسات والإعدادات',
-              onTap: _reset,
+            const SizedBox(height: 32),
+            Text(
+              'إعدادات خوارزمية الحفظ موجودة في تبويب الجدول.',
+              style: text.bodySmall?.copyWith(color: colors.textTertiary),
+              textAlign: TextAlign.center,
             ),
           ],
         ),
