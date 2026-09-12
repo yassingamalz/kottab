@@ -53,7 +53,7 @@ class DateFormatter {
   static String formatArabicTime(DateTime time) =>
       '${ArabicNumbers.toArabicDigits(time.hour)}:${ArabicNumbers.toArabicDigits(time.minute).padLeft(2, '٠')}';
 
-  /// "اليوم" / "أمس" / "قبل ٣ أيام" / "٤ مايو"
+  /// "اليوم" / "أمس" / "قبل ٣ أيام" / "غدًا" / "بعد ٣ أيام" / "٤ مايو"
   static String getRelativeDateString(DateTime date, {DateTime? now}) {
     final n = now ?? DateTime.now();
     final today = DateTime(n.year, n.month, n.day);
@@ -62,6 +62,9 @@ class DateFormatter {
     if (diff == 0) return 'اليوم';
     if (diff == 1) return 'أمس';
     if (diff == 2) return 'قبل يومين';
+    if (diff == -1) return 'غدًا';
+    if (diff == -2) return 'بعد يومين';
+    if (diff < -2 && diff >= -10) return 'بعد ${ArabicNumbers.toArabicDigits(-diff)} أيام';
     if (diff > 2 && diff <= 10) return 'قبل ${ArabicNumbers.toArabicDigits(diff)} أيام';
     if (diff > 10 && diff <= 30) return 'قبل ${ArabicNumbers.toArabicDigits(diff)} يومًا';
     return '${ArabicNumbers.toArabicDigits(date.day)} ${getArabicMonthName(date.month)}';

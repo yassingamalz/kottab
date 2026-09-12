@@ -252,6 +252,26 @@ void main() {
       expect(store.statistics.memorizedVerses, 157);
     });
 
+    test('achievements: existing ones ignore prior knowledge, the past badges recognise it', () async {
+      final store = await loaded();
+      Map<String, dynamic> by(String id) {
+        final a = store.achievements.firstWhere((a) => a.id == id);
+        return {'unlocked': a.isUnlocked, 'progress': a.progress};
+      }
+
+      await store.applyPriorKnowledge({1: 7, 2: 286, 3: 200});
+      expect(by('prior_start')['unlocked'], isTrue);
+      expect(by('fatiha')['unlocked'], isFalse, reason: 'Al-Fatiha was not memorized in the app');
+      expect(by('verses_100')['progress'], 0.0);
+      expect(by('surahs_5')['progress'], 0.0);
+      expect(by('juz_5_any')['progress'], closeTo(3 / 5, 0.001), reason: 'ajzāʾ 1–3 complete (juz 4 starts at 3:93)');
+
+      await store.applyPriorKnowledge({1: 7, 2: 286, 3: 200, 4: 176, 5: 120, 6: 165, 7: 206});
+      expect(store.achievements.firstWhere((a) => a.id == 'juz_5_any').isUnlocked, isTrue);
+      expect(by('juz_15_any')['progress'], closeTo(8 / 15, 0.001), reason: 'ajzāʾ 1–8 complete (juz 9 starts at 7:88)');
+      expect(by('surahs_5')['unlocked'], isFalse);
+    });
+
     test('a lapsed prior set earned back in the app stops being prior knowledge', () async {
       final store = await loaded();
       await store.applyPriorKnowledge({1: 7, 2: 200});

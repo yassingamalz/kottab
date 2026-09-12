@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/data/quran_divisions.dart';
 import 'package:kottab/models/achievement.dart';
 import 'package:kottab/models/statistics_model.dart';
 import 'package:kottab/models/surah_model.dart';
 
 /// Achievement catalogue and unlock evaluation.
+///
+/// Memorization achievements reward work done in the app: sets entered as
+/// prior knowledge do not count toward them. The "past" badges at the end
+/// of the catalogue do recognise prior knowledge.
 class AchievementService {
   AchievementService._();
 
@@ -68,7 +73,48 @@ class AchievementService {
       description: 'حفظت جزء عمّ كاملًا',
       icon: Icons.star,
     ),
+    // Badges that recognise what the user brought with them.
+    AchievementDefinition(
+      id: 'prior_start',
+      title: 'بداية من رصيد',
+      description: 'بدأت بما تحفظه من قبل، فحُسب لك وصار يُراجَع',
+      icon: Icons.library_add_check,
+    ),
+    AchievementDefinition(
+      id: 'juz_5_any',
+      title: 'خمسة أجزاء',
+      description: 'خمسة أجزاء كاملة في صدرك، بحفظك السابق أو في التطبيق',
+      icon: Icons.layers,
+    ),
+    AchievementDefinition(
+      id: 'juz_15_any',
+      title: 'نصف القرآن',
+      description: 'خمسة عشر جزءًا كاملة في صدرك',
+      icon: Icons.workspace_premium,
+    ),
   ];
+
+  /// Ajzāʾ whose every set (including sets that straddle a juz boundary)
+  /// is memorized, whatever the source.
+  static int completeJuzCount(List<Surah> surahs) {
+    final incomplete = <int>{};
+    var anyMemorized = false;
+    for (final surah in surahs) {
+      for (final set in surah.verseSets) {
+        final from = QuranDivisions.juzOf(set.surahId, set.startVerse);
+        final to = QuranDivisions.juzOf(set.surahId, set.endVerse);
+        if (set.isMemorized) {
+          anyMemorized = true;
+        } else {
+          for (var j = from; j <= to; j++) {
+            incomplete.add(j);
+          }
+        }
+      }
+    }
+    if (!anyMemorized) return 0;
+    return QuranDivisions.juzCount - incomplete.length;
+  }
 
   /// Evaluates all achievements. [unlockedAt] holds previously persisted
   /// unlock dates so they stay stable; new unlocks get [now].
@@ -78,13 +124,23 @@ class AchievementService {
     required Map<String, DateTime> unlockedAt,
     required DateTime now,
   }) {
+    // Work done in the app: prior-knowledge sets are left out.
     final memorizedSurahIds = {
       for (final s in surahs)
-        if (s.isMemorized) s.id,
+        if (s.isMemorized && s.verseSets.every((v) => !v.priorKnowledge)) s.id,
     };
+    var appVerses = 0;
+    var anyPrior = false;
+    for (final s in surahs) {
+      for (final v in s.verseSets) {
+        if (v.priorKnowledge) anyPrior = true;
+        if (v.isMemorized && !v.priorKnowledge) appVerses += v.verseCount;
+      }
+    }
     const juzAmmaTotal = 114 - 78 + 1;
     final juzAmmaDone =
         memorizedSurahIds.where((id) => id >= 78).length;
+    final completeJuz = completeJuzCount(surahs);
 
     double progressFor(String id) {
       switch (id) {
@@ -101,13 +157,19 @@ class AchievementService {
         case 'reviews_100':
           return stats.totalReviews / 100;
         case 'verses_100':
-          return stats.memorizedVerses / 100;
+          return appVerses / 100;
         case 'verses_500':
-          return stats.memorizedVerses / 500;
+          return appVerses / 500;
         case 'surahs_5':
-          return stats.memorizedSurahs / 5;
+          return memorizedSurahIds.length / 5;
         case 'juz_amma':
           return juzAmmaDone / juzAmmaTotal;
+        case 'prior_start':
+          return anyPrior ? 1 : 0;
+        case 'juz_5_any':
+          return completeJuz / 5;
+        case 'juz_15_any':
+          return completeJuz / 15;
         default:
           return 0;
       }

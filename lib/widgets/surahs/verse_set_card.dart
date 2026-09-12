@@ -102,7 +102,7 @@ class VerseSetCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            verseSet.status.label,
+                            verseSet.priorKnowledge && verseSet.isMemorized ? 'محفوظ مسبقًا' : verseSet.status.label,
                             style: text.labelSmall?.copyWith(color: statusColor, fontWeight: FontWeight.w600),
                           ),
                         ),

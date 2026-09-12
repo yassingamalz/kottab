@@ -100,7 +100,7 @@ respects the device's own haptics setting automatically.
 | T6 | Engine: `PriorKnowledgeService.apply` (known → memorized, window seed, staggered old lane, corrections), reach prompt + repeat queue in `Scheduler`/`AppStore` + tests | ☑ |
 | T7 | Wizard screens: surah checklist (search, juz quick picks) → full/partial drag-drop (+ move button) → per-surah ayah → summary (`PriorKnowledgeWizard`) | ☑ |
 | T8 | Onboarding question step, settings entry «ما أحفظه بالفعل», reach popup (`ReachPromptHost`) + integration tests and goldens | ☑ |
-| T9 | Stats/rings/chips reflect prior knowledge; achievements rule (Q3) | ☐ |
+| T9 | Stats/rings count prior sets; «محفوظ مسبقًا» chip; existing achievements app-only; badges «بداية من رصيد», «خمسة أجزاء», «نصف القرآن» | ☑ |
 | T10 | Docs 07 fold-in, help/FAQ entries, tutorial page for the new step | ☐ |
 
 Order: T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8 → T9 → T10. T1–T2 need no product decisions; T6/T7/T9
@@ -112,7 +112,7 @@ wait for the answers in § 8.5.
 |---|----------|----------|
 | Q1 | Known material that is *not* the starting surah (fully-known surahs; partial surahs not yet reached): review it only when the new lane reaches it, or also put it in the spaced (SM-2) cycle right away? | **Spaced cycle now + repeat on reach.** Prior sets enter the old lane immediately with staggered due dates at the review-window pace (≈ 20 ayat/day), seeded as well-known (SM-2 repetition 1, interval 30 days → next interval hits the 60-day cap), so the initial pass is spread out and later passes are every ~2 months. |
 | Q2 | The repeat when reaching a surah with known ayat: how much, when? | **Ask the user with a popup** the day the new lane reaches such a surah: «راجع ما تحفظه أولًا» queues the known sets as review tasks at the review-window pace and pauses new material until the queue is done; «تابع الحفظ الجديد» skips the repeat (the sets stay in the spaced cycle). Asked once per surah; the answer is stored; re-running the wizard asks again for surahs whose range changed. The starting surah never asks — its repeat is the window seed. |
-| Q3 | May prior knowledge unlock achievements? | **No for the existing ones** (they reward work done in the app; prior sets are excluded from their counts). **Yes for new "past" badges**: «بداية من رصيد» (entered prior knowledge), «حافظ جزء عمّ» (all of juz 30 memorized, any source), «حافظ خمسة أجزاء» (five complete ajzāʾ, any source). |
+| Q3 | May prior knowledge unlock achievements? | **No for the existing ones** (they reward work done in the app; prior sets are excluded from their counts). **Yes for new "past" badges**: «بداية من رصيد» (entered prior knowledge), «خمسة أجزاء» (five complete ajzāʾ, any source), «نصف القرآن» (fifteen complete ajzāʾ, any source) — a juz-ʿAmma badge was dropped because «جزء عمّ» already exists. |
 | Q4 | Ḥizb pace: end at the muṣḥaf's rubʿ markers or an average ayah count? | **Muṣḥaf markers**, rounded up to whole verse sets. |
 
 Assumptions taken without asking (say so if wrong): partial-surah input snaps *down* to the set
