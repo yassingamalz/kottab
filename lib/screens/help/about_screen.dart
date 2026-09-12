@@ -102,6 +102,8 @@ class _AboutScreenState extends State<AboutScreen> {
             tile(Icons.lightbulb_outline, 'الفلسفة',
                 'ورد صغير كل يوم، ومراجعة لا تنقطع، وتثبيت قبل الانتقال. التطبيق يخطط ويتابع، والحفظ من مصحفك.'),
             tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'بياناتك على جهازك فقط. اضغط للتفاصيل.', onTap: _showPrivacy),
+            tile(Icons.dataset_outlined, 'بيانات المصحف',
+                'علامات الأجزاء والأحزاب والأرباع من بيانات Tanzil.net الوصفية (رخصة CC-BY). الخطان "القاهرة" و"أميري" مرخصان بـ SIL OFL.'),
             tile(Icons.code, 'صفحة المشروع', kProjectUrl,
                 onTap: () => openExternal(context, Uri.parse(kProjectUrl))),
             tile(Icons.bug_report_outlined, 'الإبلاغ عن مشكلة', 'صفحة المشكلات على GitHub',

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 
-/// Four-page walkthrough. Calls [onFinished] when completed or skipped; when
+/// Five-page walkthrough. Calls [onFinished] when completed or skipped; when
 /// no callback is given it simply pops (help-menu replay).
 class TutorialScreen extends StatefulWidget {
   final VoidCallback? onFinished;
@@ -34,6 +34,12 @@ class _TutorialScreenState extends State<TutorialScreen> {
       color: AppColors.purple,
       title: 'المراجعة المتباعدة',
       body: 'قيّم كل جلسة؛ المجموعات الجيدة تعود على فترات أطول، والضعيفة تعود سريعًا. تُعدّ المجموعة محفوظة بعد ثلاث مراجعات جيدة متتالية.',
+    ),
+    (
+      icon: Icons.library_add_check_outlined,
+      color: AppColors.blue,
+      title: 'ابدأ من حيث وصلت',
+      body: 'تحفظ سورًا من قبل؟ أخبر التطبيق فيُحتسب لك ويُراجَع، ويبدأ الحفظ الجديد من أول ما لا تحفظه. واختر مقدارك اليومي بعدد الآيات أو بأرباع الحزب.',
     ),
     (
       icon: Icons.local_fire_department,

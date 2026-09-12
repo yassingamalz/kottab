@@ -1,8 +1,8 @@
 # 8. Next features
 
-**Requested 2026-09-12 by the owner after the first on-device test.** This document is the spec and the
-task list; decisions taken while implementing are recorded in § 8.5 and, once shipped, folded into
-[07-ARCHITECTURE.md](07-ARCHITECTURE.md).
+**Requested 2026-09-12 by the owner after the first on-device test; shipped the same day (T1–T10).**
+This document is the spec and the task list; the decisions are in § 8.5 and the resulting rules are
+folded into [07-ARCHITECTURE.md](07-ARCHITECTURE.md) § 7.3–7.5.
 
 Status legend: ☐ not started · ◐ in progress · ☑ done.
 
@@ -101,7 +101,7 @@ respects the device's own haptics setting automatically.
 | T7 | Wizard screens: surah checklist (search, juz quick picks) → full/partial drag-drop (+ move button) → per-surah ayah → summary (`PriorKnowledgeWizard`) | ☑ |
 | T8 | Onboarding question step, settings entry «ما أحفظه بالفعل», reach popup (`ReachPromptHost`) + integration tests and goldens | ☑ |
 | T9 | Stats/rings count prior sets; «محفوظ مسبقًا» chip; existing achievements app-only; badges «بداية من رصيد», «خمسة أجزاء», «نصف القرآن» | ☑ |
-| T10 | Docs 07 fold-in, help/FAQ entries, tutorial page for the new step | ☐ |
+| T10 | Docs 07/05 fold-in, FAQ section «ما أحفظه بالفعل» + ḥizb question, tutorial page «ابدأ من حيث وصلت», Tanzil credit in «عن التطبيق» | ☑ |
 
 Order: T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8 → T9 → T10. T1–T2 need no product decisions; T6/T7/T9
 wait for the answers in § 8.5.

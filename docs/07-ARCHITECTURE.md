@@ -21,14 +21,17 @@ SM-2 minimum EF = 1.3, maximum interval = 60 days. Quality is chosen in 10 % ste
 lib/
 ├── data/
 │   ├── quran_data.dart        114 surahs, Hafs ayah counts, fixed verse-set division (798 sets), range snapping
+│   ├── quran_divisions.dart   240 rubʿ al-ḥizb starts (Tanzil metadata, CC-BY): juz/ḥizb/rubʿ lookups
 │   └── app_repository.dart    SharedPreferences JSON documents, legacy migration, export/import document
-├── models/                    VerseSet (state), MemorizationSession (log), AppSettings, User + DailyProgress,
-│                              DailyPlan/PlannedTask, Statistics (derived), Achievement, SessionType
+├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationSession (log), AppSettings
+│                              (pace unit, haptics), PriorKnowledge, User + DailyProgress, DailyPlan/PlannedTask,
+│                              Statistics (derived), Achievement, SessionType
 ├── services/
 │   ├── memorization_rules.dart  pure state transitions for one set (graduation streak, lapse, SM-2)
-│   ├── scheduler.dart           pure planning: window, three lanes, 7-day projection
+│   ├── scheduler.dart           pure planning: window, three lanes, pace target, repeat queue, 7-day projection
+│   ├── prior_knowledge_service.dart  wizard answers → set state (known sets, window seed, staggered old lane)
 │   ├── statistics_service.dart  totals, streaks, days active, weekday pattern from the session log
-│   ├── achievement_service.dart 10 rule-based achievements with stable unlock dates
+│   ├── achievement_service.dart 13 rule-based achievements with stable unlock dates
 │   ├── notification_service.dart daily reminder + achievement toasts (flutter_local_notifications)
 │   └── backup_service.dart      share-sheet export, file-picker import
 ├── providers/
@@ -71,12 +74,29 @@ planned recent review nor relabels it as an old (purple) one — and `laneFor` /
 same day-based lane as the cards on screen (found on-device 2026-09-12, fixed the same day).
 
 **Today's plan**
-- *New*: sets started today (done) + next not-started sets in mushaf order while they fit in
-  `dailyVerseTarget` (at least one when nothing was started today).
+- *New*: sets started today (done) + next not-started sets in mushaf order while they fit in the
+  day's target (at least one when nothing was started today). The target is `dailyVerseTarget` ayat,
+  or — with the ḥizb pace (`paceUnit = rub`) — the ayat from the day's first new set to the
+  `rubPerDay`-th rubʿ marker (`QuranDivisions.versesToRubEnd`), filled with whole sets including the
+  one that crosses the marker. While a prior-knowledge repeat queue is active the new lane pauses.
 - *Recent*: window sets not started today; done when `lastReviewAt` is today.
 - *Old*: started sets outside the window whose due date (`nextReviewAt`, or last session + cycle
   when never scheduled) is today or earlier, most overdue first; sets reviewed today as old stay
-  listed as done.
+  listed as done. Queued repeat sets are excluded.
+
+**Prior knowledge** (`PriorKnowledgeService.apply`, run by the wizard in onboarding or from
+الإعدادات → ما أحفظه بالفعل): a known set (whole sets only — the entered ayah snaps down) becomes
+`memorized` with the `priorKnowledge` marker, streak 3 and an SM-2 seed of repetition 1 / 30 days
+(its first old review jumps to the 60-day cap). The starting point is the first unknown set in
+mushaf order; the known tail before it, up to `reviewWindowVerses` ayat, is seeded into the window
+(started "yesterday", newest closest to the start) so day one repeats it as recent reviews; every
+other prior set gets a `nextReviewAt` spread from tomorrow at the review-window pace. Correcting
+the answers keeps future schedules, re-spreads overdue ones and resets un-marked prior sets to *not
+started*. When the new lane first plans a set of a surah with prior sets, the home tab asks once
+(«راجع ما أحفظه أولًا» / «تابع الحفظ الجديد»); the repeat answer queues the surah's prior sets as
+recent reviews, `reviewWindowVerses` ayat a day (`Scheduler.repeatChunk`), pauses new material, and
+the queue is pruned on each day change. A lapsed prior set that graduates again in the app loses the
+marker. Memorization achievements ignore prior sets; three badges recognise them.
 
 **Week projection**: day 0 is the real plan; days 1–6 simulate every task being completed at good
 quality and re-plan.
@@ -86,8 +106,9 @@ quality and re-plan.
 | Key | Content |
 |-----|---------|
 | `kottab.v1.user` | `User`: id, name, createdAt, `dailyProgress[]` snapshots (tasksDone/tasksTotal/versesCovered per day); a day skipped after the last activity gets a `0/N` snapshot on the next day change (`AppStore._recordMissedDays`, last 14 days), so the weekly summary counts its planned tasks |
-| `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, reviewWindowVerses, oldReviewCycleDays, themeMode, notification toggles, reminder time |
-| `kottab.v1.sets` | map id → `VerseSet` JSON, **started sets only** |
+| `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, paceUnit (`ayat` \| `rub`), rubPerDay, reviewWindowVerses, oldReviewCycleDays, themeMode, notification toggles, reminder time, hapticsEnabled |
+| `kottab.v1.sets` | map id → `VerseSet` JSON, **started sets only** (`prior: true` on prior-knowledge sets) |
+| `kottab.v1.prior_knowledge` | `PriorKnowledge`: surah → last known ayah, updatedAt, reach decisions per surah, repeat queue + queuedAt |
 | `kottab.v1.sessions` | append-only `MemorizationSession[]`, capped at 5 000 |
 | `kottab.v1.achievements` | id → unlock date |
 | `kottab.v1.search_history` | last 10 queries |
@@ -97,8 +118,9 @@ Legacy pre-1.0 keys (`user_data`, `memorized_sets`, `in_progress_sets`, `progres
 `statistics_data`) are migrated once on first load and deleted: memorized → memorized, in-progress →
 in progress with a proportional streak, settings mapped; sessions cannot be reconstructed.
 
-Backup document: `{app: "kottab", format: 1, exportedAt, user, settings, sets, sessions, achievements}`.
-Import validates `app`/`format`, replaces everything, and re-syncs the reminder.
+Backup document: `{app: "kottab", format: 1, exportedAt, user, settings, sets, sessions, achievements,
+priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Import validates
+`app`/`format`, replaces everything, and re-syncs the reminder.
 
 ## 7.5 Platform
 
@@ -110,6 +132,9 @@ Import validates `app`/`format`, replaces everything, and re-syncs the reminder.
 - Notifications: daily reminder uses `inexactAllowWhileIdle` (no exact-alarm permission; delivery
   may drift a few minutes on Android 12+). Permission is requested when the master toggle is turned on.
 - Fonts: Cairo 400–700 and Amiri bundled; no network access anywhere in the app.
+- Haptics: Flutter's `HapticFeedback` through `Haptics` (selection ticks, save impact, double tap
+  on milestones, heavy tap before destructive confirms), gated by `hapticsEnabled`.
+- Muṣḥaf divisions: Tanzil.net metadata (CC-BY), credited in «عن التطبيق».
 - iOS/web/desktop: folders are Flutter scaffolds only; untested (see open items).
 
 ## 7.6 Build, test, release
@@ -117,7 +142,7 @@ Import validates `app`/`format`, replaces everything, and re-syncs the reminder.
 ```bash
 flutter pub get
 flutter analyze            # 0 issues expected
-flutter test               # 92 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
+flutter test               # 120 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
 flutter test --update-goldens test/golden   # after an intended UI change (same OS: Windows)
 flutter build apk --debug
 ```
