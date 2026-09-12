@@ -1,0 +1,285 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kottab/widgets/sessions/add_session_modal.dart';
+
+import '../support/app_harness.dart';
+import '../support/golden.dart';
+import '../support/walkthrough.dart';
+
+// Exporter for design/stitch-reference — NOT part of the test suite.
+// Copy this file to test/golden/ and run:
+//   flutter test test/golden/stitch_export_test.dart
+// then delete the copy. Same scenarios as the golden tests, rasterised at 3x.
+
+const String kOutDir = String.fromEnvironment('STITCH_OUT', defaultValue: 'design/stitch-reference');
+const double kScale = 3.0;
+
+extension StitchExport on AppHarness {
+  Future<void> shot(String name) async {
+    await settle();
+    check('shot $name');
+    RenderObject ro = tester.renderObject(find.byType(MaterialApp));
+    while (!ro.isRepaintBoundary) {
+      ro = ro.parent!;
+    }
+    final layer = ro.debugLayer! as OffsetLayer;
+    final bounds = ro.paintBounds;
+    await tester.runAsync(() async {
+      final image = await layer.toImage(bounds, pixelRatio: kScale);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final file = File('$kOutDir/$name.png');
+      file.parent.createSync(recursive: true);
+      file.writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  }
+
+  /// Same maths as [GoldenHarness.goldenFullPage], capturing through [shot].
+  Future<void> shotFullPage(String name, {double maxHeight = 6000}) async {
+    await scrollToTop();
+    final size = tester.view.physicalSize;
+    tester.view.physicalSize = Size(size.width, maxHeight);
+    await settle();
+    final scrollable = find.byType(Scrollable).first;
+    final viewportHeight = tester.state<ScrollableState>(scrollable).position.viewportDimension;
+    final viewport = tester.renderObject<RenderViewport>(
+      find.descendant(of: scrollable, matching: find.byType(Viewport)).first,
+    );
+    var content = 0.0;
+    for (var sliver = viewport.firstChild; sliver != null; sliver = viewport.childAfter(sliver)) {
+      content += sliver.geometry!.scrollExtent;
+    }
+    final chrome = maxHeight - viewportHeight;
+    tester.view.physicalSize = Size(size.width, (chrome + content).clamp(size.height, maxHeight));
+    await settle();
+    await shot(name);
+    tester.view.physicalSize = size;
+    await settle();
+  }
+}
+
+void main() {
+  Future<void> back(WidgetTester tester, AppHarness h) async {
+    await tester.tap(find.byType(BackButton).first);
+    await h.settle();
+  }
+
+  Future<void> expandBaqarah(WidgetTester tester, AppHarness h) async {
+    await tester.tap(find.text('البقرة').first);
+    await h.settle();
+  }
+
+  testWidgets('onboarding', (tester) async {
+    deterministicCursors();
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    AppHarness.freshInstall();
+    await h.launch(onboarding: true);
+    await h.shot('01_onboarding_1_tutorial');
+    await tester.tap(find.text('تخطي').first);
+    await h.settle();
+    await h.shot('02_onboarding_2_name');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await h.shot('03_onboarding_3_pace_ayat');
+    await tester.tap(find.text('بأرباع الحزب'));
+    await h.settle();
+    await h.shot('04_onboarding_3_pace_hizb');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await h.shot('05_onboarding_4_prior_question');
+    h.expectClean('onboarding');
+  }, tags: ['golden']);
+
+  testWidgets('prior-knowledge wizard', (tester) async {
+    deterministicCursors();
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).install();
+    await h.openDrawerItem('الإعدادات');
+    await tester.tap(find.text('ما أحفظه بالفعل'));
+    await h.settle();
+    await tester.tap(find.text('الفاتحة'));
+    await tester.tap(find.text('البقرة'));
+    await tester.tap(find.text('جزء عمّ'));
+    await h.settle();
+    await h.shot('06_prior_wizard_1_pick');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await tester.tap(find.byTooltip('نقل إلى جزئيًا').at(1));
+    await h.settle();
+    await h.shot('07_prior_wizard_2_partial');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await tester.enterText(find.byType(TextField).first, '205');
+    await h.settle();
+    await h.shot('08_prior_wizard_3_amounts');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await h.shot('09_prior_wizard_4_summary');
+    h.expectClean('prior wizard');
+  }, tags: ['golden']);
+
+  testWidgets('main tabs light: viewport and full page', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).fastForward(4);
+    await h.shot('10_home_viewport');
+    await h.shotFullPage('11_home_full');
+    await h.openTab('السور');
+    await expandBaqarah(tester, h);
+    await h.shot('15_surahs_viewport');
+    await h.shotFullPage('16_surahs_full', maxHeight: 1600);
+    await h.openTab('الإحصائيات');
+    await h.shot('18_stats_viewport');
+    await h.shotFullPage('19_stats_full');
+    await h.openTab('الجدول');
+    await h.shot('21_schedule_viewport');
+    await h.shotFullPage('22_schedule_full');
+    h.expectClean('main tabs light');
+  }, tags: ['golden']);
+
+  testWidgets('main tabs dark', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).fastForward(4);
+    await h.store.updateSettings((s) => s.copyWith(themeMode: ThemeMode.dark));
+    await h.relaunch();
+    await h.shot('14_home_dark');
+    await h.openTab('السور');
+    await expandBaqarah(tester, h);
+    await h.shot('17_surahs_dark');
+    await h.openTab('الإحصائيات');
+    await h.shot('20_stats_dark');
+    await h.openTab('الجدول');
+    await h.shot('23_schedule_dark');
+    h.expectClean('main tabs dark');
+  }, tags: ['golden']);
+
+  testWidgets('home once the day is complete', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    final w = Walkthrough(h);
+    await w.fastForward(4);
+    await w.completeDay(4);
+    await h.scrollTo(find.text('مهام الغد'));
+    await h.shot('13_home_done_tomorrow');
+    h.expectClean('home done');
+  }, tags: ['golden']);
+
+  testWidgets('day 8: all three lanes on home, old-review modal', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).fastForward(8);
+    await h.shotFullPage('12_home_full_day8_three_lanes');
+    final old = h.taskCard('1:1-7');
+    await h.scrollTo(old);
+    await tester.tap(old);
+    await h.settle();
+    await h.shot('26_session_modal_old_review');
+    await tester.tap(find.text('إلغاء'));
+    await h.settle();
+    h.expectClean('day 8');
+  }, tags: ['golden']);
+
+  for (final dark in [false, true]) {
+    final suffix = dark ? '_dark' : '';
+    final theme = dark ? ThemeMode.dark : ThemeMode.light;
+    testWidgets('session modal and drawer${dark ? ' (dark)' : ''}', (tester) async {
+      final h = AppHarness(tester, start: Walkthrough.start)..device();
+      await Walkthrough(h).fastForward(4);
+      await h.store.updateSettings((s) => s.copyWith(themeMode: theme));
+      await h.relaunch();
+      final card = h.taskCard('2:1-10');
+      await h.scrollTo(card);
+      await tester.tap(card);
+      await h.settle();
+      await h.shot(dark ? '27_session_modal_dark' : '24_session_modal_top');
+      if (!dark) {
+        final sheetList =
+            find.descendant(of: find.byType(AddSessionModal), matching: find.byType(Scrollable)).first;
+        await tester.drag(sheetList, const Offset(0, -600));
+        await h.settle();
+        await h.shot('25_session_modal_bottom');
+      }
+      await tester.tap(find.text('إلغاء'));
+      await h.settle();
+      await h.openDrawer();
+      await h.shot('${dark ? '29' : '28'}_drawer$suffix');
+      h.expectClean('modal and drawer$suffix');
+    }, tags: ['golden']);
+  }
+
+  testWidgets('settings screens', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).fastForward(4);
+    await h.openDrawerItem('الإعدادات');
+    await h.shot('30_settings');
+    await tester.tap(find.text('المظهر'));
+    await h.settle();
+    await h.shot('31_settings_appearance');
+    await back(tester, h);
+    await tester.tap(find.text('الإشعارات'));
+    await h.settle();
+    await h.shot('32_settings_notifications');
+    await back(tester, h);
+    await tester.tap(find.text('البيانات والنسخ الاحتياطي'));
+    await h.settle();
+    await h.shot('33_settings_data');
+    h.expectClean('settings');
+  }, tags: ['golden']);
+
+  testWidgets('achievements, history, week detail', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).fastForward(4);
+    await h.openDrawerItem('الإنجازات');
+    await h.shot('34_achievements');
+    await back(tester, h);
+    await h.openDrawerItem('سجل النشاط');
+    await h.shot('35_activity_history');
+    await back(tester, h);
+    await tester.tap(find.text('مشاهدة الكل').first);
+    await h.settle();
+    await h.shot('36_weekly_detail');
+    h.expectClean('secondary screens');
+  }, tags: ['golden']);
+
+  testWidgets('search', (tester) async {
+    deterministicCursors();
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).fastForward(4);
+    await tester.tap(find.byIcon(Icons.search));
+    await h.settle();
+    await h.shot('37_search_empty');
+    await tester.enterText(find.byType(TextField), 'البقرة');
+    await h.settle();
+    await h.shot('38_search_results');
+    h.expectClean('search');
+  }, tags: ['golden']);
+
+  testWidgets('help, faq, about', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).fastForward(4);
+    await h.openDrawerItem('مساعدة ودعم');
+    await h.shot('39_help');
+    await tester.tap(find.text('الأسئلة الشائعة'));
+    await h.settle();
+    await h.shot('40_faq');
+    await back(tester, h);
+    await back(tester, h);
+    await h.openDrawerItem('عن التطبيق');
+    await h.shot('41_about');
+    h.expectClean('help');
+  }, tags: ['golden']);
+
+  testWidgets('reach prompt (prior knowledge popup)', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device();
+    await Walkthrough(h).install();
+    await h.store.applyPriorKnowledge({1: 7, 2: 280, 3: 50});
+    await h.settle();
+    await h.recordTask('2:281-286');
+    h.nextDay();
+    await h.resume();
+    expect(find.text('وصلت إلى سورة آل عمران'), findsOneWidget);
+    await h.shot('42_reach_prompt_dialog');
+    h.expectClean('reach prompt');
+  }, tags: ['golden']);
+}
