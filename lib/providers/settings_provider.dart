@@ -66,6 +66,11 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) =>
       _store.updateSettings((s) => s.copyWith(themeMode: mode));
 
+  bool get hapticsEnabled => settings.hapticsEnabled;
+
+  Future<void> setHapticsEnabled(bool enabled) =>
+      _store.updateSettings((s) => s.copyWith(hapticsEnabled: enabled));
+
   // ---------------------------------------------------------- notifications
 
   /// Returns false when the OS denied permission (the toggle stays off).

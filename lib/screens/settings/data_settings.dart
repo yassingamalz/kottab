@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/settings_provider.dart';
+import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
@@ -79,6 +82,7 @@ class _DataSettingsState extends State<DataSettings> {
     required String action,
     bool destructive = false,
   }) async {
+    if (destructive) unawaited(Haptics.warning());
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => Directionality(

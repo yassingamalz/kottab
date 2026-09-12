@@ -15,6 +15,7 @@ import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/services/scheduler.dart';
 import 'package:kottab/services/statistics_service.dart';
 import 'package:kottab/utils/app_logger.dart';
+import 'package:kottab/utils/haptics.dart';
 
 /// Outcome of [AppStore.recordSession].
 class RecordResult {
@@ -133,6 +134,7 @@ class AppStore extends ChangeNotifier {
   void _apply(AppSnapshot s) {
     _user = s.user;
     _settings = s.settings;
+    Haptics.enabled = _settings.hapticsEnabled;
     _sets = Map.of(s.sets);
     _sessions = List.of(s.sessions);
     _unlockedAt = Map.of(s.achievementsUnlockedAt);
@@ -326,6 +328,7 @@ class AppStore extends ChangeNotifier {
 
   Future<void> updateSettings(AppSettings Function(AppSettings current) update) async {
     _settings = update(_settings);
+    Haptics.enabled = _settings.hapticsEnabled;
     await repository.saveSettings(_settings);
     _recomputeDerived();
     notifyListeners();

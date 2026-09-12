@@ -18,6 +18,9 @@ class AppSettings {
   final bool achievementNotificationsEnabled;
   final TimeOfDay reminderTime;
 
+  /// الاهتزاز عند التفاعل — short vibrations on saves, selections, milestones.
+  final bool hapticsEnabled;
+
   const AppSettings({
     this.dailyVerseTarget = 10,
     this.reviewWindowVerses = 20,
@@ -27,6 +30,7 @@ class AppSettings {
     this.reminderEnabled = true,
     this.achievementNotificationsEnabled = true,
     this.reminderTime = const TimeOfDay(hour: 20, minute: 0),
+    this.hapticsEnabled = true,
   });
 
   static const int minDailyVerseTarget = 1;
@@ -45,6 +49,7 @@ class AppSettings {
     bool? reminderEnabled,
     bool? achievementNotificationsEnabled,
     TimeOfDay? reminderTime,
+    bool? hapticsEnabled,
   }) {
     return AppSettings(
       dailyVerseTarget: (dailyVerseTarget ?? this.dailyVerseTarget)
@@ -59,6 +64,7 @@ class AppSettings {
       achievementNotificationsEnabled: achievementNotificationsEnabled ??
           this.achievementNotificationsEnabled,
       reminderTime: reminderTime ?? this.reminderTime,
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
     );
   }
 
@@ -72,6 +78,7 @@ class AppSettings {
         'achievementNotificationsEnabled': achievementNotificationsEnabled,
         'reminderHour': reminderTime.hour,
         'reminderMinute': reminderTime.minute,
+        'hapticsEnabled': hapticsEnabled,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -92,6 +99,7 @@ class AppSettings {
         hour: json['reminderHour'] as int? ?? defaults.reminderTime.hour,
         minute: json['reminderMinute'] as int? ?? defaults.reminderTime.minute,
       ),
+      hapticsEnabled: json['hapticsEnabled'] as bool?,
     );
   }
 

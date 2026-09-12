@@ -92,8 +92,8 @@ respects the device's own haptics setting automatically.
 
 | # | Task | Status |
 |---|------|--------|
-| T1 | Rubʿ al-ḥizb table (`lib/data/quran_divisions.dart`) + tests (240 entries, juz alignment, monotonic) | ☐ |
-| T2 | Haptics helper + setting toggle + hooks (session saved, plan complete, achievement, selectors) | ☐ |
+| T1 | Rubʿ al-ḥizb table (`lib/data/quran_divisions.dart`) + tests (240 entries, juz alignment, monotonic) | ☑ |
+| T2 | Haptics helper + setting toggle + hooks (session saved, plan complete, achievement, selectors) | ☑ |
 | T3 | `AppSettings.pace` (unit + amount), migration of `dailyVerseTarget`, scheduler uses `Pace.versesFor(position)` | ☐ |
 | T4 | Pace UI: onboarding step «كيف تريد أن تحفظ؟» + schedule settings unit switch | ☐ |
 | T5 | `PriorKnowledge` model + repository key + backup export/import | ☐ |

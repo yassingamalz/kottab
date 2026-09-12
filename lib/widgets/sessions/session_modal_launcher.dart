@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/session_provider.dart';
 import 'package:kottab/providers/settings_provider.dart';
+import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/widgets/sessions/add_session_modal.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
 import 'package:provider/provider.dart';
@@ -23,6 +26,8 @@ Future<RecordResult?> showSessionModal(BuildContext context) async {
 
   if (result != null) {
     final newly = result.newlyMemorized;
+    final milestone = result.planCompleted || newly.isNotEmpty || result.newlyUnlocked.isNotEmpty;
+    unawaited(milestone ? Haptics.success() : Haptics.impact());
     final message = newly.isEmpty
         ? 'تم تسجيل الجلسة بنجاح'
         : 'ما شاء الله! أتممت حفظ ${newly.length == 1 ? 'المجموعة' : '${newly.length} مجموعات'}';

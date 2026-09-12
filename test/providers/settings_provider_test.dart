@@ -6,6 +6,7 @@ import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/services/backup_service.dart';
 import 'package:kottab/services/notification_service.dart';
+import 'package:kottab/utils/haptics.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Records every call instead of talking to the notification plugin.
@@ -137,6 +138,19 @@ void main() {
       final again = await provider();
       expect(again.themeMode, ThemeMode.dark);
       expect(again.user.name, 'ياسين');
+    });
+
+    test('haptics are on by default, and turning them off persists and gates the helper', () async {
+      final p = await provider();
+      expect(p.hapticsEnabled, isTrue);
+      expect(Haptics.enabled, isTrue);
+      await p.setHapticsEnabled(false);
+      expect(Haptics.enabled, isFalse);
+      final again = await provider();
+      expect(again.hapticsEnabled, isFalse);
+      expect(Haptics.enabled, isFalse);
+      await again.setHapticsEnabled(true);
+      expect(Haptics.enabled, isTrue);
     });
   });
 

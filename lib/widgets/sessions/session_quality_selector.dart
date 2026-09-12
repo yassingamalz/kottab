@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/utils/haptics.dart';
 
 /// Quality slider in 10 % steps with the engine's thresholds explained.
 class SessionQualitySelector extends StatelessWidget {
@@ -71,7 +72,11 @@ class SessionQualitySelector extends StatelessWidget {
             max: 1.0,
             divisions: 10,
             label: ArabicNumbers.formatPercentage(quality),
-            onChanged: (v) => onQualityChanged((v * 10).round() / 10),
+            onChanged: (v) {
+              final stepped = (v * 10).round() / 10;
+              if (stepped != quality) Haptics.selection();
+              onQualityChanged(stepped);
+            },
           ),
         ),
         Container(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/config/lane_styles.dart';
 import 'package:kottab/models/session_type.dart';
@@ -37,7 +38,10 @@ class SessionTypeSelector extends StatelessWidget {
                     type: type,
                     isSelected: selected == type,
                     isSuggested: suggested == type,
-                    onTap: () => onSelected(type),
+                    onTap: () {
+                    if (type != selected) Haptics.selection();
+                    onSelected(type);
+                  },
                   ),
                 ),
                 if (type != SessionType.values.last) const SizedBox(width: 8),
