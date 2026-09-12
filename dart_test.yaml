@@ -1,0 +1,7 @@
+# Test tags (see docs/05-TESTING.md).
+tags:
+  # Pixel comparisons against test/golden/goldens. Text rasterisation differs
+  # between operating systems, so run and update these on the same OS the
+  # images were generated on (Windows for this project's owner).
+  golden:
+    timeout: 4x

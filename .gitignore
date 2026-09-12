@@ -94,3 +94,6 @@ firebase.json
 
 # Kotlin Gradle plugin session data
 /android/.kotlin/
+
+# Golden test diffs written by a failed comparison (flutter test)
+test/**/failures/
