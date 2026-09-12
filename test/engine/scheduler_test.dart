@@ -49,6 +49,51 @@ void main() {
     expect(ids(plan.newTasks), ['1:1-7']);
   });
 
+  group('ḥizb pace', () {
+    final rub = settings.copyWith(paceUnit: PaceUnit.rub, rubPerDay: 1);
+
+    test('a quarter per day runs to the next rubʿ marker, whole sets, crossing set included', () {
+      // Rubʿ 1 is 1:1 – 2:25 (32 ayat); 2:21-30 crosses the marker and is taken.
+      final plan = Scheduler.buildPlan(day: DateTime(2026, 9, 1), allSets: QuranData.allSets(), settings: rub);
+      expect(ids(plan.newTasks), ['1:1-7', '2:1-10', '2:11-20', '2:21-30']);
+      expect(plan.laneVerses(SessionType.newMemorization), 37);
+    });
+
+    test('the portion is measured from the first set started today', () {
+      var sets = apply(QuranData.allSets(), '1:1-7', DateTime(2026, 9, 1, 9));
+      sets = apply(sets, '2:1-10', DateTime(2026, 9, 1, 9, 10));
+      final plan = Scheduler.buildPlan(day: DateTime(2026, 9, 1), allSets: sets, settings: rub);
+      expect(ids(plan.newTasks), ['1:1-7', '2:1-10', '2:11-20', '2:21-30']);
+      expect(plan.newTasks.where((t) => t.done).length, 2);
+    });
+
+    test('the next day starts inside rubʿ 2 and finishes it', () {
+      var sets = QuranData.allSets();
+      for (final id in ['1:1-7', '2:1-10', '2:11-20', '2:21-30']) {
+        sets = apply(sets, id, DateTime(2026, 9, 1, 9));
+      }
+      // 2:31 is inside rubʿ 2 (2:26 – 2:43): 13 ayat to the marker → two sets.
+      final plan = Scheduler.buildPlan(day: DateTime(2026, 9, 2), allSets: sets, settings: rub);
+      expect(ids(plan.newTasks), ['2:31-40', '2:41-50']);
+    });
+
+    test('a whole ḥizb per day', () {
+      final plan = Scheduler.buildPlan(
+        day: DateTime(2026, 9, 1),
+        allSets: QuranData.allSets(),
+        settings: rub.copyWith(rubPerDay: 4),
+      );
+      // Ḥizb 1 ends at 2:74; 2:71-80 crosses the marker.
+      expect(ids(plan.newTasks).last, '2:71-80');
+      expect(plan.laneVerses(SessionType.newMemorization), 87);
+    });
+
+    test('the ayat pace is untouched: sets that do not fit are left out', () {
+      final plan = Scheduler.buildPlan(day: DateTime(2026, 9, 1), allSets: QuranData.allSets(), settings: settings);
+      expect(ids(plan.newTasks), ['1:1-7']);
+    });
+  });
+
   test('after today\'s new set is done the new lane is complete', () {
     final sets = apply(QuranData.allSets(), '1:1-7', DateTime(2026, 9, 1, 9));
     final plan = Scheduler.buildPlan(day: DateTime(2026, 9, 1), allSets: sets, settings: settings);

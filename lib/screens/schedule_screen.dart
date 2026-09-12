@@ -4,6 +4,7 @@ import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/widgets/schedule/day_schedule.dart';
+import 'package:kottab/widgets/schedule/pace_settings.dart';
 import 'package:kottab/widgets/schedule/settings_item.dart';
 import 'package:kottab/widgets/sessions/session_modal_launcher.dart';
 import 'package:provider/provider.dart';
@@ -57,13 +58,13 @@ class ScheduleScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  SettingsItem(
-                    title: 'آيات جديدة يوميًا',
-                    description: 'عدد الآيات الجديدة للحفظ كل يوم',
-                    value: provider.dailyVerseTarget,
-                    minValue: AppSettings.minDailyVerseTarget,
-                    maxValue: AppSettings.maxDailyVerseTarget,
-                    onChanged: provider.setDailyVerseTarget,
+                  PaceSettings(
+                    unit: provider.paceUnit,
+                    dailyVerseTarget: provider.dailyVerseTarget,
+                    rubPerDay: provider.rubPerDay,
+                    onUnitChanged: provider.setPaceUnit,
+                    onDailyVerseTargetChanged: provider.setDailyVerseTarget,
+                    onRubPerDayChanged: provider.setRubPerDay,
                   ),
                   SettingsItem(
                     title: 'حجم مجموعة المراجعة',

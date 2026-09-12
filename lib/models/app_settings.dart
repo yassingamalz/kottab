@@ -1,9 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
+
+/// How the daily amount of new material is measured.
+enum PaceUnit {
+  /// A number of ayat (1–30).
+  ayat,
+
+  /// A number of rubʿ al-ḥizb (quarter-ḥizb, 1–4): the day's portion ends
+  /// at the muṣḥaf's marker, so the amount varies with the ayat.
+  rub;
+
+  String get label {
+    switch (this) {
+      case PaceUnit.ayat:
+        return 'بعدد الآيات';
+      case PaceUnit.rub:
+        return 'بأرباع الحزب';
+    }
+  }
+
+  static PaceUnit fromName(String? name) =>
+      PaceUnit.values.firstWhere((u) => u.name == name, orElse: () => PaceUnit.ayat);
+}
 
 /// User-adjustable settings. Persisted as one JSON document.
 class AppSettings {
-  /// آيات جديدة يوميًا — new ayat to memorize per day (1–30).
+  /// آيات جديدة يوميًا — new ayat to memorize per day (1–30) when
+  /// [paceUnit] is [PaceUnit.ayat].
   final int dailyVerseTarget;
+
+  /// Whether the daily new portion is counted in ayat or in rubʿ al-ḥizb.
+  final PaceUnit paceUnit;
+
+  /// أرباع الحزب يوميًا — quarters of a ḥizb per day (1–4) when [paceUnit]
+  /// is [PaceUnit.rub].
+  final int rubPerDay;
 
   /// حجم مجموعة المراجعة — size of the rolling review window in ayat (5–50).
   /// Every set inside the window is reviewed every day.
@@ -23,6 +54,8 @@ class AppSettings {
 
   const AppSettings({
     this.dailyVerseTarget = 10,
+    this.paceUnit = PaceUnit.ayat,
+    this.rubPerDay = 1,
     this.reviewWindowVerses = 20,
     this.oldReviewCycleDays = 5,
     this.themeMode = ThemeMode.light,
@@ -35,6 +68,27 @@ class AppSettings {
 
   static const int minDailyVerseTarget = 1;
   static const int maxDailyVerseTarget = 30;
+  static const int minRubPerDay = 1;
+  static const int maxRubPerDay = 4;
+
+  /// «ربع حزب» … «حزب كامل» for a rubʿ count.
+  static String rubLabel(int rubs) {
+    switch (rubs.clamp(minRubPerDay, maxRubPerDay)) {
+      case 1:
+        return 'ربع حزب';
+      case 2:
+        return 'نصف حزب';
+      case 3:
+        return 'ثلاثة أرباع حزب';
+      default:
+        return 'حزب كامل';
+    }
+  }
+
+  /// The daily pace in words: «١٠ آيات يوميًا» or «ربع حزب يوميًا».
+  String get paceLabel => paceUnit == PaceUnit.ayat
+      ? '${ArabicNumbers.formatVerseCount(dailyVerseTarget)} يوميًا'
+      : '${rubLabel(rubPerDay)} يوميًا';
   static const int minReviewWindowVerses = 5;
   static const int maxReviewWindowVerses = 50;
   static const int minOldReviewCycleDays = 1;
@@ -42,6 +96,8 @@ class AppSettings {
 
   AppSettings copyWith({
     int? dailyVerseTarget,
+    PaceUnit? paceUnit,
+    int? rubPerDay,
     int? reviewWindowVerses,
     int? oldReviewCycleDays,
     ThemeMode? themeMode,
@@ -54,6 +110,8 @@ class AppSettings {
     return AppSettings(
       dailyVerseTarget: (dailyVerseTarget ?? this.dailyVerseTarget)
           .clamp(minDailyVerseTarget, maxDailyVerseTarget),
+      paceUnit: paceUnit ?? this.paceUnit,
+      rubPerDay: (rubPerDay ?? this.rubPerDay).clamp(minRubPerDay, maxRubPerDay),
       reviewWindowVerses: (reviewWindowVerses ?? this.reviewWindowVerses)
           .clamp(minReviewWindowVerses, maxReviewWindowVerses),
       oldReviewCycleDays: (oldReviewCycleDays ?? this.oldReviewCycleDays)
@@ -70,6 +128,8 @@ class AppSettings {
 
   Map<String, dynamic> toJson() => {
         'dailyVerseTarget': dailyVerseTarget,
+        'paceUnit': paceUnit.name,
+        'rubPerDay': rubPerDay,
         'reviewWindowVerses': reviewWindowVerses,
         'oldReviewCycleDays': oldReviewCycleDays,
         'themeMode': themeMode.name,
@@ -85,6 +145,8 @@ class AppSettings {
     const defaults = AppSettings();
     return defaults.copyWith(
       dailyVerseTarget: json['dailyVerseTarget'] as int?,
+      paceUnit: json['paceUnit'] == null ? null : PaceUnit.fromName(json['paceUnit'] as String?),
+      rubPerDay: json['rubPerDay'] as int?,
       reviewWindowVerses: json['reviewWindowVerses'] as int?,
       oldReviewCycleDays: json['oldReviewCycleDays'] as int?,
       themeMode: ThemeMode.values.firstWhere(

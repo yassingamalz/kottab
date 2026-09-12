@@ -94,8 +94,8 @@ respects the device's own haptics setting automatically.
 |---|------|--------|
 | T1 | Rubʿ al-ḥizb table (`lib/data/quran_divisions.dart`) + tests (240 entries, juz alignment, monotonic) | ☑ |
 | T2 | Haptics helper + setting toggle + hooks (session saved, plan complete, achievement, selectors) | ☑ |
-| T3 | `AppSettings.pace` (unit + amount), migration of `dailyVerseTarget`, scheduler uses `Pace.versesFor(position)` | ☐ |
-| T4 | Pace UI: onboarding step «كيف تريد أن تحفظ؟» + schedule settings unit switch | ☐ |
+| T3 | `AppSettings.paceUnit`/`rubPerDay` (existing `dailyVerseTarget` kept for the ayat unit), scheduler `newVerseTarget()` + reach-the-marker fill | ☑ |
+| T4 | Pace UI: onboarding step «كيف تريد أن تحفظ؟» + schedule settings unit switch (`PaceSettings`, `SettingsChoice`) | ☑ |
 | T5 | `PriorKnowledge` model + repository key + backup export/import | ☐ |
 | T6 | Engine: apply prior knowledge to sets (known → memorized, window seed, starting point, skip known sets, review-on-reach) + tests | ☐ |
 | T7 | Wizard screens: question → surah checklist (search, juz quick picks) → full/partial drag-drop → per-surah ayah → summary | ☐ |

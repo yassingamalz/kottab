@@ -1,3 +1,4 @@
+import 'package:kottab/data/quran_divisions.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/session_type.dart';
@@ -7,8 +8,9 @@ import 'package:kottab/services/memorization_rules.dart';
 /// Pure planning logic: "Spaced repetition with a rolling review window".
 ///
 /// * **New** (حفظ جديد): the next not-started sets in mushaf order, as many as
-///   fit in `dailyVerseTarget` ayat (always at least one when nothing was
-///   started today).
+///   fit in the day's target — `dailyVerseTarget` ayat, or up to the
+///   `rubPerDay`-th rubʿ al-ḥizb marker (see [newVerseTarget]); always at
+///   least one when nothing was started today.
 /// * **Recent** (مراجعة قريبة): every set inside the rolling window — the most
 ///   recently started `reviewWindowVerses` ayat — is reviewed every day.
 /// * **Old** (مراجعة بعيدة): sets that left the window come due on their SM-2
@@ -64,21 +66,37 @@ class Scheduler {
     );
   }
 
-  /// Next not-started sets in mushaf order that fit the daily target on top
-  /// of [alreadyPlannedVerses]. Always returns at least one set when nothing
-  /// was planned yet (and one exists).
+  /// Ayat of new material a day brings when its new portion starts at
+  /// [from]: the fixed `dailyVerseTarget`, or — with the ḥizb pace — the
+  /// distance to the `rubPerDay`-th rubʿ marker, so the portion ends where
+  /// the muṣḥaf's marker is.
+  static int newVerseTarget(AppSettings settings, VerseSet from) {
+    switch (settings.paceUnit) {
+      case PaceUnit.ayat:
+        return settings.dailyVerseTarget;
+      case PaceUnit.rub:
+        return QuranDivisions.versesToRubEnd(from.surahId, from.startVerse, settings.rubPerDay);
+    }
+  }
+
+  /// Next not-started sets in mushaf order that fill [targetVerses] on top
+  /// of [alreadyPlannedVerses]. With [reachTarget] the set that crosses the
+  /// target is included (a portion that must *reach* a marker); otherwise
+  /// only sets that fit are taken. Always returns at least one set when
+  /// nothing was planned yet (and one exists).
   static List<VerseSet> nextNewSets(
     List<VerseSet> allSets, {
-    required int dailyVerseTarget,
+    required int targetVerses,
     int alreadyPlannedVerses = 0,
+    bool reachTarget = false,
   }) {
     final result = <VerseSet>[];
     var planned = alreadyPlannedVerses;
     var any = alreadyPlannedVerses > 0;
     for (final set in allSets) {
       if (set.isStarted) continue;
-      final fits = planned + set.verseCount <= dailyVerseTarget;
-      if (fits || !any) {
+      final wanted = reachTarget ? planned < targetVerses : planned + set.verseCount <= targetVerses;
+      if (wanted || !any) {
         result.add(set);
         planned += set.verseCount;
         any = true;
@@ -87,6 +105,16 @@ class Scheduler {
       }
     }
     return result;
+  }
+
+  /// The set the day's new portion is measured from: the first set started
+  /// today (mushaf order) when there is one, else the next not-started set.
+  static VerseSet? _newPortionStart(List<VerseSet> allSets, List<VerseSet> startedToday) {
+    if (startedToday.isNotEmpty) return startedToday.first;
+    for (final s in allSets) {
+      if (!s.isStarted) return s;
+    }
+    return null;
   }
 
   /// The lane a set belongs to on [day] — the same answer the plan of that
@@ -122,15 +150,18 @@ class Scheduler {
       ..sort(_mushafCompare);
     final startedTodayVerses =
         startedToday.fold<int>(0, (sum, s) => sum + s.verseCount);
+    final portionStart = _newPortionStart(allSets, startedToday);
     final newTasks = <PlannedTask>[
       for (final s in startedToday)
         PlannedTask(set: s, lane: SessionType.newMemorization, done: true),
-      for (final s in nextNewSets(
-        allSets,
-        dailyVerseTarget: settings.dailyVerseTarget,
-        alreadyPlannedVerses: startedTodayVerses,
-      ))
-        PlannedTask(set: s, lane: SessionType.newMemorization, done: false),
+      if (portionStart != null)
+        for (final s in nextNewSets(
+          allSets,
+          targetVerses: newVerseTarget(settings, portionStart),
+          alreadyPlannedVerses: startedTodayVerses,
+          reachTarget: settings.paceUnit == PaceUnit.rub,
+        ))
+          PlannedTask(set: s, lane: SessionType.newMemorization, done: false),
     ];
 
     // Recent lane: the window as it stood this morning (sets started today

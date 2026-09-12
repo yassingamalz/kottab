@@ -103,6 +103,12 @@ void main() {
     await tester.tap(find.text('تخطي').first);
     await h.settle();
     await h.golden('screens/onboarding_name');
+    await tester.tap(find.text('متابعة'));
+    await h.settle();
+    await h.golden('screens/onboarding_pace');
+    await tester.tap(find.text('بأرباع الحزب'));
+    await h.settle();
+    await h.golden('screens/onboarding_pace_hizb');
     h.expectClean('onboarding');
   }, tags: ['golden']);
 

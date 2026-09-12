@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kottab/data/app_repository.dart';
+import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/providers/app_store.dart';
@@ -275,6 +276,19 @@ void main() {
     expect(closed.first.date, DateTime(2026, 10, 1));
     expect(closed.last.date, DateTime(2026, 10, 14));
     expect(closed.every((p) => p.tasksTotal > 0), isTrue);
+  });
+
+  test('the pace persists across a reload and defaults to ayat for old documents', () async {
+    var store = await loaded();
+    expect(store.settings.paceUnit, PaceUnit.ayat);
+    expect(store.settings.paceLabel, '١٠ آيات يوميًا');
+    await store.updateSettings((s) => s.copyWith(paceUnit: PaceUnit.rub, rubPerDay: 2));
+    expect(store.todayPlan.newTasks.length, greaterThan(1));
+    store = await loaded();
+    expect(store.settings.paceUnit, PaceUnit.rub);
+    expect(store.settings.rubPerDay, 2);
+    expect(store.settings.paceLabel, 'نصف حزب يوميًا');
+    expect(store.settings.copyWith(rubPerDay: 9).rubPerDay, 4, reason: 'clamped to a whole ḥizb');
   });
 
   test('daily progress snapshot reflects plan completion', () async {

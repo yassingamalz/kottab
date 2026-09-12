@@ -24,11 +24,19 @@ class ScheduleProvider extends ChangeNotifier {
   AppSettings get settings => _store.settings;
 
   int get dailyVerseTarget => _store.settings.dailyVerseTarget;
+  PaceUnit get paceUnit => _store.settings.paceUnit;
+  int get rubPerDay => _store.settings.rubPerDay;
   int get reviewWindowVerses => _store.settings.reviewWindowVerses;
   int get oldReviewCycleDays => _store.settings.oldReviewCycleDays;
 
   Future<void> setDailyVerseTarget(int value) =>
       _store.updateSettings((s) => s.copyWith(dailyVerseTarget: value));
+
+  Future<void> setPaceUnit(PaceUnit unit) =>
+      _store.updateSettings((s) => s.copyWith(paceUnit: unit));
+
+  Future<void> setRubPerDay(int value) =>
+      _store.updateSettings((s) => s.copyWith(rubPerDay: value));
 
   Future<void> setReviewWindowVerses(int value) =>
       _store.updateSettings((s) => s.copyWith(reviewWindowVerses: value));
