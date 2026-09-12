@@ -96,8 +96,8 @@ respects the device's own haptics setting automatically.
 | T2 | Haptics helper + setting toggle + hooks (session saved, plan complete, achievement, selectors) | ☑ |
 | T3 | `AppSettings.paceUnit`/`rubPerDay` (existing `dailyVerseTarget` kept for the ayat unit), scheduler `newVerseTarget()` + reach-the-marker fill | ☑ |
 | T4 | Pace UI: onboarding step «كيف تريد أن تحفظ؟» + schedule settings unit switch (`PaceSettings`, `SettingsChoice`) | ☑ |
-| T5 | `PriorKnowledge` model + repository key + backup export/import | ☐ |
-| T6 | Engine: apply prior knowledge to sets (known → memorized, window seed, starting point, skip known sets, review-on-reach) + tests | ☐ |
+| T5 | `PriorKnowledge` model + repository key + backup export/import | ☑ |
+| T6 | Engine: `PriorKnowledgeService.apply` (known → memorized, window seed, staggered old lane, corrections), reach prompt + repeat queue in `Scheduler`/`AppStore` + tests | ☑ |
 | T7 | Wizard screens: question → surah checklist (search, juz quick picks) → full/partial drag-drop → per-surah ayah → summary | ☐ |
 | T8 | Onboarding integration (after name) + settings entry «ما أحفظه بالفعل» with reconciliation | ☐ |
 | T9 | Stats/rings/chips reflect prior knowledge; achievements rule (Q3) | ☐ |

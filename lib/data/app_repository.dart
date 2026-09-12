@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/memorization_session.dart';
+import 'package:kottab/models/prior_knowledge.dart';
 import 'package:kottab/models/user_model.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/services/memorization_rules.dart';
@@ -18,6 +19,7 @@ class AppSnapshot {
   final Map<String, VerseSet> sets;
   final List<MemorizationSession> sessions;
   final Map<String, DateTime> achievementsUnlockedAt;
+  final PriorKnowledge priorKnowledge;
 
   const AppSnapshot({
     required this.user,
@@ -25,6 +27,7 @@ class AppSnapshot {
     required this.sets,
     required this.sessions,
     required this.achievementsUnlockedAt,
+    this.priorKnowledge = PriorKnowledge.none,
   });
 
   AppSnapshot copyWith({
@@ -33,6 +36,7 @@ class AppSnapshot {
     Map<String, VerseSet>? sets,
     List<MemorizationSession>? sessions,
     Map<String, DateTime>? achievementsUnlockedAt,
+    PriorKnowledge? priorKnowledge,
   }) {
     return AppSnapshot(
       user: user ?? this.user,
@@ -40,6 +44,7 @@ class AppSnapshot {
       sets: sets ?? this.sets,
       sessions: sessions ?? this.sessions,
       achievementsUnlockedAt: achievementsUnlockedAt ?? this.achievementsUnlockedAt,
+      priorKnowledge: priorKnowledge ?? this.priorKnowledge,
     );
   }
 }
@@ -59,6 +64,7 @@ class AppRepository {
   static const String keySets = 'kottab.v1.sets';
   static const String keySessions = 'kottab.v1.sessions';
   static const String keyAchievements = 'kottab.v1.achievements';
+  static const String keyPriorKnowledge = 'kottab.v1.prior_knowledge';
   static const String keySearchHistory = 'kottab.v1.search_history';
 
   /// Kept under its legacy name so existing installs skip onboarding.
@@ -125,12 +131,15 @@ class AppRepository {
       if (d != null) unlocked[id] = d;
     });
 
+    final prior = _readJson(prefs, keyPriorKnowledge, PriorKnowledge.fromJson) ?? PriorKnowledge.none;
+
     return AppSnapshot(
       user: user,
       settings: settings,
       sets: sets,
       sessions: sessions,
       achievementsUnlockedAt: unlocked,
+      priorKnowledge: prior,
     );
   }
 
@@ -165,12 +174,16 @@ class AppRepository {
     );
   }
 
+  Future<void> savePriorKnowledge(PriorKnowledge prior) async =>
+      (await _p).setString(keyPriorKnowledge, jsonEncode(prior.toJson()));
+
   Future<void> saveAll(AppSnapshot s) async {
     await saveUser(s.user);
     await saveSettings(s.settings);
     await saveSets(s.sets);
     await saveSessions(s.sessions);
     await saveAchievements(s.achievementsUnlockedAt);
+    await savePriorKnowledge(s.priorKnowledge);
   }
 
   /// Removes every piece of user data (settings and onboarding flag included).
@@ -216,6 +229,7 @@ class AppRepository {
           for (final e in s.achievementsUnlockedAt.entries)
             e.key: e.value.toIso8601String()
         },
+        'priorKnowledge': s.priorKnowledge.toJson(),
       };
 
   static AppSnapshot fromExportJson(Map<String, dynamic> json) {
@@ -240,12 +254,14 @@ class AppRepository {
         final d = DateTime.tryParse(v as String? ?? '');
         if (d != null) unlocked[k] = d;
       });
+      final priorRaw = json['priorKnowledge'] as Map<String, dynamic>?;
       return AppSnapshot(
         user: User.fromJson(json['user'] as Map<String, dynamic>? ?? const {}),
         settings: AppSettings.fromJson(json['settings'] as Map<String, dynamic>? ?? const {}),
         sets: sets,
         sessions: sessions,
         achievementsUnlockedAt: unlocked,
+        priorKnowledge: priorRaw == null ? PriorKnowledge.none : PriorKnowledge.fromJson(priorRaw),
       );
     } catch (e) {
       throw ImportFormatException('تعذّر قراءة الملف: $e');

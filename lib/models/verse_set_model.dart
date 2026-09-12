@@ -58,6 +58,11 @@ class VerseSet {
   final int intervalDays;
   final DateTime? nextReviewAt;
 
+  /// Memorized before using the app (entered in the prior-knowledge
+  /// wizard) rather than through sessions. Cleared when the set is earned
+  /// again in the app after a lapse.
+  final bool priorKnowledge;
+
   const VerseSet({
     required this.id,
     required this.surahId,
@@ -76,6 +81,7 @@ class VerseSet {
     this.repetitionCount = 0,
     this.intervalDays = 0,
     this.nextReviewAt,
+    this.priorKnowledge = false,
   });
 
   /// A set that has never been touched.
@@ -142,6 +148,7 @@ class VerseSet {
     int? intervalDays,
     DateTime? nextReviewAt,
     bool clearNextReviewAt = false,
+    bool? priorKnowledge,
   }) {
     return VerseSet(
       id: id,
@@ -162,6 +169,7 @@ class VerseSet {
       intervalDays: intervalDays ?? this.intervalDays,
       nextReviewAt:
           clearNextReviewAt ? null : (nextReviewAt ?? this.nextReviewAt),
+      priorKnowledge: priorKnowledge ?? this.priorKnowledge,
     );
   }
 
@@ -183,6 +191,7 @@ class VerseSet {
         'repetitionCount': repetitionCount,
         'intervalDays': intervalDays,
         'nextReviewAt': nextReviewAt?.toIso8601String(),
+        if (priorKnowledge) 'prior': true,
       };
 
   factory VerseSet.fromJson(Map<String, dynamic> json) {
@@ -209,6 +218,7 @@ class VerseSet {
       repetitionCount: json['repetitionCount'] as int? ?? 0,
       intervalDays: json['intervalDays'] as int? ?? 0,
       nextReviewAt: date('nextReviewAt'),
+      priorKnowledge: json['prior'] as bool? ?? false,
     );
   }
 

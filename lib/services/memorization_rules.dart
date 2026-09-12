@@ -113,6 +113,8 @@ class MemorizationRules {
       status: status,
       memorizedAt: memorizedAt,
       clearMemorizedAt: clearMemorized,
+      // Earned in the app now: no longer counts as prior knowledge.
+      priorKnowledge: memorizedAt != null ? false : null,
       lastReviewAt: at,
       lastQuality: q,
       reviewCount: set.reviewCount + 1,

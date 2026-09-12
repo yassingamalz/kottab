@@ -5,6 +5,7 @@ import 'package:kottab/models/achievement.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/memorization_session.dart';
+import 'package:kottab/models/prior_knowledge.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/models/statistics_model.dart';
 import 'package:kottab/models/surah_model.dart';
@@ -12,6 +13,7 @@ import 'package:kottab/models/user_model.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/services/achievement_service.dart';
 import 'package:kottab/services/memorization_rules.dart';
+import 'package:kottab/services/prior_knowledge_service.dart';
 import 'package:kottab/services/scheduler.dart';
 import 'package:kottab/services/statistics_service.dart';
 import 'package:kottab/utils/app_logger.dart';
@@ -61,6 +63,7 @@ class AppStore extends ChangeNotifier {
   Map<String, VerseSet> _sets = {};
   List<MemorizationSession> _sessions = [];
   Map<String, DateTime> _unlockedAt = {};
+  PriorKnowledge _prior = PriorKnowledge.none;
 
   // Derived.
   List<VerseSet> _allSets = const [];
@@ -73,6 +76,7 @@ class AppStore extends ChangeNotifier {
 
   User get user => _user;
   AppSettings get settings => _settings;
+  PriorKnowledge get priorKnowledge => _prior;
   List<MemorizationSession> get sessions => List.unmodifiable(_sessions);
 
   /// Every verse set of the Quran in mushaf order, with state applied.
@@ -100,7 +104,8 @@ class AppStore extends ChangeNotifier {
   }
 
   /// The lane [set] is in today (matches today's plan and the session modal).
-  SessionType laneFor(VerseSet set) => Scheduler.laneFor(set, _allSets, _settings, now);
+  SessionType laneFor(VerseSet set) =>
+      Scheduler.laneFor(set, _allSets, _settings, now, repeatQueue: _prior.repeatQueue);
 
   // ---------------------------------------------------------------- load
 
@@ -112,7 +117,7 @@ class AppStore extends ChangeNotifier {
     try {
       final snapshot = await repository.load(now: now);
       _apply(snapshot);
-      if (_recordMissedDays(now)) await repository.saveUser(_user);
+      await _startDay(now);
       _isLoaded = true;
     } catch (e, st) {
       AppLogger.e('Failed to load app data', error: e, stackTrace: st);
@@ -138,6 +143,7 @@ class AppStore extends ChangeNotifier {
     _sets = Map.of(s.sets);
     _sessions = List.of(s.sessions);
     _unlockedAt = Map.of(s.achievementsUnlockedAt);
+    _prior = s.priorKnowledge;
     _recomputeDerived();
   }
 
@@ -147,6 +153,7 @@ class AppStore extends ChangeNotifier {
         sets: Map.unmodifiable(_sets),
         sessions: List.unmodifiable(_sessions),
         achievementsUnlockedAt: Map.unmodifiable(_unlockedAt),
+        priorKnowledge: _prior,
       );
 
   /// Days of history the UI shows (weekly rings, 14-day list).
@@ -157,9 +164,32 @@ class AppStore extends ChangeNotifier {
   Future<void> refreshIfDayChanged() async {
     if (!_isLoaded) return;
     if (MemorizationRules.isSameDay(_derivedFor, now)) return;
-    _recomputeDerived();
-    if (_recordMissedDays(now)) await repository.saveUser(_user);
+    await _startDay(now);
     notifyListeners();
+  }
+
+  /// Day-change bookkeeping: closes the days that went by, drops repeated
+  /// sets from the repeat queue, and recomputes today's plan.
+  Future<void> _startDay(DateTime today) async {
+    _recomputeDerived();
+    if (_recordMissedDays(today)) await repository.saveUser(_user);
+    if (_pruneRepeatQueue(today)) {
+      await repository.savePriorKnowledge(_prior);
+      _recomputeDerived();
+    }
+  }
+
+  /// Removes from the repeat queue every set reviewed on an earlier day
+  /// since it was queued (today's are kept so they show as done).
+  bool _pruneRepeatQueue(DateTime today) {
+    if (!_prior.isRepeating) return false;
+    final kept = [
+      for (final id in _prior.repeatQueue)
+        if (!_prior.repeatDone(_sets[id]?.lastReviewAt, today)) id,
+    ];
+    if (kept.length == _prior.repeatQueue.length) return false;
+    _prior = _prior.copyWith(repeatQueue: kept, clearRepeatQueuedAt: kept.isEmpty);
+    return true;
   }
 
   /// Gives every day since the last recorded activity that has no snapshot
@@ -215,8 +245,18 @@ class AppStore extends ChangeNotifier {
           for (final fresh in QuranData.setsForSurah(surah.id)) byId[fresh.id]!,
         ]),
     ];
-    _todayPlan = Scheduler.buildPlan(day: today, allSets: _allSets, settings: _settings);
-    _weekPlan = Scheduler.buildWeek(today: today, allSets: _allSets, settings: _settings);
+    _todayPlan = Scheduler.buildPlan(
+      day: today,
+      allSets: _allSets,
+      settings: _settings,
+      repeatQueue: _prior.repeatQueue,
+    );
+    _weekPlan = Scheduler.buildWeek(
+      today: today,
+      allSets: _allSets,
+      settings: _settings,
+      repeatQueue: _prior.repeatQueue,
+    );
     _stats = StatisticsService.compute(surahs: _surahs, sessions: _sessions, now: today);
     _achievements = AchievementService.evaluate(
       stats: _stats,
@@ -248,9 +288,8 @@ class AppStore extends ChangeNotifier {
     final at = now;
     if (!MemorizationRules.isSameDay(_derivedFor, at)) {
       // The app stayed open across midnight: close the days that went by
-      // before this session is applied (the user is saved below anyway).
-      _recomputeDerived();
-      _recordMissedDays(at);
+      // before this session is applied.
+      await _startDay(at);
     }
     final range = QuranData.snapRange(surahId, startVerse, endVerse);
     final covered = QuranData.setsInRange(surahId, range.start, range.end);
@@ -264,7 +303,7 @@ class AppStore extends ChangeNotifier {
       final current = _sets[fresh.id] ?? fresh;
       // The engine follows the lane today's plan shows for the set, whatever
       // label the user picked and whatever was recorded earlier today.
-      final lane = Scheduler.laneFor(current, _allSets, _settings, at);
+      final lane = Scheduler.laneFor(current, _allSets, _settings, at, repeatQueue: _prior.repeatQueue);
       final next = MemorizationRules.applySession(
         current,
         at: at,
@@ -322,6 +361,77 @@ class AppStore extends ChangeNotifier {
       newlyUnlocked: newlyUnlocked,
       planCompleted: _todayPlan.isComplete,
     );
+  }
+
+  // ----------------------------------------------------- prior knowledge
+
+  /// Applies the wizard's answers (surah id → last known ayah): known sets
+  /// become memorized prior knowledge, un-marked ones go back to *not
+  /// started*, the known tail before the starting point seeds the rolling
+  /// window and the rest is spread over the old lane. Safe to call again
+  /// with corrected answers.
+  Future<void> applyPriorKnowledge(Map<int, int> knownUpTo) async {
+    final at = now;
+    final answers = <int, int>{
+      for (final e in knownUpTo.entries)
+        if (QuranData.isValidSurahId(e.key) && PriorKnowledgeService.snapDown(e.key, e.value) > 0)
+          e.key: PriorKnowledgeService.snapDown(e.key, e.value),
+    };
+    final result = PriorKnowledgeService.apply(
+      allSets: _allSets,
+      knownUpTo: answers,
+      settings: _settings,
+      now: at,
+    );
+    _sets = {for (final s in result.sets) if (s.isStarted) s.id: s};
+    _prior = PriorKnowledge(
+      knownUpTo: answers,
+      updatedAt: at,
+      reachDecisions: PriorKnowledgeService.reconcileDecisions(
+        previous: _prior.reachDecisions,
+        previousKnownUpTo: _prior.knownUpTo,
+        knownUpTo: answers,
+        startingSurahId: result.startingSet?.surahId,
+      ),
+    );
+    _recomputeDerived();
+    await repository.saveSets(_sets);
+    await repository.savePriorKnowledge(_prior);
+    notifyListeners();
+  }
+
+  /// The surah to ask «هل تراجع ما تحفظه منها أولًا؟» about: the new lane
+  /// is about to start a surah with prior-known sets that has not been
+  /// decided yet. Null when there is nothing to ask.
+  int? get pendingReachPrompt {
+    if (_prior.isEmpty || _prior.isRepeating) return null;
+    for (final task in _todayPlan.newTasks) {
+      if (task.done) continue;
+      final surah = task.set.surahId;
+      if (!_prior.knownUpTo.containsKey(surah)) return null;
+      if (_prior.reachDecisions.containsKey(surah)) return null;
+      if (!_allSets.any((s) => s.surahId == surah && s.priorKnowledge)) return null;
+      return surah;
+    }
+    return null;
+  }
+
+  /// Answers the reach prompt for [surahId]. With [repeatFirst] the known
+  /// sets of the surah are queued as recent reviews at the review-window
+  /// pace and new material pauses until the queue is done.
+  Future<void> answerReachPrompt(int surahId, {required bool repeatFirst}) async {
+    final decisions = Map<int, ReachDecision>.from(_prior.reachDecisions)
+      ..[surahId] = repeatFirst ? ReachDecision.repeatFirst : ReachDecision.continueNew;
+    final queue = repeatFirst ? PriorKnowledgeService.repeatQueueFor(surahId, _allSets) : const <String>[];
+    _prior = _prior.copyWith(
+      reachDecisions: decisions,
+      repeatQueue: queue,
+      repeatQueuedAt: queue.isEmpty ? null : now,
+      clearRepeatQueuedAt: queue.isEmpty,
+    );
+    _recomputeDerived();
+    await repository.savePriorKnowledge(_prior);
+    notifyListeners();
   }
 
   // ------------------------------------------------------------ settings

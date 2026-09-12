@@ -119,31 +119,62 @@ class Scheduler {
 
   /// The lane a set belongs to on [day] — the same answer the plan of that
   /// day gives, so the session modal and the engine agree with the cards on
-  /// screen. A set started on [day] stays in the new lane for the whole day.
+  /// screen. A set started on [day] stays in the new lane for the whole day;
+  /// a set queued for a prior-knowledge repeat is a recent review.
   static SessionType laneFor(
     VerseSet set,
     Iterable<VerseSet> allSets,
     AppSettings settings,
-    DateTime day,
-  ) {
+    DateTime day, {
+    List<String> repeatQueue = const [],
+  }) {
     if (!set.isStarted || MemorizationRules.isSameDay(set.startedAt, dateOnly(day))) {
       return SessionType.newMemorization;
     }
-    if (windowSetIdsAt(allSets, settings.reviewWindowVerses, day).contains(set.id)) {
+    if (repeatQueue.contains(set.id) ||
+        windowSetIdsAt(allSets, settings.reviewWindowVerses, day).contains(set.id)) {
       return SessionType.recentReview;
     }
     return SessionType.oldReview;
   }
 
+  /// The part of the repeat queue that belongs to [day]: whatever was
+  /// already reviewed today, then pending sets until the review-window size
+  /// is reached (at least one).
+  static List<VerseSet> repeatChunk(
+    List<String> repeatQueue,
+    Map<String, VerseSet> byId,
+    AppSettings settings,
+    DateTime day,
+  ) {
+    final chunk = <VerseSet>[];
+    var verses = 0;
+    for (final id in repeatQueue) {
+      final s = byId[id];
+      if (s == null) continue;
+      final doneToday = MemorizationRules.isSameDay(s.lastReviewAt, dateOnly(day));
+      if (!doneToday && chunk.isNotEmpty && verses >= settings.reviewWindowVerses) break;
+      chunk.add(s);
+      verses += s.verseCount;
+    }
+    return chunk;
+  }
+
   /// Builds the plan for [day] from the current state of [allSets]
-  /// (mushaf order, with state applied).
+  /// (mushaf order, with state applied). While [repeatQueue] holds sets
+  /// (a prior-knowledge repeat in progress) the new lane pauses and the
+  /// day's chunk of the queue joins the recent lane.
   static DailyPlan buildPlan({
     required DateTime day,
     required List<VerseSet> allSets,
     required AppSettings settings,
+    List<String> repeatQueue = const [],
   }) {
     final today = dateOnly(day);
     bool isToday(DateTime? d) => MemorizationRules.isSameDay(d, today);
+    final byId = {for (final s in allSets) s.id: s};
+    final repeating = repeatChunk(repeatQueue, byId, settings, today);
+    final repeatingIds = {for (final s in repeating) s.id};
 
     // New lane.
     final startedToday = allSets.where((s) => isToday(s.startedAt)).toList()
@@ -154,7 +185,7 @@ class Scheduler {
     final newTasks = <PlannedTask>[
       for (final s in startedToday)
         PlannedTask(set: s, lane: SessionType.newMemorization, done: true),
-      if (portionStart != null)
+      if (portionStart != null && repeating.isEmpty)
         for (final s in nextNewSets(
           allSets,
           targetVerses: newVerseTarget(settings, portionStart),
@@ -169,7 +200,7 @@ class Scheduler {
     final window = windowSetIdsAt(allSets, settings.reviewWindowVerses, today);
     final recentTasks = <PlannedTask>[
       for (final s in allSets)
-        if (window.contains(s.id))
+        if (window.contains(s.id) || repeatingIds.contains(s.id))
           PlannedTask(
             set: s,
             lane: SessionType.recentReview,
@@ -181,7 +212,10 @@ class Scheduler {
     final pending = <PlannedTask>[];
     final finished = <PlannedTask>[];
     for (final s in allSets) {
-      if (!s.isStarted || window.contains(s.id) || isToday(s.startedAt)) {
+      if (!s.isStarted ||
+          window.contains(s.id) ||
+          repeatQueue.contains(s.id) ||
+          isToday(s.startedAt)) {
         continue;
       }
       if (isToday(s.lastReviewAt)) {
@@ -222,14 +256,16 @@ class Scheduler {
     required DateTime today,
     required List<VerseSet> allSets,
     required AppSettings settings,
+    List<String> repeatQueue = const [],
     int days = 7,
   }) {
     final plans = <DailyPlan>[];
     var simulated = List<VerseSet>.from(allSets);
+    var queue = List<String>.from(repeatQueue);
     var day = dateOnly(today);
 
     for (var i = 0; i < days; i++) {
-      final plan = buildPlan(day: day, allSets: simulated, settings: settings);
+      final plan = buildPlan(day: day, allSets: simulated, settings: settings, repeatQueue: queue);
       plans.add(plan);
 
       // Assume the remaining tasks of this day get done, then move on.
@@ -245,6 +281,12 @@ class Scheduler {
         );
       }
       simulated = [for (final s in simulated) byId[s.id]!];
+      // Repeated sets leave the queue once their day is over.
+      final reviewedToday = {
+        for (final s in simulated)
+          if (MemorizationRules.isSameDay(s.lastReviewAt, day)) s.id,
+      };
+      queue = [for (final id in queue) if (!reviewedToday.contains(id)) id];
       day = MemorizationRules.addDays(day, 1);
     }
     return plans;
