@@ -129,7 +129,7 @@ void main() {
     await h.golden('screens/prior_wizard_pick');
     await tester.tap(find.text('متابعة'));
     await h.settle();
-    await tester.tap(find.byTooltip('نقل إلى جزئيًا').at(1));
+    await tester.tap(find.text('تحويل لجزئي').at(1));
     await h.settle();
     await h.golden('screens/prior_wizard_partial');
     await tester.tap(find.text('متابعة'));

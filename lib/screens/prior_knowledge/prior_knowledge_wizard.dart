@@ -151,6 +151,7 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     final stepIndex = _Step.values.indexOf(_step) + 1;
+    final totalSteps = _Step.values.length;
     final Widget body;
     final String action;
     switch (_step) {
@@ -178,33 +179,73 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
         action = 'متابعة';
       case _Step.summary:
         body = _SummaryStep(answers: _answers);
-        action = 'تأكيد';
+        action = 'تأكيد وبدء الخطة';
     }
+
+    final double progress = stepIndex / totalSteps;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: colors.background,
         appBar: AppBar(
-          title: const Text('ما أحفظه بالفعل'),
-          // Flutter's back glyph mirrors with the text direction (→ in RTL).
-          leading: BackButton(onPressed: _saving ? null : _back),
+          backgroundColor: colors.card,
+          scrolledUnderElevation: 0,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_forward),
+            onPressed: _saving ? null : _back,
+            tooltip: 'الرجوع',
+            style: IconButton.styleFrom(
+              backgroundColor: colors.subtleFill.withOpacity(0),
+              hoverColor: colors.subtleFill,
+              highlightColor: colors.subtleFill,
+            ),
+          ),
+          centerTitle: true,
+          title: Text(
+            'ما أحفظه بالفعل',
+            style: text.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary,
+            ),
+          ),
           actions: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Center(
-                child: Text(
-                  '${ArabicNumbers.toArabicDigits(stepIndex)} من ${ArabicNumbers.toArabicDigits(_Step.values.length)}',
-                  style: text.bodySmall?.copyWith(color: colors.textSecondary),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: colors.tint(AppColors.primary),
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: Text(
+                    'الخطوة ${ArabicNumbers.toArabicDigits(stepIndex)} من ${ArabicNumbers.toArabicDigits(totalSteps)}',
+                    style: text.labelSmall?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ),
           ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 4,
+              backgroundColor: colors.border,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+            ),
+          ),
         ),
         body: Column(
           children: [
             Expanded(child: body),
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               decoration: BoxDecoration(
                 color: colors.card,
                 border: Border(top: BorderSide(color: colors.border)),
@@ -213,16 +254,62 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
                 top: false,
                 child: Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        _selected.isEmpty ? 'لم تختر أي سورة' : 'اخترت ${_countLabel(_selected.length)}',
-                        style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                    if (_step == _Step.pick || _step == _Step.summary) ...[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_step == _Step.pick) ...[
+                              Text(
+                                _selected.isEmpty ? 'لم تختر أي سورة' : 'اخترت ${_countLabel(_selected.length)}',
+                                style: text.titleMedium?.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              if (_selected.isNotEmpty)
+                                Text(
+                                  'العدد قيد الحفظ',
+                                  style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                                ),
+                            ] else ...[
+                              Text(
+                                'إجمالي الحفظ المعتمد',
+                                style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                              ),
+                              Text(
+                                '${ArabicNumbers.toArabicDigits(_selected.length)} سورة معتمدة',
+                                style: text.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ]
+                          ],
+                        ),
                       ),
-                    ),
+                    ] else
+                      const Spacer(),
                     FilledButton(
                       onPressed: _saving ? null : _next,
-                      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12)),
-                      child: Text(action),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        backgroundColor: AppColors.primary,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(action, style: text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+                          if (_step != _Step.summary) ...[
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_back, size: 20),
+                          ] else ...[
+                            const SizedBox(width: 8),
+                            const Icon(Icons.check_circle, size: 20),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -291,55 +378,104 @@ class _PickStepState extends State<_PickStep> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('اختر السور التي تحفظها، كاملة أو جزئيًا',
-                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text('في الخطوة التالية تحدد ما لم تكمله منها.',
-                  style: text.bodySmall?.copyWith(color: colors.textSecondary)),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _QuickPick(
-                      label: 'جزء عمّ',
-                      active: _juzAmma.every(widget.selected.contains),
-                      onTap: () => widget.onToggleGroup(_juzAmma)),
-                  _QuickPick(
-                      label: 'جزء تبارك',
-                      active: _juzTabarak.every(widget.selected.contains),
-                      onTap: () => widget.onToggleGroup(_juzTabarak)),
-                  _QuickPick(
-                      label: 'الكل',
-                      active: all.every(widget.selected.contains),
-                      onTap: () => widget.onToggleGroup(all)),
-                  if (widget.selected.isNotEmpty)
-                    _QuickPick(
-                        label: 'مسح', active: false, onTap: () => widget.onToggleGroup(widget.selected.toList())),
-                ],
+              Text(
+                'اختر السور التي تحفظها، كاملة أو جزئيًا',
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
+              Text(
+                'حدد السور التي أتممت حفظها أو تحفظ أجزاءً منها لنبني لك جدول مراجعة دقيق.',
+                style: text.bodySmall?.copyWith(color: colors.textSecondary),
+              ),
+              const SizedBox(height: 16),
               TextField(
                 controller: _search,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'ابحث عن سورة',
-                  prefixIcon: const Icon(Icons.search),
-                  isDense: true,
+                  hintText: 'ابحث عن سورة...',
+                  prefixIcon: const Icon(Icons.search, color: AppColors.textTertiary),
+                  filled: true,
+                  fillColor: colors.card,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: colors.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: colors.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.primary),
+                  ),
                   suffixIcon: q.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close, color: AppColors.textTertiary),
                           onPressed: () => setState(_search.clear),
                         ),
                 ),
               ),
+              const SizedBox(height: 16),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _QuickPick(
+                      label: 'جزء عمّ',
+                      icon: Icons.bookmark_added,
+                      active: _juzAmma.every(widget.selected.contains),
+                      onTap: () => widget.onToggleGroup(_juzAmma),
+                    ),
+                    const SizedBox(width: 8),
+                    _QuickPick(
+                      label: 'جزء تبارك',
+                      icon: null,
+                      active: _juzTabarak.every(widget.selected.contains),
+                      onTap: () => widget.onToggleGroup(_juzTabarak),
+                    ),
+                    const SizedBox(width: 8),
+                    _QuickPick(
+                      label: 'الكل',
+                      icon: Icons.select_all,
+                      active: all.every(widget.selected.contains),
+                      onTap: () => widget.onToggleGroup(all),
+                    ),
+                    if (widget.selected.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      _QuickPick(
+                        label: 'مسح',
+                        icon: Icons.restart_alt,
+                        active: false,
+                        isDestructive: true,
+                        onTap: () => widget.onToggleGroup(widget.selected.toList()),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'قائمة السور المتاحة',
+                    style: text.labelSmall?.copyWith(color: colors.textSecondary),
+                  ),
+                  Text(
+                    '${ArabicNumbers.toArabicDigits(shown.length)} من ١١٤ معروضة',
+                    style: text.labelSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
             ],
           ),
         ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             itemCount: shown.length,
             itemBuilder: (context, i) {
               final surah = shown[i];
@@ -359,18 +495,56 @@ class _PickStepState extends State<_PickStep> {
 
 class _QuickPick extends StatelessWidget {
   final String label;
+  final IconData? icon;
   final bool active;
+  final bool isDestructive;
   final VoidCallback onTap;
-  const _QuickPick({required this.label, required this.active, required this.onTap});
+
+  const _QuickPick({
+    required this.label,
+    this.icon,
+    required this.active,
+    this.isDestructive = false,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return FilterChip(
-      label: Text(label),
-      selected: active,
-      showCheckmark: false,
-      selectedColor: context.kColors.tint(AppColors.primary),
-      onSelected: (_) => onTap(),
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final Color bgColor = active ? colors.tint(AppColors.primary) : colors.card;
+    final Color borderColor = active ? AppColors.primary : colors.border;
+    final Color textColor = active
+        ? AppColors.primary
+        : (isDestructive ? AppColors.tertiary : colors.textSecondary); // using tertiary for clear/error if not defined
+
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(100),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(100),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(100),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: textColor),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: text.labelMedium?.copyWith(color: textColor, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -387,31 +561,31 @@ class _SurahRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Material(
       color: selected ? colors.tint(AppColors.primary) : colors.card,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          margin: const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? AppColors.primary.withValues(alpha: 0.5) : colors.border),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? AppColors.primary : colors.border),
           ),
           child: Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: selected ? AppColors.primary : colors.subtleFill,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
                   child: Text(
                     ArabicNumbers.toArabicDigits(surah.id),
-                    style: text.labelLarge?.copyWith(
-                      color: selected ? Colors.white : colors.textSecondary,
+                    style: text.titleMedium?.copyWith(
+                      color: selected ? Colors.white : colors.textPrimary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -422,7 +596,7 @@ class _SurahRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(surah.arabicName, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(surah.arabicName, style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                     Text(
                       '${ArabicNumbers.formatVerseCount(surah.verseCount)} · الجزء ${ArabicNumbers.toArabicDigits(QuranDivisions.juzOf(surah.id, 1))}',
                       style: text.bodySmall?.copyWith(color: colors.textSecondary),
@@ -430,10 +604,25 @@ class _SurahRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                selected ? Icons.check_circle : Icons.circle_outlined,
-                color: selected ? AppColors.primary : colors.textTertiary,
-              ),
+              if (selected)
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.check, size: 18, color: Colors.white),
+                )
+              else
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: colors.border, width: 2),
+                    shape: BoxShape.circle,
+                  ),
+                ),
             ],
           ),
         ),
@@ -444,7 +633,7 @@ class _SurahRow extends StatelessWidget {
 
 // ------------------------------------------------------------------ step 2
 
-class _PartialStep extends StatelessWidget {
+class _PartialStep extends StatefulWidget {
   final List<int> selected;
   final Set<int> partial;
   final void Function(int surah, bool partial) onChanged;
@@ -452,142 +641,249 @@ class _PartialStep extends StatelessWidget {
   const _PartialStep({required this.selected, required this.partial, required this.onChanged});
 
   @override
+  State<_PartialStep> createState() => _PartialStepState();
+}
+
+class _PartialStepState extends State<_PartialStep> {
+  final TextEditingController _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
-    final full = selected.where((s) => !partial.contains(s)).toList();
-    final part = selected.where(partial.contains).toList();
+    final q = _search.text.trim();
+    
+    final full = widget.selected.where((s) => !widget.partial.contains(s));
+    final part = widget.selected.where(widget.partial.contains).toList();
+    
+    final shownFull = q.isEmpty
+        ? full.toList()
+        : full.where((id) {
+            final s = QuranData.getSurahById(id);
+            return s.arabicName.contains(q) || s.name.toLowerCase().contains(q.toLowerCase()) || '${s.id}' == q;
+          }).toList();
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('أي هذه السور لا تحفظها كاملة؟', style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 4),
+        // Editorial Guidance Header
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: colors.tint(AppColors.primary),
+                borderRadius: BorderRadius.circular(100),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.splitscreen, size: 16, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'تحديد نطاق الحفظ الدقيق',
+                    style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text('أي هذه السور لا تحفظها كاملة؟', style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
         Text(
-          'اضغط مطوّلًا على السورة واسحبها إلى «جزئيًا»، أو اضغط زر النقل بجانبها.',
-          style: text.bodySmall?.copyWith(color: colors.textSecondary),
+          'انقل السور التي تحفظ بعض آياتها فقط إلى قسم «جزئيًا» لتحديد المدى لاحقًا بدقة وسهولة.',
+          style: text.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
-        const SizedBox(height: 16),
-        _DropSection(
-          title: 'كاملة',
-          icon: Icons.check_circle_outline,
-          color: AppColors.primary,
-          surahs: full,
-          emptyHint: 'اسحب إلى هنا السور التي تحفظها كاملة',
-          onAccept: (s) => onChanged(s, false),
-          onMove: (s) => onChanged(s, true),
-          moveTooltip: 'نقل إلى جزئيًا',
+        const SizedBox(height: 24),
+        
+        // Partial Surahs Container (Visual Emphasis Lane)
+        DragTarget<int>(
+          onWillAcceptWithDetails: (d) => !widget.partial.contains(d.data),
+          onAcceptWithDetails: (d) {
+            Haptics.selection();
+            widget.onChanged(d.data, true);
+          },
+          builder: (context, candidates, _) {
+            final hovering = candidates.isNotEmpty;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: hovering ? colors.tint(AppColors.secondary) : colors.tint(AppColors.secondary).withOpacity(0.05),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: hovering ? AppColors.secondary : colors.border),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: AppColors.secondary.withOpacity(0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.hourglass_top, size: 16, color: AppColors.secondary),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('سور جزئيًا', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                              Text('ستحدد نطاق آياتها في الخطوة التالية', style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: colors.card,
+                          borderRadius: BorderRadius.circular(100),
+                          border: Border.all(color: colors.border),
+                        ),
+                        child: Text(
+                          ArabicNumbers.toArabicDigits(part.length) + (part.length == 1 ? ' سورة' : ' سور'),
+                          style: text.labelMedium?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (part.isNotEmpty) const SizedBox(height: 12),
+                  for (final id in part) ...[
+                    _SurahMoveCard(
+                      surahId: id,
+                      isPartial: true,
+                      onMove: () {
+                        Haptics.selection();
+                        widget.onChanged(id, false);
+                      },
+                    ),
+                    if (id != part.last) const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+            );
+          },
         ),
-        const SizedBox(height: 16),
-        _DropSection(
-          title: 'جزئيًا',
-          icon: Icons.hourglass_bottom,
-          color: AppColors.amber,
-          surahs: part,
-          emptyHint: 'اسحب إلى هنا السور التي تحفظ جزءًا منها',
-          onAccept: (s) => onChanged(s, true),
-          onMove: (s) => onChanged(s, false),
-          moveTooltip: 'نقل إلى كاملة',
+
+        const SizedBox(height: 24),
+        
+        // Complete Surahs Section
+        DragTarget<int>(
+          onWillAcceptWithDetails: (d) => widget.partial.contains(d.data),
+          onAcceptWithDetails: (d) {
+            Haptics.selection();
+            widget.onChanged(d.data, false);
+          },
+          builder: (context, candidates, _) {
+            final hovering = candidates.isNotEmpty;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: hovering ? Border.all(color: AppColors.primary, width: 2) : null,
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: colors.tint(AppColors.primary),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+                          ),
+                          const SizedBox(width: 8),
+                          Text('سور كاملة', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: colors.card,
+                          borderRadius: BorderRadius.circular(100),
+                          border: Border.all(color: colors.border),
+                        ),
+                        child: Text(
+                          ArabicNumbers.toArabicDigits(full.length) + ' سورة',
+                          style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'البحث في السور الكاملة...',
+                      prefixIcon: const Icon(Icons.search, color: AppColors.textTertiary),
+                      filled: true,
+                      fillColor: colors.card,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: colors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: colors.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.primary),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final id in shownFull) ...[
+                    _SurahMoveCard(
+                      surahId: id,
+                      isPartial: false,
+                      onMove: () {
+                        Haptics.selection();
+                        widget.onChanged(id, true);
+                      },
+                    ),
+                    if (id != shownFull.last) const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+            );
+          },
         ),
       ],
     );
   }
 }
 
-class _DropSection extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Color color;
-  final List<int> surahs;
-  final String emptyHint;
-  final ValueChanged<int> onAccept;
-  final ValueChanged<int> onMove;
-  final String moveTooltip;
-
-  const _DropSection({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.surahs,
-    required this.emptyHint,
-    required this.onAccept,
-    required this.onMove,
-    required this.moveTooltip,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.kColors;
-    final text = Theme.of(context).textTheme;
-    return DragTarget<int>(
-      onWillAcceptWithDetails: (d) => !surahs.contains(d.data),
-      onAcceptWithDetails: (d) {
-        Haptics.selection();
-        onAccept(d.data);
-      },
-      builder: (context, candidates, _) {
-        final hovering = candidates.isNotEmpty;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: hovering ? colors.tint(color) : colors.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: hovering ? color : colors.border, width: hovering ? 2 : 1),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, color: color, size: 20),
-                  const SizedBox(width: 8),
-                  Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: color)),
-                  const Spacer(),
-                  Text(ArabicNumbers.toArabicDigits(surahs.length),
-                      style: text.bodySmall?.copyWith(color: colors.textSecondary)),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (surahs.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Text(emptyHint,
-                      textAlign: TextAlign.center, style: text.bodySmall?.copyWith(color: colors.textTertiary)),
-                )
-              else
-                for (final id in surahs)
-                  _DraggableSurah(
-                    surahId: id,
-                    color: color,
-                    moveTooltip: moveTooltip,
-                    onMove: () {
-                      Haptics.selection();
-                      onMove(id);
-                    },
-                  ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _DraggableSurah extends StatelessWidget {
+class _SurahMoveCard extends StatelessWidget {
   final int surahId;
-  final Color color;
-  final String moveTooltip;
+  final bool isPartial;
   final VoidCallback onMove;
 
-  const _DraggableSurah({
+  const _SurahMoveCard({
     required this.surahId,
-    required this.color,
-    required this.moveTooltip,
+    required this.isPartial,
     required this.onMove,
   });
 
@@ -596,33 +892,103 @@ class _DraggableSurah extends StatelessWidget {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     final surah = QuranData.getSurahById(surahId);
-    Widget chip({bool dragging = false}) => Container(
-          margin: const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: dragging ? colors.tint(color) : colors.subtleFill,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: dragging ? color : colors.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.drag_indicator, size: 18, color: colors.textTertiary),
-              const SizedBox(width: 6),
-              Text(surah.arabicName, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(width: 6),
-              Text(ArabicNumbers.formatVerseCount(surah.verseCount),
-                  style: text.bodySmall?.copyWith(color: colors.textSecondary)),
-              const Spacer(),
-              IconButton(
-                tooltip: moveTooltip,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.swap_vert, color: color),
-                onPressed: dragging ? null : onMove,
+    
+    Widget cardContent = Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isPartial ? AppColors.secondary.withOpacity(0.15) : colors.subtleFill,
+              shape: BoxShape.circle,
+              border: isPartial ? null : Border.all(color: colors.border),
+            ),
+            child: Center(
+              child: Text(
+                ArabicNumbers.toArabicDigits(surah.id),
+                style: text.titleMedium?.copyWith(
+                  color: isPartial ? AppColors.secondary : colors.textPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ],
+            ),
           ),
-        );
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        surah.arabicName,
+                        style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isPartial ? AppColors.amberLight : AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(100),
+                      ),
+                      child: Text(
+                        isPartial ? 'حفظ جزئي' : 'كاملة',
+                        style: text.labelSmall?.copyWith(
+                          color: isPartial ? AppColors.amber : AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  '${ArabicNumbers.formatVerseCount(surah.verseCount)} · الجزء ${ArabicNumbers.toArabicDigits(QuranDivisions.juzOf(surah.id, 1))}',
+                  style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: onMove,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isPartial ? Icons.undo : Icons.swap_vert,
+                    size: 16,
+                    color: colors.textSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    isPartial ? 'إرجاع لكاملة' : 'تحويل لجزئي',
+                    style: text.labelMedium?.copyWith(color: colors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
     return LongPressDraggable<int>(
       data: surahId,
       onDragStarted: Haptics.selection,
@@ -630,11 +996,11 @@ class _DraggableSurah extends StatelessWidget {
         color: Colors.transparent,
         child: Directionality(
           textDirection: TextDirection.rtl,
-          child: SizedBox(width: MediaQuery.sizeOf(context).width - 56, child: chip(dragging: true)),
+          child: SizedBox(width: MediaQuery.sizeOf(context).width - 32, child: cardContent),
         ),
       ),
-      childWhenDragging: Opacity(opacity: 0.3, child: chip()),
-      child: chip(),
+      childWhenDragging: Opacity(opacity: 0.3, child: cardContent),
+      child: cardContent,
     );
   }
 }
@@ -655,13 +1021,36 @@ class _AmountsStep extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('إلى أي آية تحفظ؟', style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 4),
-        Text(
-          'يُحتسب الحفظ بمجموعات كاملة، فيُقرَّب الرقم إلى نهاية آخر مجموعة تحفظها.',
-          style: text.bodySmall?.copyWith(color: colors.textSecondary),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: colors.tint(AppColors.primary),
+                borderRadius: BorderRadius.circular(100),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.assignment, size: 16, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'تحديد الأهداف الكمية',
+                    style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
+        Text('إلى أي آية تحفظ؟', style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        Text(
+          'يُحتسب الحفظ بمجموعات كاملة، فيُقرَّب الرقم إلى نهاية آخر مجموعة تحفظها.',
+          style: text.bodyMedium?.copyWith(color: colors.textSecondary),
+        ),
+        const SizedBox(height: 24),
         for (final id in surahs)
           _AmountCard(
             key: ValueKey('amount-$id'),
@@ -686,7 +1075,7 @@ class _AmountCard extends StatefulWidget {
 
 class _AmountCardState extends State<_AmountCard> {
   late final TextEditingController _controller =
-      TextEditingController(text: widget.value == 0 ? '' : ArabicNumbers.toArabicDigits(widget.value));
+      TextEditingController(text: widget.value == 0 ? '' : widget.value.toString());
 
   @override
   void dispose() {
@@ -700,67 +1089,173 @@ class _AmountCardState extends State<_AmountCard> {
     return int.tryParse(western.trim()) ?? 0;
   }
 
+  void _updateValue(int newValue) {
+    final surah = QuranData.getSurahById(widget.surahId);
+    final clamped = newValue.clamp(0, surah.verseCount);
+    _controller.text = clamped == 0 ? '' : clamped.toString();
+    widget.onChanged(clamped);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     final surah = QuranData.getSurahById(widget.surahId);
     final snapped = PriorKnowledgeService.snapDown(widget.surahId, widget.value);
+    
     final String hint;
     final Color hintColor;
+    final Color hintBgColor;
+    final IconData hintIcon;
+    
     if (widget.value <= 0) {
       hint = 'أدخل رقم آخر آية تحفظها من السورة';
-      hintColor = colors.textTertiary;
+      hintColor = colors.textSecondary;
+      hintBgColor = colors.subtleFill;
+      hintIcon = Icons.info_outline;
     } else if (snapped == 0) {
       hint = 'لم تكتمل أي مجموعة بعد — أدخل رقمًا أكبر أو انقل السورة إلى «كاملة»';
       hintColor = AppColors.amber;
+      hintBgColor = AppColors.amberLight.withOpacity(0.5);
+      hintIcon = Icons.warning_amber_rounded;
     } else if (snapped == surah.verseCount) {
       hint = 'هذه السورة كاملة — ستُحتسب محفوظة كلها';
       hintColor = AppColors.primary;
+      hintBgColor = colors.tint(AppColors.primary);
+      hintIcon = Icons.check_circle;
     } else {
       hint =
           'تُحتسب ${ArabicNumbers.formatVerseCount(snapped)} (حتى الآية ${ArabicNumbers.toArabicDigits(snapped)})، وستبدأ الحفظ الجديد من الآية ${ArabicNumbers.toArabicDigits(snapped + 1)}';
       hintColor = AppColors.primary;
+      hintBgColor = colors.tint(AppColors.primary);
+      hintIcon = Icons.check_circle;
     }
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(surah.arabicName, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-                    Text(ArabicNumbers.formatVerseCount(surah.verseCount),
+                    Text(surah.arabicName, style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text('${ArabicNumbers.formatVerseCount(surah.verseCount)} · الجزء ${ArabicNumbers.toArabicDigits(QuranDivisions.juzOf(surah.id, 1))}',
                         style: text.bodySmall?.copyWith(color: colors.textSecondary)),
                   ],
                 ),
               ),
-              SizedBox(
-                width: 120,
-                child: TextField(
-                  controller: _controller,
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]'))],
-                  decoration: const InputDecoration(labelText: 'حتى الآية', isDense: true),
-                  onChanged: (v) => widget.onChanged(_parse(v).clamp(0, surah.verseCount)),
+              Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: colors.border),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.remove, size: 18),
+                      onPressed: () => _updateValue(widget.value - 1),
+                      color: colors.textSecondary,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    ),
+                    SizedBox(
+                      width: 48,
+                      child: TextField(
+                        controller: _controller,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]'))],
+                        style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 8),
+                        ),
+                        onChanged: (v) => _updateValue(_parse(v)),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add, size: 18),
+                      onPressed: () => _updateValue(widget.value + 1),
+                      color: colors.textSecondary,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(hint, style: text.bodySmall?.copyWith(color: hintColor)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _PresetButton(label: 'الربع الأول', onTap: () => _updateValue((surah.verseCount / 4).round())),
+              _PresetButton(label: '+١٠', onTap: () => _updateValue(widget.value + 10)),
+              _PresetButton(label: '-١٠', onTap: () => _updateValue(widget.value - 10)),
+              _PresetButton(label: 'النصف', onTap: () => _updateValue((surah.verseCount / 2).round())),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: hintBgColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(hintIcon, size: 18, color: hintColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(hint, style: text.bodySmall?.copyWith(color: hintColor, height: 1.4)),
+                ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _PresetButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _PresetButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: colors.border),
+        ),
+        child: Text(
+          label,
+          style: text.labelSmall?.copyWith(color: colors.textSecondary, fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }
@@ -805,12 +1300,17 @@ class _SummaryStep extends StatelessWidget {
 
     Widget stat(String value, String label) => Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(color: colors.subtleFill, borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.border),
+            ),
             child: Column(
               children: [
-                Text(value, style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                Text(label, style: text.bodySmall?.copyWith(color: colors.textSecondary), textAlign: TextAlign.center),
+                Text(value, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                const SizedBox(height: 4),
+                Text(label, style: text.labelSmall?.copyWith(color: colors.textSecondary), textAlign: TextAlign.center),
               ],
             ),
           ),
@@ -819,72 +1319,213 @@ class _SummaryStep extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('ملخص ما تحفظه', style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: colors.tint(AppColors.primary),
+                borderRadius: BorderRadius.circular(100),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'اعتماد الخطة',
+                    style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 12),
+        Text('ملخص ما تحفظه', style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        Text(
+          'راجع تفاصيل حفظك السابق قبل اعتماد الخطة النهائية.',
+          style: text.bodyMedium?.copyWith(color: colors.textSecondary),
+        ),
+        const SizedBox(height: 24),
         Row(
           children: [
             stat(ArabicNumbers.toArabicDigits(verses), 'آية محفوظة'),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             stat(ArabicNumbers.formatPercentage(verses / QuranDivisions.totalVerses), 'من القرآن'),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             stat(ArabicNumbers.toArabicDigits(full.length), 'سور كاملة'),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: colors.tint(AppColors.primary),
-            borderRadius: BorderRadius.circular(14),
+            color: colors.tint(AppColors.primary).withOpacity(0.05),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.primary.withOpacity(0.2)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.play_circle_outline, color: AppColors.primary),
-              const SizedBox(width: 10),
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Icon(Icons.play_arrow, color: Colors.white, size: 28),
+              ),
+              const SizedBox(width: 16),
               Expanded(
-                child: Text(
-                  'سيبدأ الحفظ الجديد من: $startLabel',
-                  style: text.titleSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('سيبدأ الحفظ الجديد من:', style: text.bodySmall?.copyWith(color: AppColors.primary)),
+                    Text(
+                      startLabel,
+                      style: text.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-        if (partial.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('سور جزئية', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          for (final e in (partial.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                '• ${QuranData.getSurahById(e.key).arabicName}: حتى الآية ${ArabicNumbers.toArabicDigits(e.value)}',
-                style: text.bodyMedium,
-              ),
-            ),
-        ],
         if (full.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('سور كاملة', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: colors.subtleFill,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(ArabicNumbers.toArabicDigits(full.length),
+                    style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(width: 8),
+              Text('سور كاملة', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 12),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final id in full)
-                Chip(
-                  label: Text(QuranData.getSurahById(id).arabicName),
-                  visualDensity: VisualDensity.compact,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+                      const SizedBox(width: 6),
+                      Text(
+                        QuranData.getSurahById(id).arabicName,
+                        style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
         ],
-        const SizedBox(height: 16),
-        Text(
-          answers.isEmpty
-              ? 'لن يُحتسب أي حفظ سابق وستبدأ من الفاتحة.'
-              : 'سيُحتسب ما تحفظه محفوظًا من الآن، وتُراجَع آخر ${ArabicNumbers.formatVerseCount(store.settings.reviewWindowVerses)} قبل نقطة البداية من اليوم الأول، ويُراجَع الباقي على أيام ضمن المراجعة البعيدة. يمكنك تصحيح ذلك في أي وقت من الإعدادات.',
-          style: text.bodySmall?.copyWith(color: colors.textSecondary),
+        if (partial.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: colors.subtleFill,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(ArabicNumbers.toArabicDigits(partial.length),
+                    style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(width: 8),
+              Text('سور جزئية', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final e in (partial.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.secondary.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        ArabicNumbers.toArabicDigits(e.key),
+                        style: text.titleSmall?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(QuranData.getSurahById(e.key).arabicName,
+                            style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                        Text('حتى الآية ${ArabicNumbers.toArabicDigits(e.value)}',
+                            style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: colors.subtleFill,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, size: 20, color: colors.textSecondary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  answers.isEmpty
+                      ? 'لن يُحتسب أي حفظ سابق وستبدأ من الفاتحة.'
+                      : 'سيُحتسب ما تحفظه محفوظًا من الآن، وتُراجَع آخر ${ArabicNumbers.formatVerseCount(store.settings.reviewWindowVerses)} قبل نقطة البداية من اليوم الأول، ويُراجَع الباقي على أيام ضمن المراجعة البعيدة. يمكنك تصحيح ذلك في أي وقت من الإعدادات.',
+                  style: text.bodySmall?.copyWith(color: colors.textSecondary, height: 1.5),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );

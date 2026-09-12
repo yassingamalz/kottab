@@ -54,9 +54,9 @@ void main() {
 
     // Step 2: Al-Baqarah is partial (the move button is the drag-and-drop alternative).
     expect(find.text('أي هذه السور لا تحفظها كاملة؟'), findsOneWidget);
-    await tester.tap(find.byTooltip('نقل إلى جزئيًا').at(1));
+    await tester.tap(find.text('تحويل لجزئي').at(1));
     await h.settle();
-    expect(find.byTooltip('نقل إلى كاملة'), findsOneWidget, reason: 'Al-Baqarah sits under «جزئيًا»');
+    expect(find.text('إرجاع لكاملة'), findsOneWidget, reason: 'Al-Baqarah sits under «جزئيًا»');
     await tester.tap(find.text('متابعة'));
     await h.settle();
 
@@ -70,8 +70,8 @@ void main() {
 
     // Step 4: summary, then confirm.
     expect(find.text('٢٠٩'), findsOneWidget, reason: '7 + 202 ayat');
-    expect(find.textContaining('سيبدأ الحفظ الجديد من: البقرة ٢٠٣'), findsOneWidget);
-    await tester.tap(find.text('تأكيد'));
+    expect(find.text('البقرة ٢٠٣'), findsOneWidget);
+    await tester.tap(find.text('تأكيد وبدء الخطة'));
     await h.settle();
 
     expect(find.byType(MainScreen), findsOneWidget);
@@ -175,8 +175,8 @@ void main() {
     await h.settle();
     await tester.tap(find.text('متابعة')); // partial → summary
     await h.settle();
-    expect(find.textContaining('سيبدأ الحفظ الجديد من: البقرة ١'), findsOneWidget);
-    await tester.tap(find.text('تأكيد'));
+    expect(find.text('البقرة ١'), findsOneWidget);
+    await tester.tap(find.text('تأكيد وبدء الخطة'));
     await h.settle();
     expect(find.text('تم تحديث ما تحفظه'), findsOneWidget);
     expect(h.store.priorKnowledge.knownUpTo, {1: 7});
