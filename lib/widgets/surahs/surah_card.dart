@@ -77,7 +77,7 @@ class SurahCard extends StatelessWidget {
                       children: [
                         Text(surah.arabicName, style: text.titleMedium, overflow: TextOverflow.ellipsis),
                         Text(
-                          '${ArabicNumbers.formatVerseCount(surah.verseCount)} · ${ArabicNumbers.toArabicDigits(surah.verseSets.length)} ${surah.verseSets.length == 1 ? 'مجموعة' : 'مجموعات'}',
+                          '${ArabicNumbers.formatVerseCount(surah.verseCount)} · ${ArabicNumbers.formatSetCount(surah.verseSets.length)}',
                           style: text.bodySmall?.copyWith(color: colors.textSecondary),
                           overflow: TextOverflow.ellipsis,
                         ),

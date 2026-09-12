@@ -63,7 +63,7 @@ void main() {
       final p = await provider();
       p.search('قيد الحفظ');
       expect(p.searchResults, isEmpty, reason: 'nothing started yet');
-      await store.recordSession(surahId: 2, startVerse: 1, endVerse: 10, type: SessionType.newMemorization, quality: 0.8);
+      await store.recordSession(surahId: 2, startVerse: 1, endVerse: 9, type: SessionType.newMemorization, quality: 0.8);
       // The store change re-runs the current query.
       final hit = of(p, SearchResultType.verseSet).single;
       expect(hit.surahId, 2);

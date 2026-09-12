@@ -62,18 +62,31 @@ class ScheduleScreen extends StatelessWidget {
                     unit: provider.paceUnit,
                     dailyVerseTarget: provider.dailyVerseTarget,
                     rubPerDay: provider.rubPerDay,
+                    memorizationDays: provider.memorizationDays,
                     onUnitChanged: provider.setPaceUnit,
                     onDailyVerseTargetChanged: provider.setDailyVerseTarget,
                     onRubPerDayChanged: provider.setRubPerDay,
+                    onMemorizationDaysChanged: provider.setMemorizationDays,
                   ),
-                  SettingsItem(
-                    title: 'حجم مجموعة المراجعة',
-                    description: 'آخر كم آية محفوظة تُراجع يوميًا',
-                    value: provider.reviewWindowVerses,
-                    minValue: AppSettings.minReviewWindowVerses,
-                    maxValue: AppSettings.maxReviewWindowVerses,
-                    onChanged: provider.setReviewWindowVerses,
-                  ),
+                  if (provider.paceUnit == PaceUnit.ayat)
+                    SettingsItem(
+                      title: 'حجم مجموعة المراجعة',
+                      description: 'آخر كم آية محفوظة تُراجع يوميًا',
+                      value: provider.reviewWindowVerses,
+                      minValue: AppSettings.minReviewWindowVerses,
+                      maxValue: AppSettings.maxReviewWindowVerses,
+                      onChanged: provider.setReviewWindowVerses,
+                    )
+                  else
+                    SettingsItem(
+                      title: 'مجموعة المراجعة',
+                      description: 'آخر كم ربعًا محفوظًا يُراجع يوميًا',
+                      value: provider.reviewWindowRubs,
+                      minValue: AppSettings.minReviewWindowRubs,
+                      maxValue: AppSettings.maxReviewWindowRubs,
+                      formatValue: AppSettings.rubLabel,
+                      onChanged: provider.setReviewWindowRubs,
+                    ),
                   SettingsItem(
                     title: 'دورة المجموعة القديمة',
                     description: 'أيام بين مراجعات المحفوظ القديم',
@@ -99,10 +112,12 @@ class ScheduleScreen extends StatelessWidget {
                       style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: AppColors.secondary)),
                   const SizedBox(height: 8),
                   Text(
-                    '• حفظ جديد: مجموعات جديدة بترتيب المصحف بقدر الهدف اليومي.\n'
+                    '• حفظ جديد: مقدار اليوم بترتيب المصحف، في أيام الحفظ التي تختارها.\n'
                     '• مراجعة قريبة: آخر ما حفظته (بحجم مجموعة المراجعة) يُراجَع كل يوم.\n'
                     '• مراجعة بعيدة: ما خرج من نافذة المراجعة يعود وفق التكرار المتباعد؛ '
                     'تبدأ الفترة بدورة المجموعة القديمة وتطول كلما كانت جودة المراجعة أعلى.\n'
+                    '• المجموعات المتتالية من السورة نفسها تُعرض مهمةً واحدة وتُسجَّل بجلسة واحدة؛ '
+                    'ومع الحفظ بأرباع الحزب تقف المهام عند علامات الأرباع.\n'
                     '• تُعدّ المجموعة محفوظة بعد ثلاث مراجعات جيدة متتالية (٧٠٪ فأكثر).',
                     style: text.bodySmall?.copyWith(color: colors.textSecondary, height: 1.6),
                   ),

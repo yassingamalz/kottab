@@ -26,8 +26,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
     (
       icon: Icons.view_agenda_outlined,
       color: AppColors.secondary,
-      title: 'ثلاث مهام كل يوم',
-      body: 'حفظ جديد بقدر هدفك اليومي، ومراجعة قريبة لآخر ما حفظت، ومراجعة بعيدة لما ثبت في صدرك.',
+      title: 'مهامك كل يوم',
+      body: 'حفظ جديد بقدر هدفك في أيام الحفظ التي تختارها، ومراجعة قريبة لآخر ما حفظت، ومراجعة بعيدة لما ثبت في صدرك.',
     ),
     (
       icon: Icons.auto_awesome,

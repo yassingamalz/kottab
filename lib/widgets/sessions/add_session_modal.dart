@@ -225,9 +225,7 @@ class _CoveredSetsSummary extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              covered.length == 1
-                  ? 'مجموعة واحدة · ${ArabicNumbers.formatVerseCount(verses)}'
-                  : '${ArabicNumbers.toArabicDigits(covered.length)} مجموعات · ${ArabicNumbers.formatVerseCount(verses)}',
+              '${ArabicNumbers.formatSetCount(covered.length)} · ${ArabicNumbers.formatVerseCount(verses)}',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ),

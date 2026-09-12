@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kottab/config/lane_styles.dart';
 import 'package:kottab/data/quran_data.dart';
+import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/screens/main_screen.dart';
@@ -14,7 +15,7 @@ import 'package:kottab/widgets/surahs/verse_set_card.dart';
 import '../support/app_harness.dart';
 import '../support/walkthrough.dart';
 
-/// The eight-day phone walkthrough, replayed through the real UI: install,
+/// The nine-day phone walkthrough, replayed through the real UI: install,
 /// then every morning check the plan the home screen shows, record every
 /// task through the modal, and check what the screen shows afterwards —
 /// lanes and colours, done marks, the congratulation, tomorrow's preview,
@@ -22,29 +23,41 @@ import '../support/walkthrough.dart';
 /// background, even days cold-start the app, so persistence and the
 /// day-change refresh are both exercised.
 void main() {
-  String surahRange(String setId) {
-    final set = QuranData.findSet(setId)!;
-    return '${QuranData.getSurahById(set.surahId).arabicName} '
-        '${ArabicNumbers.toArabicDigits(set.startVerse)}-${ArabicNumbers.toArabicDigits(set.endVerse)}';
+  /// `"2:1-25"` → `(2, 1, 25)`.
+  (int, int, int) parse(String taskId) {
+    final m = RegExp(r'^(\d+):(\d+)-(\d+)$').firstMatch(taskId)!;
+    return (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
   }
 
-  SessionType laneOf(ExpectedDay day, String id) => day.newSets.contains(id)
+  String surahRange(String taskId) {
+    final (surah, start, end) = parse(taskId);
+    return '${QuranData.getSurahById(surah).arabicName} '
+        '${ArabicNumbers.toArabicDigits(start)}-${ArabicNumbers.toArabicDigits(end)}';
+  }
+
+  /// The sets a task's session covers.
+  List<String> setIdsOf(String taskId) {
+    final (surah, start, end) = parse(taskId);
+    return QuranData.setsInRange(surah, start, end).map((s) => s.id).toList();
+  }
+
+  SessionType laneOf(ExpectedDay day, String id) => day.newTasks.contains(id)
       ? SessionType.newMemorization
       : day.recent.contains(id)
           ? SessionType.recentReview
           : SessionType.oldReview;
 
-  Color laneIconColor(WidgetTester tester, AppHarness h, String setId) {
-    final icon = find.descendant(of: h.taskCard(setId), matching: find.byType(Icon)).first;
+  Color laneIconColor(WidgetTester tester, AppHarness h, String taskId) {
+    final icon = find.descendant(of: h.taskCard(taskId), matching: find.byType(Icon)).first;
     return tester.widget<Icon>(icon).color!;
   }
 
   /// The plan exactly as the home screen renders it: ids, lanes, done marks.
   void expectPlanOnScreen(WidgetTester tester, AppHarness h, ExpectedDay day, {required Set<String> done}) {
     final cards = h.taskCards();
-    expect(cards.map((c) => c.task.set.id), day.all, reason: '${day.label}: cards in lane order');
+    expect(cards.map((c) => c.task.id), day.all, reason: '${day.label}: cards in lane order');
     for (final card in cards) {
-      final id = card.task.set.id;
+      final id = card.task.id;
       final lane = laneOf(day, id);
       expect(card.task.lane, lane, reason: '${day.label}: lane of $id');
       expect(card.task.done, done.contains(id), reason: '${day.label}: done mark of $id');
@@ -78,7 +91,7 @@ void main() {
     expect(find.text('مبارك! أكملت جميع مهام اليوم'), findsOneWidget);
     expect(find.text('مهام الغد'), findsOneWidget);
     final lines = <String>[
-      for (final id in tomorrow.newSets) '${SessionType.newMemorization.label}: ${surahRange(id)}',
+      for (final id in tomorrow.newTasks) '${SessionType.newMemorization.label}: ${surahRange(id)}',
       for (final id in tomorrow.recent) '${SessionType.recentReview.label}: ${surahRange(id)}',
       for (final id in tomorrow.old) '${SessionType.oldReview.label}: ${surahRange(id)}',
     ];
@@ -90,7 +103,7 @@ void main() {
     }
   }
 
-  testWidgets('eight days on the phone: plan, recording, colours, streak, graduation', (tester) async {
+  testWidgets('nine days on the phone: plan, recording, colours, streak, graduation', (tester) async {
     // A tall viewport keeps every home section built (finders only see
     // built widgets); the 360 px width and 1.25× text are the phone's.
     final h = AppHarness(tester, start: Walkthrough.start)..device(size: AppHarness.tallPhone, textScale: 1.25);
@@ -120,11 +133,11 @@ void main() {
         findsOneWidget,
         reason: '${today.label}: streak pill in the morning',
       );
-      if (day == 8) {
-        // Al-Fatiha left the window on day 4 and comes back purple, on time.
+      if (day == 9) {
+        // Al-Fatiha left the window on day 5 and comes back purple, on time.
         final old = h.taskCards().where((c) => c.task.lane == SessionType.oldReview).single;
-        expect(old.task.set.id, '1:1-7');
-        expect(old.task.dueDate, Walkthrough.dateOf(8));
+        expect(old.task.id, '1:1-7');
+        expect(old.task.dueDate, Walkthrough.dateOf(9));
         expect(old.task.overdueDays(h.store.now), 0);
         expect(find.textContaining('متأخر'), findsNothing);
       }
@@ -136,31 +149,31 @@ void main() {
         final step = await h.recordTask(id);
         done.add(id);
         h.check('${today.label} after $id');
-        expect(step.session.setIds, [id]);
+        expect(step.session.setIds, setIdsOf(id), reason: 'one session over the whole task range');
         expect(step.session.quality, 0.8, reason: 'modal default quality');
         expect(step.session.type, laneOf(today, id), reason: 'modal pre-fills the lane of the card');
         if (done.length < today.all.length) expectPlanOnScreen(tester, h, today, done: done);
 
-        final isFatihaGraduation = day == 8 && id == '1:1-7';
+        final graduates = today.graduates[id] ?? const <String>[];
         expect(
           step.snackBarMessage,
-          isFatihaGraduation ? 'ما شاء الله! أتممت حفظ المجموعة' : 'تم تسجيل الجلسة بنجاح',
+          graduates.isEmpty ? 'تم تسجيل الجلسة بنجاح' : 'ما شاء الله! أتممت حفظ المجموعة',
           reason: '${today.label}: snackbar after $id',
         );
-        expect(step.newlyMemorized, isFatihaGraduation ? ['1:1-7'] : isEmpty, reason: '${today.label}: $id');
+        expect(step.newlyMemorized, graduates, reason: '${today.label}: $id');
 
         // Achievements unlock on the day they are earned, once.
         final expectedUnlocks = <String>[
           if (day == 1) 'first_session',
+          if (graduates.contains('1:1-7')) 'fatiha',
           if (day == 7 && id == today.all.first) 'streak_7',
-          if (isFatihaGraduation) 'fatiha',
         ];
         expect(step.newlyUnlocked, expectedUnlocks, reason: '${today.label}: unlocks after $id');
 
-        if (day == 4 && id == today.newSets.single) {
+        if (day == 4 && id == today.newTasks.single) {
           // Recording the new set first must not drop or recolour the two
           // planned recent reviews (the bug found on the phone).
-          expect(h.taskCards().map((c) => c.task.set.id), today.all);
+          expect(h.taskCards().map((c) => c.task.id), today.all);
           expect(h.taskCards().where((c) => c.task.lane == SessionType.recentReview).length, 2);
           expect(h.taskCards().where((c) => c.task.lane == SessionType.oldReview), isEmpty);
         }
@@ -183,37 +196,38 @@ void main() {
       if (day < Walkthrough.days.length) {
         expectTomorrowPreview(Walkthrough.expected(day + 1));
       } else {
-        // Day 9 preview: 2:1-10 returns as the first Baqarah old review.
-        expectTomorrowPreview(ExpectedDay(9, Walkthrough.dateOf(9),
-            newSets: ['2:71-80'], recent: ['2:51-60', '2:61-70'], old: ['2:1-10']));
+        // Day 10 preview: 2:1-9 returns as the first Baqarah old review.
+        expectTomorrowPreview(ExpectedDay(10, Walkthrough.dateOf(10),
+            newTasks: ['2:68-74'], recent: ['2:44-67'], old: ['2:1-9']));
       }
       h.check('${today.label} evening');
     }
 
-    // ------------------------------------------------- after day 8
+    // ------------------------------------------------- after day 9
     final fatiha = h.store.setById('1:1-7');
     expect(fatiha.status, MemorizationStatus.memorized);
     expect(fatiha.memorizedAt, isNotNull);
-    expect(fatiha.reviewCount, 3);
-    expect(fatiha.successStreak, 3);
-    expect(fatiha.nextReviewAt, DateTime(2026, 9, 25), reason: 'first old interval = the 5-day cycle');
-    expect(h.store.setById('2:1-10').successStreak, 2);
-    expect(h.store.setById('2:1-10').nextReviewAt, isNull, reason: 'never reviewed as old yet');
+    expect(fatiha.reviewCount, 4, reason: 'three recent reviews, one old');
+    expect(fatiha.successStreak, 4);
+    expect(fatiha.nextReviewAt, DateTime(2026, 9, 26), reason: 'first old interval = the 5-day cycle');
+    expect(h.store.setById('2:35-43').isMemorized, isTrue, reason: 'graduated in the window on day 9');
+    expect(h.store.setById('2:44-51').successStreak, 2);
+    expect(h.store.setById('2:44-51').nextReviewAt, isNull, reason: 'never reviewed as old yet');
 
     final s = h.store.statistics;
-    expect(s.memorizedVerses, 7);
-    expect(s.inProgressVerses, 70);
+    expect(s.memorizedVerses, 50, reason: 'Al-Fatiha + Al-Baqarah 1-43');
+    expect(s.inProgressVerses, 24);
     expect(s.memorizedSurahs, 1);
-    expect(s.totalSessions, 22);
-    expect(s.totalReviews, 14);
-    expect(s.currentStreak, 8);
-    expect(s.longestStreak, 8);
-    expect(s.daysActive, 8);
+    expect(s.totalSessions, 20);
+    expect(s.totalReviews, 11);
+    expect(s.currentStreak, 9);
+    expect(s.longestStreak, 9);
+    expect(s.daysActive, 9);
     expect(s.averageQuality, closeTo(0.8, 1e-9));
-    expect(h.store.user.dailyProgress.length, 8);
+    expect(h.store.user.dailyProgress.length, 9);
 
     // Home stat cards and achievements strip.
-    expect(find.text('+٧٠ قيد الحفظ'), findsOneWidget);
+    expect(find.text('+٢٤ قيد الحفظ'), findsOneWidget);
     await h.scrollToEnd();
     expect(find.text('البداية'), findsOneWidget);
     expect(find.text('٧ أيام متتالية'), findsOneWidget);
@@ -228,41 +242,45 @@ void main() {
     final fatihaCard = tester.widget<VerseSetCard>(find.byType(VerseSetCard).first);
     expect(fatihaCard.verseSet.isMemorized, isTrue);
     expect(find.text('محفوظ'), findsOneWidget);
-    expect(find.textContaining('٣ مراجعات · آخر جلسة: اليوم'), findsOneWidget);
+    expect(find.textContaining('٤ مراجعات · آخر جلسة: اليوم'), findsOneWidget);
     await tester.tap(find.text('البقرة').first);
     await h.settle();
-    expect(find.textContaining('التثبيت: ٢/٣'), findsWidgets, reason: 'sets reviewed twice');
-    expect(find.textContaining('التثبيت: ٠/٣'), findsOneWidget, reason: 'today\'s new set 2:61-70');
-    h.check('surahs after day 8');
+    expect(find.text('محفوظ'), findsNWidgets(5), reason: 'the five graduated Baqarah sets (Al-Fatiha collapsed)');
+    expect(find.textContaining('التثبيت: ٢/٣'), findsOneWidget, reason: '2:44-51, reviewed twice');
+    expect(find.textContaining('التثبيت: ١/٣'), findsOneWidget, reason: '2:52-59, reviewed once');
+    expect(find.textContaining('التثبيت: ٠/٣'), findsOneWidget, reason: 'today\'s new set 2:60-67');
+    h.check('surahs after day 9');
 
     // Stats tab.
     await h.openTab('الإحصائيات');
-    expect(find.text('٧ / ٦٢٣٦'), findsOneWidget);
-    expect(find.text('٧٠'), findsOneWidget, reason: 'ayat in progress');
-    expect(find.text('٢٢'), findsOneWidget, reason: 'total sessions');
-    expect(find.text('١٤'), findsOneWidget, reason: 'review sessions');
-    expect(find.text('٨ أيام'), findsNWidgets(3), reason: 'current, longest, active');
+    expect(find.text('٥٠ / ٦٢٣٦'), findsOneWidget);
+    expect(find.text('٢٤'), findsOneWidget, reason: 'ayat in progress');
+    expect(find.text('٢٠'), findsOneWidget, reason: 'total sessions');
+    expect(find.text('١١'), findsOneWidget, reason: 'review sessions');
+    expect(find.text('٩ أيام'), findsNWidgets(3), reason: 'current, longest, active');
     expect(find.text('٨٠٪'), findsOneWidget, reason: 'average quality');
     expect(find.text('اليوم'), findsOneWidget, reason: 'last activity');
-    h.check('stats after day 8');
+    h.check('stats after day 9');
 
     // Schedule tab: today is complete, tomorrow starts with the new set.
     await h.openTab('الجدول');
     final week = h.store.weekPlan;
     expect(week.length, 7);
     expect(week.first.isComplete, isTrue);
-    expect(week[1].newTasks.single.set.id, '2:71-80');
-    expect(week[1].oldTasks.single.set.id, '2:1-10');
-    final today8 = tester.widget<DaySchedule>(find.byType(DaySchedule).first);
-    expect(today8.isToday, isTrue);
-    expect(today8.plan.date, Walkthrough.dateOf(8));
+    expect(week[1].newTasks.single.id, '2:68-74');
+    expect(week[1].recentTasks.single.id, '2:44-67');
+    expect(week[1].oldTasks.single.id, '2:1-9');
+    final today9 = tester.widget<DaySchedule>(find.byType(DaySchedule).first);
+    expect(today9.isToday, isTrue);
+    expect(today9.plan.date, Walkthrough.dateOf(9));
     expect(find.text('اليوم'), findsOneWidget);
     expect(find.text('غدًا'), findsOneWidget);
-    expect(find.text('٤/٤'), findsOneWidget, reason: 'today: 4 of 4 done');
-    expect(find.text('٤ مهام'), findsWidgets, reason: 'tomorrow: 4 tasks');
+    expect(find.text('٣/٣'), findsOneWidget, reason: 'today: 3 of 3 done');
+    expect(find.text('٣ مهام'), findsWidgets, reason: 'tomorrow: 3 tasks');
     await h.scrollToEnd();
-    expect(find.text('آيات جديدة يوميًا'), findsOneWidget, reason: 'settings reachable below the week');
-    h.expectClean('schedule after day 8');
+    expect(find.text('آيات جديدة في اليوم'), findsOneWidget, reason: 'settings reachable below the week');
+    expect(find.text('أيام الحفظ الجديد'), findsOneWidget);
+    h.expectClean('schedule after day 9');
   });
 
   testWidgets('a day change while the app stays open re-plans on resume, not before', (tester) async {
@@ -284,7 +302,7 @@ void main() {
     await h.scrollToTop();
     expect(find.text('الإثنين، ١٤ سبتمبر'), findsOneWidget);
     await h.scrollTo(find.byType(TodayFocus));
-    expect(h.taskCards().map((c) => c.task.set.id), ['2:1-10', '1:1-7']);
+    expect(h.taskCards().map((c) => c.task.id), ['2:1-9', '1:1-7']);
     h.expectClean('after resume');
   });
 
@@ -303,11 +321,36 @@ void main() {
     expect(h.store.settings.dailyVerseTarget, 20);
     expect(h.store.sessions.length, 1);
     // Raising the target to 20 ayat applies to today as well: Al-Fatiha (7,
-    // done) plus Al-Baqarah 1-10 now fit, so the day is open again.
+    // done) plus Al-Baqarah 1-9 come closest, so the day is open again.
     await h.scrollTo(find.byType(TodayFocus));
     expect(find.text('مبارك! أكملت جميع مهام اليوم'), findsNothing);
-    expect(h.taskCards().map((c) => (c.task.set.id, c.task.done)), [('1:1-7', true), ('2:1-10', false)]);
+    expect(h.taskCards().map((c) => (c.task.id, c.task.done)), [('1:1-7', true), ('2:1-9', false)]);
     expect(find.text('١/٢'), findsWidgets);
     h.expectClean('after relaunch');
+  });
+
+  testWidgets('a rest day plans reviews only; the new lane resumes on the next memorization day', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device(size: AppHarness.tallPhone);
+    final w = Walkthrough(h);
+    await w.install(name: '');
+    await w.completeDay(1);
+    // No new material on Fridays (Sept 13 is a Sunday: Friday is day 6).
+    await h.store.updateSettings((s) => s.copyWith(memorizationDays: AppSettings.allWeekdays.difference({DateTime.friday})));
+    expect(h.store.settings.paceLabel, '١٠ آيات في ٦ أيام أسبوعيًا');
+
+    final friday = h.store.weekPlan[5];
+    expect(friday.date.weekday, DateTime.friday);
+    expect(friday.newTasks, isEmpty, reason: 'no new material on the rest day');
+    expect(friday.recentTasks, isNotEmpty, reason: 'reviews go on');
+    final saturday = h.store.weekPlan[6];
+    expect(saturday.newTasks.map((t) => t.id), ['2:35-43'], reason: 'the new lane resumes where it stopped');
+
+    // The schedule tab shows the same, and the settings spell the days out.
+    await h.openTab('الجدول');
+    final fridayCard = tester.widget<DaySchedule>(find.byType(DaySchedule).at(5));
+    expect(fridayCard.plan.newTasks, isEmpty);
+    await h.scrollToEnd();
+    expect(find.text('٦ أيام: السبت، الأحد، الإثنين، الثلاثاء، الأربعاء، الخميس'), findsOneWidget);
+    h.expectClean('rest day');
   });
 }

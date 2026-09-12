@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/utils/haptics.dart';
 
 /// Labelled integer stepper used for the algorithm settings.
@@ -132,6 +134,117 @@ class SettingsChoice<T> extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Labelled weekday toggles (Saturday first) used for the memorization days.
+class SettingsWeekdays extends StatelessWidget {
+  final String title;
+  final String description;
+  final Set<int> value;
+  final ValueChanged<Set<int>> onChanged;
+
+  const SettingsWeekdays({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.onChanged,
+  });
+
+  /// «كل يوم» / «٣ أيام: السبت، الاثنين، الأربعاء» / «مراجعة فقط، بلا حفظ جديد».
+  static String summary(Set<int> days) {
+    if (days.isEmpty) return 'مراجعة فقط، بلا حفظ جديد';
+    if (days.length == AppSettings.allWeekdays.length) return 'كل يوم';
+    final names = [
+      for (final d in AppSettings.weekOrder)
+        if (days.contains(d)) DateFormatter.getArabicDayName(d),
+    ];
+    return '${ArabicNumbers.formatDayCount(days.length)}: ${names.join('، ')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: colors.divider))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text(description, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final day in AppSettings.weekOrder)
+                _DayToggle(
+                  weekday: day,
+                  selected: value.contains(day),
+                  onTap: () {
+                    Haptics.selection();
+                    final next = Set<int>.from(value);
+                    if (!next.remove(day)) next.add(day);
+                    onChanged(next);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            summary(value),
+            style: text.bodySmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DayToggle extends StatelessWidget {
+  final int weekday;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DayToggle({required this.weekday, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final name = DateFormatter.getArabicDayName(weekday);
+    return Semantics(
+      label: name,
+      toggled: selected,
+      button: true,
+      child: Tooltip(
+        message: name,
+        child: Material(
+          color: selected ? AppColors.primary : colors.subtleFill,
+          shape: CircleBorder(side: BorderSide(color: selected ? AppColors.primary : colors.border)),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 36,
+              height: 36,
+              child: Center(
+                child: Text(
+                  DateFormatter.getArabicDayShortName(weekday),
+                  style: text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : colors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

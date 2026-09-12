@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await h.settle();
     await h.scrollTo(find.byType(TodayFocus));
-    expect(h.taskCards().map((c) => c.task.set.id), ['1:1-7'], reason: 'back to Al-Fatiha');
+    expect(h.taskCards().map((c) => c.task.id), ['1:1-7'], reason: 'back to Al-Fatiha');
     expect(find.text('مرحبًا بك'), findsNothing, reason: 'hero is scrolled away; name is gone after relaunch');
     await h.relaunch();
     expect(find.text('مرحبًا بك'), findsOneWidget);
@@ -90,11 +90,13 @@ void main() {
 
   testWidgets('schedule: the window stepper changes tomorrow\'s reviews on screen', (tester) async {
     final h = AppHarness(tester, start: Walkthrough.start)..device(size: AppHarness.tallPhone);
-    await Walkthrough(h).fastForward(4);
+    await Walkthrough(h).fastForward(5);
     await h.openTab('الجدول');
-    // Day 4: the 20-ayah window holds two Baqarah sets; Al-Fatiha waits for
-    // its 5-day cycle. A 30-ayah window keeps it in daily review from tomorrow.
-    expect(h.store.weekPlan[1].recentTasks.map((t) => t.set.id), ['2:11-20', '2:21-30']);
+    // Day 5: the 20-ayah window holds the three Baqarah sets of the first
+    // rubʿ as one task; Al-Fatiha waits for its 5-day cycle. A 30-ayah
+    // window brings it back into daily review, today and tomorrow.
+    expect(h.store.todayPlan.recentTasks.map((t) => t.id), ['2:1-25']);
+    expect(h.store.weekPlan[1].recentTasks.map((t) => t.id), ['2:10-34']);
     await h.scrollTo(find.text('حجم مجموعة المراجعة'));
     final plus = find.descendant(of: find.byType(SettingsItem).at(1), matching: find.byIcon(Icons.add));
     for (var i = 0; i < 10; i++) {
@@ -104,10 +106,10 @@ void main() {
     await h.settle();
     expect(h.store.settings.reviewWindowVerses, 30);
     expect(find.text('٣٠'), findsOneWidget);
-    expect(h.store.todayPlan.recentTasks.map((t) => t.set.id), ['1:1-7', '2:1-10', '2:11-20']);
-    expect(h.store.weekPlan[1].recentTasks.map((t) => t.set.id), ['2:1-10', '2:11-20', '2:21-30']);
+    expect(h.store.todayPlan.recentTasks.map((t) => t.id), ['1:1-7', '2:1-25']);
+    expect(h.store.weekPlan[1].recentTasks.map((t) => t.id), ['2:1-34']);
     await h.openTab('الرئيسية');
-    expect(h.taskCards().where((c) => c.task.set.id == '1:1-7').single.task.lane.name, 'recentReview');
+    expect(h.taskCards().where((c) => c.task.id == '1:1-7').single.task.lane.name, 'recentReview');
 
     await h.relaunch();
     expect(h.store.settings.reviewWindowVerses, 30);
@@ -126,7 +128,7 @@ void main() {
     await h.settle();
     final expanded = tester.widgetList<SurahCard>(find.byType(SurahCard)).where((c) => c.isExpanded).single;
     expect(expanded.surah.id, 36);
-    expect(find.text('الآيات ١-١٠'), findsOneWidget);
+    expect(find.text('الآيات ١-٩'), findsOneWidget, reason: 'the first set of Ya-Sin');
 
     await tester.tap(find.byIcon(Icons.search));
     await h.settle();

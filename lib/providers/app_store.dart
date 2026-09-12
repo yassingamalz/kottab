@@ -407,7 +407,7 @@ class AppStore extends ChangeNotifier {
     if (_prior.isEmpty || _prior.isRepeating) return null;
     for (final task in _todayPlan.newTasks) {
       if (task.done) continue;
-      final surah = task.set.surahId;
+      final surah = task.surahId;
       if (!_prior.knownUpTo.containsKey(surah)) return null;
       if (_prior.reachDecisions.containsKey(surah)) return null;
       if (!_allSets.any((s) => s.surahId == surah && s.priorKnowledge)) return null;

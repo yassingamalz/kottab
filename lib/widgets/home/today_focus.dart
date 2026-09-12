@@ -5,6 +5,7 @@ import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 
 /// Today's tasks grouped by lane, or the congratulation card with a
 /// preview of tomorrow once everything is done.
@@ -71,7 +72,8 @@ class TodayFocus extends StatelessWidget {
   }
 }
 
-/// One planned task with lane chip, range, verse count and status.
+/// One planned task — a continuous range of one surah — with lane chip,
+/// range, verse count and status.
 class TaskCard extends StatelessWidget {
   final PlannedTask task;
   final VoidCallback? onTap;
@@ -84,7 +86,7 @@ class TaskCard extends StatelessWidget {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     final color = task.lane.color;
-    final surah = QuranData.getSurahById(task.set.surahId).arabicName;
+    final surah = QuranData.getSurahById(task.surahId).arabicName;
     final overdue = today == null ? 0 : task.overdueDays(today!);
 
     return Material(
@@ -113,7 +115,7 @@ class TaskCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$surah ${ArabicNumbers.toArabicDigits(task.set.startVerse)}-${ArabicNumbers.toArabicDigits(task.set.endVerse)}',
+                      '$surah ${ArabicNumbers.toArabicDigits(task.startVerse)}-${ArabicNumbers.toArabicDigits(task.endVerse)}',
                       style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -136,7 +138,7 @@ class TaskCard extends StatelessWidget {
               if (task.done)
                 Text('تم', style: text.labelLarge?.copyWith(color: color, fontWeight: FontWeight.bold))
               else
-                Icon(Icons.chevron_left, color: colors.textTertiary),
+                const ForwardChevron(),
             ],
           ),
         ),
@@ -209,7 +211,7 @@ class _TomorrowPreview extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${task.lane.label}: ${QuranData.getSurahById(task.set.surahId).arabicName} ${ArabicNumbers.toArabicDigits(task.set.startVerse)}-${ArabicNumbers.toArabicDigits(task.set.endVerse)}',
+                    '${task.lane.label}: ${QuranData.getSurahById(task.surahId).arabicName} ${ArabicNumbers.toArabicDigits(task.startVerse)}-${ArabicNumbers.toArabicDigits(task.endVerse)}',
                     style: text.bodyMedium,
                     overflow: TextOverflow.ellipsis,
                   ),

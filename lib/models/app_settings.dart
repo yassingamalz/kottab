@@ -36,9 +36,18 @@ class AppSettings {
   /// is [PaceUnit.rub].
   final int rubPerDay;
 
-  /// حجم مجموعة المراجعة — size of the rolling review window in ayat (5–50).
-  /// Every set inside the window is reviewed every day.
+  /// أيام الحفظ الجديد — weekdays ([DateTime.weekday] values) on which the
+  /// new lane plans material. Reviews run every day. Empty = review only.
+  final Set<int> memorizationDays;
+
+  /// حجم مجموعة المراجعة — size of the rolling review window in ayat (5–50)
+  /// when [paceUnit] is [PaceUnit.ayat]. Every set inside the window is
+  /// reviewed every day.
   final int reviewWindowVerses;
+
+  /// مجموعة المراجعة بالأرباع — the window in rubʿ al-ḥizb (1–4) when
+  /// [paceUnit] is [PaceUnit.rub]: the N most recently started quarters.
+  final int reviewWindowRubs;
 
   /// دورة المجموعة القديمة — base interval in days for old-lane reviews (1–30).
   final int oldReviewCycleDays;
@@ -56,7 +65,9 @@ class AppSettings {
     this.dailyVerseTarget = 10,
     this.paceUnit = PaceUnit.ayat,
     this.rubPerDay = 1,
+    this.memorizationDays = allWeekdays,
     this.reviewWindowVerses = 20,
+    this.reviewWindowRubs = 1,
     this.oldReviewCycleDays = 5,
     this.themeMode = ThemeMode.light,
     this.notificationsEnabled = true,
@@ -70,6 +81,25 @@ class AppSettings {
   static const int maxDailyVerseTarget = 30;
   static const int minRubPerDay = 1;
   static const int maxRubPerDay = 4;
+  static const int minReviewWindowRubs = 1;
+  static const int maxReviewWindowRubs = 4;
+
+  /// Every weekday, Saturday first: the order the week is shown in.
+  static const List<int> weekOrder = [
+    DateTime.saturday,
+    DateTime.sunday,
+    DateTime.monday,
+    DateTime.tuesday,
+    DateTime.wednesday,
+    DateTime.thursday,
+    DateTime.friday,
+  ];
+  static const Set<int> allWeekdays = {1, 2, 3, 4, 5, 6, 7};
+
+  /// Whether the new lane plans material on [day].
+  bool memorizesOn(DateTime day) => memorizationDays.contains(day.weekday);
+
+  bool get memorizesEveryDay => memorizationDays.length == allWeekdays.length;
 
   /// «ربع حزب» … «حزب كامل» for a rubʿ count.
   static String rubLabel(int rubs) {
@@ -85,10 +115,23 @@ class AppSettings {
     }
   }
 
-  /// The daily pace in words: «١٠ آيات يوميًا» or «ربع حزب يوميًا».
-  String get paceLabel => paceUnit == PaceUnit.ayat
-      ? '${ArabicNumbers.formatVerseCount(dailyVerseTarget)} يوميًا'
-      : '${rubLabel(rubPerDay)} يوميًا';
+  /// The day's new amount in words: «١٠ آيات» or «ربع حزب».
+  String get amountLabel => paceUnit == PaceUnit.ayat
+      ? ArabicNumbers.formatVerseCount(dailyVerseTarget)
+      : rubLabel(rubPerDay);
+
+  /// The pace in words: «١٠ آيات يوميًا», «ربع حزب في ٥ أيام أسبوعيًا» or
+  /// «مراجعة فقط، بلا حفظ جديد».
+  String get paceLabel {
+    if (memorizationDays.isEmpty) return 'مراجعة فقط، بلا حفظ جديد';
+    if (memorizesEveryDay) return '$amountLabel يوميًا';
+    return '$amountLabel في ${ArabicNumbers.formatDayCount(memorizationDays.length)} أسبوعيًا';
+  }
+
+  /// The review group in words: «٢٠ آية» or «ربع حزب».
+  String get reviewWindowLabel => paceUnit == PaceUnit.ayat
+      ? ArabicNumbers.formatVerseCount(reviewWindowVerses)
+      : rubLabel(reviewWindowRubs);
   static const int minReviewWindowVerses = 5;
   static const int maxReviewWindowVerses = 50;
   static const int minOldReviewCycleDays = 1;
@@ -98,7 +141,9 @@ class AppSettings {
     int? dailyVerseTarget,
     PaceUnit? paceUnit,
     int? rubPerDay,
+    Set<int>? memorizationDays,
     int? reviewWindowVerses,
+    int? reviewWindowRubs,
     int? oldReviewCycleDays,
     ThemeMode? themeMode,
     bool? notificationsEnabled,
@@ -112,8 +157,13 @@ class AppSettings {
           .clamp(minDailyVerseTarget, maxDailyVerseTarget),
       paceUnit: paceUnit ?? this.paceUnit,
       rubPerDay: (rubPerDay ?? this.rubPerDay).clamp(minRubPerDay, maxRubPerDay),
+      memorizationDays: memorizationDays == null
+          ? this.memorizationDays
+          : Set.unmodifiable(memorizationDays.where(allWeekdays.contains)),
       reviewWindowVerses: (reviewWindowVerses ?? this.reviewWindowVerses)
           .clamp(minReviewWindowVerses, maxReviewWindowVerses),
+      reviewWindowRubs: (reviewWindowRubs ?? this.reviewWindowRubs)
+          .clamp(minReviewWindowRubs, maxReviewWindowRubs),
       oldReviewCycleDays: (oldReviewCycleDays ?? this.oldReviewCycleDays)
           .clamp(minOldReviewCycleDays, maxOldReviewCycleDays),
       themeMode: themeMode ?? this.themeMode,
@@ -130,7 +180,9 @@ class AppSettings {
         'dailyVerseTarget': dailyVerseTarget,
         'paceUnit': paceUnit.name,
         'rubPerDay': rubPerDay,
+        'memorizationDays': (memorizationDays.toList()..sort()),
         'reviewWindowVerses': reviewWindowVerses,
+        'reviewWindowRubs': reviewWindowRubs,
         'oldReviewCycleDays': oldReviewCycleDays,
         'themeMode': themeMode.name,
         'notificationsEnabled': notificationsEnabled,
@@ -147,7 +199,11 @@ class AppSettings {
       dailyVerseTarget: json['dailyVerseTarget'] as int?,
       paceUnit: json['paceUnit'] == null ? null : PaceUnit.fromName(json['paceUnit'] as String?),
       rubPerDay: json['rubPerDay'] as int?,
+      memorizationDays: json['memorizationDays'] is List
+          ? {for (final d in json['memorizationDays'] as List) if (d is int) d}
+          : null,
       reviewWindowVerses: json['reviewWindowVerses'] as int?,
+      reviewWindowRubs: json['reviewWindowRubs'] as int?,
       oldReviewCycleDays: json['oldReviewCycleDays'] as int?,
       themeMode: ThemeMode.values.firstWhere(
         (m) => m.name == json['themeMode'],

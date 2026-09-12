@@ -100,18 +100,19 @@ class AppRepository {
     final settings =
         _readJson(prefs, keySettings, AppSettings.fromJson) ?? const AppSettings();
 
-    final sets = <String, VerseSet>{};
+    final stored = <VerseSet>[];
     final setsRaw = _readJson<Map<String, dynamic>>(prefs, keySets, (j) => j);
     if (setsRaw != null) {
       for (final entry in setsRaw.entries) {
         try {
-          final set = VerseSet.fromJson(entry.value as Map<String, dynamic>);
-          if (QuranData.findSet(set.id) != null) sets[set.id] = set;
+          stored.add(VerseSet.fromJson(entry.value as Map<String, dynamic>));
         } catch (e) {
           AppLogger.e('Skipping corrupt set ${entry.key}', error: e);
         }
       }
     }
+    // Sets written by an older division of the surahs are carried over.
+    final sets = QuranData.remapToCurrentSets(stored);
 
     final sessions = <MemorizationSession>[];
     final sessionsRaw = _readJsonList(prefs, keySessions);
@@ -240,11 +241,10 @@ class AppRepository {
       throw const ImportFormatException('النسخة الاحتياطية من إصدار أحدث من التطبيق');
     }
     try {
-      final sets = <String, VerseSet>{};
-      for (final item in (json['sets'] as List? ?? const [])) {
-        final set = VerseSet.fromJson(item as Map<String, dynamic>);
-        if (QuranData.findSet(set.id) != null) sets[set.id] = set;
-      }
+      final sets = QuranData.remapToCurrentSets([
+        for (final item in (json['sets'] as List? ?? const []))
+          VerseSet.fromJson(item as Map<String, dynamic>),
+      ]);
       final sessions = [
         for (final item in (json['sessions'] as List? ?? const []))
           MemorizationSession.fromJson(item as Map<String, dynamic>)
@@ -270,6 +270,19 @@ class AppRepository {
 
   // ------------------------------------------------------------ migration
 
+  /// `"surah:start-end"` → a fresh set of that range (whatever the current
+  /// division), or null when the id is not a range of a real surah.
+  static VerseSet? _parseLegacyId(String id) {
+    final m = RegExp(r'^(\d+):(\d+)-(\d+)$').firstMatch(id);
+    if (m == null) return null;
+    final surahId = int.parse(m[1]!);
+    final start = int.parse(m[2]!);
+    final end = int.parse(m[3]!);
+    if (!QuranData.isValidSurahId(surahId) || start < 1 || end < start) return null;
+    if (end > QuranData.getSurahById(surahId).verseCount) return null;
+    return VerseSet.fresh(surahId: surahId, startVerse: start, endVerse: end);
+  }
+
   /// Converts the pre-1.0 storage (ID lists + a user blob) into the new
   /// documents, then deletes the old keys. Sessions cannot be reconstructed.
   Future<void> _migrateLegacy(SharedPreferences prefs, DateTime now) async {
@@ -289,12 +302,14 @@ class AppRepository {
       }
     }
 
-    final sets = <String, VerseSet>{};
+    // Legacy ids follow the old 5/10-ayah division; they are parsed as
+    // ranges and remapped onto the current sets below.
+    final legacy = <VerseSet>[];
     final anchor = now.subtract(const Duration(days: 1));
     for (final id in prefs.getStringList(_legacyMemorized) ?? const []) {
-      final fresh = QuranData.findSet(id);
+      final fresh = _parseLegacyId(id);
       if (fresh == null) continue;
-      sets[id] = fresh.copyWith(
+      legacy.add(fresh.copyWith(
         status: MemorizationStatus.memorized,
         startedAt: anchor,
         memorizedAt: anchor,
@@ -303,14 +318,15 @@ class AppRepository {
         sessionCount: 1,
         qualitySum: 1.0,
         successStreak: MemorizationRules.reviewsToGraduate,
-      );
+      ));
     }
+    final memorizedIds = {for (final s in legacy) s.id};
     for (final id in prefs.getStringList(_legacyInProgress) ?? const []) {
-      if (sets.containsKey(id)) continue;
-      final fresh = QuranData.findSet(id);
+      if (memorizedIds.contains(id)) continue;
+      final fresh = _parseLegacyId(id);
       if (fresh == null) continue;
       final progress = prefs.getDouble('$_legacyProgressPrefix$id') ?? 0.0;
-      sets[id] = fresh.copyWith(
+      legacy.add(fresh.copyWith(
         status: MemorizationStatus.inProgress,
         startedAt: anchor,
         lastReviewAt: anchor,
@@ -320,8 +336,9 @@ class AppRepository {
         successStreak: (progress * MemorizationRules.reviewsToGraduate)
             .floor()
             .clamp(0, MemorizationRules.reviewsToGraduate - 1),
-      );
+      ));
     }
+    final sets = QuranData.remapToCurrentSets(legacy);
 
     await saveUser(user);
     await saveSettings(settings);

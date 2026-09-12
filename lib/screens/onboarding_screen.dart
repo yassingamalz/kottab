@@ -8,6 +8,7 @@ import 'package:kottab/screens/help/tutorial_screen.dart';
 import 'package:kottab/screens/main_screen.dart';
 import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
 import 'package:kottab/widgets/schedule/pace_settings.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:provider/provider.dart';
 
 enum _Step { tutorial, name, pace, prior }
@@ -31,6 +32,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   PaceUnit _unit = const AppSettings().paceUnit;
   int _dailyVerseTarget = const AppSettings().dailyVerseTarget;
   int _rubPerDay = const AppSettings().rubPerDay;
+  Set<int> _memorizationDays = const AppSettings().memorizationDays;
 
   @override
   void dispose() {
@@ -50,6 +52,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await schedule.setPaceUnit(_unit);
     await schedule.setDailyVerseTarget(_dailyVerseTarget);
     await schedule.setRubPerDay(_rubPerDay);
+    await schedule.setMemorizationDays(_memorizationDays);
   }
 
   /// Moves to the next step; the last step lands on the main screen.
@@ -133,14 +136,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return _page(
           icon: Icons.speed,
           title: 'كيف تريد أن تحفظ؟',
-          subtitle: 'حدد مقدار الحفظ الجديد كل يوم. يمكنك تغييره لاحقًا من تبويب الجدول.',
+          subtitle: 'حدد مقدار الحفظ الجديد وأيامه. يمكنك تغييرهما لاحقًا من تبويب الجدول.',
           body: _PaceCard(
             unit: _unit,
             dailyVerseTarget: _dailyVerseTarget,
             rubPerDay: _rubPerDay,
+            memorizationDays: _memorizationDays,
             onUnitChanged: (u) => setState(() => _unit = u),
             onDailyVerseTargetChanged: (v) => setState(() => _dailyVerseTarget = v),
             onRubPerDayChanged: (v) => setState(() => _rubPerDay = v),
+            onMemorizationDaysChanged: (d) => setState(() => _memorizationDays = d),
           ),
           action: 'متابعة',
         );
@@ -266,7 +271,7 @@ class _ChoiceCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left, color: colors.textTertiary),
+              const ForwardChevron(),
             ],
           ),
         ),
@@ -280,24 +285,33 @@ class _PaceCard extends StatelessWidget {
   final PaceUnit unit;
   final int dailyVerseTarget;
   final int rubPerDay;
+  final Set<int> memorizationDays;
   final ValueChanged<PaceUnit> onUnitChanged;
   final ValueChanged<int> onDailyVerseTargetChanged;
   final ValueChanged<int> onRubPerDayChanged;
+  final ValueChanged<Set<int>> onMemorizationDaysChanged;
 
   const _PaceCard({
     required this.unit,
     required this.dailyVerseTarget,
     required this.rubPerDay,
+    required this.memorizationDays,
     required this.onUnitChanged,
     required this.onDailyVerseTargetChanged,
     required this.onRubPerDayChanged,
+    required this.onMemorizationDaysChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
-    final preview = AppSettings(paceUnit: unit, dailyVerseTarget: dailyVerseTarget, rubPerDay: rubPerDay);
+    final preview = AppSettings(
+      paceUnit: unit,
+      dailyVerseTarget: dailyVerseTarget,
+      rubPerDay: rubPerDay,
+      memorizationDays: memorizationDays,
+    );
     return Container(
       decoration: BoxDecoration(
         color: colors.card,
@@ -310,14 +324,16 @@ class _PaceCard extends StatelessWidget {
             unit: unit,
             dailyVerseTarget: dailyVerseTarget,
             rubPerDay: rubPerDay,
+            memorizationDays: memorizationDays,
             onUnitChanged: onUnitChanged,
             onDailyVerseTargetChanged: onDailyVerseTargetChanged,
             onRubPerDayChanged: onRubPerDayChanged,
+            onMemorizationDaysChanged: onMemorizationDaysChanged,
           ),
           Padding(
             padding: const EdgeInsets.all(14),
             child: Text(
-              'ستحفظ ${preview.paceLabel}',
+              memorizationDays.isEmpty ? preview.paceLabel : 'ستحفظ ${preview.paceLabel}',
               style: text.titleSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
             ),
           ),

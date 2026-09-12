@@ -6,6 +6,7 @@ import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/session_provider.dart';
 import 'package:kottab/providers/settings_provider.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/widgets/sessions/add_session_modal.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
@@ -30,7 +31,7 @@ Future<RecordResult?> showSessionModal(BuildContext context) async {
     unawaited(milestone ? Haptics.success() : Haptics.impact());
     final message = newly.isEmpty
         ? 'تم تسجيل الجلسة بنجاح'
-        : 'ما شاء الله! أتممت حفظ ${newly.length == 1 ? 'المجموعة' : '${newly.length} مجموعات'}';
+        : 'ما شاء الله! أتممت حفظ ${newly.length == 1 ? 'المجموعة' : ArabicNumbers.formatSetCount(newly.length)}';
     showCustomSnackBar(context: context, message: message, type: SnackBarType.success);
 
     final settings = context.read<SettingsProvider>();

@@ -42,6 +42,14 @@ class ArabicNumbers {
     return '${toArabicDigits(count)} يومًا';
   }
 
+  /// Verse sets: "مجموعة واحدة", "مجموعتان", "٣ مجموعات", "١١ مجموعة".
+  static String formatSetCount(int count) {
+    if (count == 1) return 'مجموعة واحدة';
+    if (count == 2) return 'مجموعتان';
+    if (count <= 10) return '${toArabicDigits(count)} مجموعات';
+    return '${toArabicDigits(count)} مجموعة';
+  }
+
   /// Planned tasks: "مهمة واحدة", "مهمتان", "٣ مهام", "١١ مهمة".
   static String formatTaskCount(int count) {
     if (count == 1) return 'مهمة واحدة';

@@ -77,6 +77,11 @@ class QuranDivisions {
     (78, 1), (80, 1), (82, 1), (84, 1), (87, 1), (90, 1), (94, 1), (100, 9),
   ];
 
+  /// Ayah numbers at which a rubʿ starts inside surah [surahId], ascending
+  /// (the first ayah of the surah is listed only when a rubʿ starts there).
+  static List<int> rubStartsIn(int surahId) =>
+      [for (final (s, a) in rubStarts) if (s == surahId) a];
+
   static List<int>? _surahOffsets;
   static List<int>? _rubOffsets;
 

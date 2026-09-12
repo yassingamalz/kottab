@@ -204,23 +204,24 @@ class AppHarness {
   /// The task cards currently on screen, in display order.
   List<TaskCard> taskCards() => tester.widgetList<TaskCard>(find.byType(TaskCard)).toList();
 
-  /// The card for verse set [setId] (e.g. `2:11-20`).
-  Finder taskCard(String setId) => find.byWidgetPredicate((w) => w is TaskCard && w.task.set.id == setId);
+  /// The card for the task whose range is [taskId] (a set id such as
+  /// `2:10-17`, or the range of a multi-set task such as `2:1-25`).
+  Finder taskCard(String taskId) => find.byWidgetPredicate((w) => w is TaskCard && w.task.id == taskId);
 
-  /// Taps the task card of [setId] on the home screen, keeps the modal's
+  /// Taps the task card [taskId] on the home screen, keeps the modal's
   /// defaults (suggested lane, 80 % quality) unless overridden, saves, and
   /// reports what the app showed and stored.
   Future<RecordedStep> recordTask(
-    String setId, {
+    String taskId, {
     double? quality,
     SessionType? type,
     bool dismissSnack = true,
   }) async {
-    final card = taskCard(setId);
+    final card = taskCard(taskId);
     await scrollTo(card);
     await tester.tap(card);
     await settle();
-    expect(find.byType(AddSessionModal), findsOneWidget, reason: 'modal opens for $setId');
+    expect(find.byType(AddSessionModal), findsOneWidget, reason: 'modal opens for $taskId');
     if (type != null) {
       await tester.tap(find.descendant(of: find.byType(AddSessionModal), matching: find.text(type.label)));
       await settle();
@@ -231,8 +232,8 @@ class AppHarness {
     final before = store.sessions.length;
     await tester.tap(find.descendant(of: find.byType(AddSessionModal), matching: find.text('حفظ')));
     await settle();
-    expect(find.byType(AddSessionModal), findsNothing, reason: 'modal closes after saving $setId');
-    expect(store.sessions.length, before + 1, reason: 'one session recorded for $setId');
+    expect(find.byType(AddSessionModal), findsNothing, reason: 'modal closes after saving $taskId');
+    expect(store.sessions.length, before + 1, reason: 'one session recorded for $taskId');
     final snack = find.descendant(of: find.byType(SnackBar), matching: find.byType(Text));
     final message = snack.evaluate().isEmpty ? null : tester.widget<Text>(snack.first).data;
     if (dismissSnack) await dismissSnackBar();
@@ -254,13 +255,13 @@ class AppHarness {
 
   /// Records every pending task of today's plan through the UI, in the
   /// order the home screen lists them (new → recent → old), five minutes
-  /// apart. Returns the set ids recorded.
+  /// apart. Returns the task ids recorded.
   Future<List<String>> recordAllPending() async {
     final ids = <String>[];
     for (final task in store.todayPlan.allTasks.where((t) => !t.done)) {
       later();
-      await recordTask(task.set.id);
-      ids.add(task.set.id);
+      await recordTask(task.id);
+      ids.add(task.id);
     }
     return ids;
   }

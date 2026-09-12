@@ -7,14 +7,20 @@ import 'package:kottab/services/memorization_rules.dart';
 
 /// Pure planning logic: "Spaced repetition with a rolling review window".
 ///
-/// * **New** (حفظ جديد): the next not-started sets in mushaf order, as many as
-///   fit in the day's target — `dailyVerseTarget` ayat, or up to the
-///   `rubPerDay`-th rubʿ al-ḥizb marker (see [newVerseTarget]); always at
-///   least one when nothing was started today.
-/// * **Recent** (مراجعة قريبة): every set inside the rolling window — the most
-///   recently started `reviewWindowVerses` ayat — is reviewed every day.
+/// * **New** (حفظ جديد): on a memorization day, the next not-started sets in
+///   mushaf order that make up the day's portion — the run closest to
+///   `dailyVerseTarget` ayat, or exactly up to the `rubPerDay`-th rubʿ
+///   al-ḥizb marker (see [newVerseTarget]); always at least one set when
+///   nothing was started today.
+/// * **Recent** (مراجعة قريبة): every set inside the rolling window — the
+///   most recently started `reviewWindowVerses` ayat, or the most recently
+///   started `reviewWindowRubs` quarters — is reviewed every day.
 /// * **Old** (مراجعة بعيدة): sets that left the window come due on their SM-2
 ///   date, whose base interval is `oldReviewCycleDays`.
+///
+/// The plan's unit is a [PlannedTask]: a continuous range of one surah made
+/// of contiguous sets in the same state (see [group]). Sets remain the unit
+/// of state; a task is recorded as one session over its whole range.
 ///
 /// A day's plan is fixed at the start of that day: sets first started today
 /// are today's *new* material and only join the window from tomorrow, so the
@@ -30,23 +36,36 @@ class Scheduler {
     return s != 0 ? s : a.startVerse.compareTo(b.startVerse);
   }
 
-  /// IDs of the started sets that make up the rolling window: newest first
-  /// by [VerseSet.startedAt], accumulated while the total stays below
-  /// [windowVerses] (the set that crosses the boundary is included).
-  static Set<String> windowSetIds(Iterable<VerseSet> sets, int windowVerses) {
+  static int _rubOf(VerseSet s) => QuranDivisions.rubOf(s.surahId, s.startVerse);
+
+  /// IDs of the started sets that make up the rolling window, taken newest
+  /// first by [VerseSet.startedAt]: with the ayat pace, accumulated while
+  /// the total stays below `reviewWindowVerses` (the set that crosses the
+  /// boundary is included); with the ḥizb pace, every started set of the
+  /// `reviewWindowRubs` most recently started quarters.
+  static Set<String> windowSetIds(Iterable<VerseSet> sets, AppSettings settings) {
     final started = sets.where((s) => s.isStarted && s.startedAt != null).toList()
       ..sort((a, b) {
         final c = b.startedAt!.compareTo(a.startedAt!);
         return c != 0 ? c : _mushafCompare(b, a);
       });
-    final ids = <String>{};
-    var cumulative = 0;
-    for (final s in started) {
-      if (cumulative >= windowVerses) break;
-      ids.add(s.id);
-      cumulative += s.verseCount;
+    switch (settings.paceUnit) {
+      case PaceUnit.ayat:
+        final ids = <String>{};
+        var cumulative = 0;
+        for (final s in started) {
+          if (cumulative >= settings.reviewWindowVerses) break;
+          ids.add(s.id);
+          cumulative += s.verseCount;
+        }
+        return ids;
+      case PaceUnit.rub:
+        final rubs = <int>{};
+        for (final s in started) {
+          if (rubs.length < settings.reviewWindowRubs) rubs.add(_rubOf(s));
+        }
+        return {for (final s in started) if (rubs.contains(_rubOf(s))) s.id};
     }
-    return ids;
   }
 
   /// The window as it stood at the start of [day]: [windowSetIds] over the
@@ -56,20 +75,20 @@ class Scheduler {
   /// planned for [day], nor turn a *recent* review into an *old* one.
   static Set<String> windowSetIdsAt(
     Iterable<VerseSet> sets,
-    int windowVerses,
+    AppSettings settings,
     DateTime day,
   ) {
     final start = dateOnly(day);
     return windowSetIds(
       sets.where((s) => s.startedAt != null && s.startedAt!.isBefore(start)),
-      windowVerses,
+      settings,
     );
   }
 
   /// Ayat of new material a day brings when its new portion starts at
   /// [from]: the fixed `dailyVerseTarget`, or — with the ḥizb pace — the
   /// distance to the `rubPerDay`-th rubʿ marker, so the portion ends where
-  /// the muṣḥaf's marker is.
+  /// the muṣḥaf's marker is (every rubʿ is made of whole sets).
   static int newVerseTarget(AppSettings settings, VerseSet from) {
     switch (settings.paceUnit) {
       case PaceUnit.ayat:
@@ -80,31 +99,44 @@ class Scheduler {
   }
 
   /// Next not-started sets in mushaf order that fill [targetVerses] on top
-  /// of [alreadyPlannedVerses]. With [reachTarget] the set that crosses the
-  /// target is included (a portion that must *reach* a marker); otherwise
-  /// only sets that fit are taken. Always returns at least one set when
+  /// of [alreadyPlannedVerses]: the run whose total is closest to the
+  /// target (ties → fewer sets). Always returns at least one set when
   /// nothing was planned yet (and one exists).
   static List<VerseSet> nextNewSets(
     List<VerseSet> allSets, {
     required int targetVerses,
     int alreadyPlannedVerses = 0,
-    bool reachTarget = false,
   }) {
-    final result = <VerseSet>[];
+    final candidates = <VerseSet>[];
     var planned = alreadyPlannedVerses;
-    var any = alreadyPlannedVerses > 0;
+    var take = 0;
+    var bestDistance = (planned - targetVerses).abs();
     for (final set in allSets) {
       if (set.isStarted) continue;
-      final wanted = reachTarget ? planned < targetVerses : planned + set.verseCount <= targetVerses;
-      if (wanted || !any) {
-        result.add(set);
-        planned += set.verseCount;
-        any = true;
-      } else {
-        break;
+      final first = alreadyPlannedVerses == 0 && candidates.isEmpty;
+      candidates.add(set);
+      planned += set.verseCount;
+      final distance = (planned - targetVerses).abs();
+      if (first || distance < bestDistance) {
+        take = candidates.length;
+        bestDistance = distance;
       }
+      if (planned >= targetVerses) break;
     }
-    return result;
+    return candidates.sublist(0, take);
+  }
+
+  /// The ḥizb-pace portion: every not-started set that ends before the
+  /// [rubs]-th rubʿ marker after [from] (see [newVerseTarget]). Sets already
+  /// started in between — today's, or known from before — are simply left
+  /// out, so the portion never runs past the marker.
+  static List<VerseSet> nextNewSetsToMarker(List<VerseSet> allSets, VerseSet from, int rubs) {
+    final markerAt = QuranDivisions.globalIndex(from.surahId, from.startVerse) +
+        QuranDivisions.versesToRubEnd(from.surahId, from.startVerse, rubs);
+    return [
+      for (final s in allSets)
+        if (!s.isStarted && QuranDivisions.globalIndex(s.surahId, s.endVerse) < markerAt) s,
+    ];
   }
 
   /// The set the day's new portion is measured from: the first set started
@@ -131,16 +163,16 @@ class Scheduler {
     if (!set.isStarted || MemorizationRules.isSameDay(set.startedAt, dateOnly(day))) {
       return SessionType.newMemorization;
     }
-    if (repeatQueue.contains(set.id) ||
-        windowSetIdsAt(allSets, settings.reviewWindowVerses, day).contains(set.id)) {
+    if (repeatQueue.contains(set.id) || windowSetIdsAt(allSets, settings, day).contains(set.id)) {
       return SessionType.recentReview;
     }
     return SessionType.oldReview;
   }
 
   /// The part of the repeat queue that belongs to [day]: whatever was
-  /// already reviewed today, then pending sets until the review-window size
-  /// is reached (at least one).
+  /// already reviewed today, then pending sets until the review group is
+  /// full — `reviewWindowVerses` ayat, or `reviewWindowRubs` quarters (at
+  /// least one set).
   static List<VerseSet> repeatChunk(
     List<String> repeatQueue,
     Map<String, VerseSet> byId,
@@ -149,15 +181,75 @@ class Scheduler {
   ) {
     final chunk = <VerseSet>[];
     var verses = 0;
+    final rubs = <int>{};
+    bool full(VerseSet next) {
+      switch (settings.paceUnit) {
+        case PaceUnit.ayat:
+          return verses >= settings.reviewWindowVerses;
+        case PaceUnit.rub:
+          return !rubs.contains(_rubOf(next)) && rubs.length >= settings.reviewWindowRubs;
+      }
+    }
+
     for (final id in repeatQueue) {
       final s = byId[id];
       if (s == null) continue;
       final doneToday = MemorizationRules.isSameDay(s.lastReviewAt, dateOnly(day));
-      if (!doneToday && chunk.isNotEmpty && verses >= settings.reviewWindowVerses) break;
+      if (!doneToday && chunk.isNotEmpty && full(s)) break;
       chunk.add(s);
       verses += s.verseCount;
+      rubs.add(_rubOf(s));
     }
     return chunk;
+  }
+
+  /// Cuts [sets] into the ranges the plan shows as one task: contiguous
+  /// sets of one surah — and, with the ḥizb pace, of one rubʿ — that share
+  /// the [done] state. [maxVerses] closes a range once it holds that many
+  /// ayat (whole sets, so a range may end a little above it). [dueDate]
+  /// gives a set's due date; a range takes the earliest of its sets.
+  static List<PlannedTask> group(
+    Iterable<VerseSet> sets,
+    SessionType lane,
+    AppSettings settings, {
+    required bool Function(VerseSet set) done,
+    DateTime? Function(VerseSet set)? dueDate,
+    int? maxVerses,
+  }) {
+    final ordered = sets.toList()..sort(_mushafCompare);
+    final tasks = <PlannedTask>[];
+    var run = <VerseSet>[];
+    var runVerses = 0;
+    var runDone = false;
+    DateTime? runDue;
+
+    void close() {
+      if (run.isEmpty) return;
+      tasks.add(PlannedTask(sets: run, lane: lane, done: runDone, dueDate: runDue));
+      run = [];
+      runVerses = 0;
+      runDue = null;
+    }
+
+    for (final s in ordered) {
+      final d = done(s);
+      final continues = run.isNotEmpty &&
+          run.last.surahId == s.surahId &&
+          run.last.endVerse + 1 == s.startVerse &&
+          runDone == d &&
+          (settings.paceUnit != PaceUnit.rub || _rubOf(run.last) == _rubOf(s)) &&
+          (maxVerses == null || runVerses < maxVerses);
+      if (!continues) {
+        close();
+        runDone = d;
+      }
+      run.add(s);
+      runVerses += s.verseCount;
+      final due = dueDate?.call(s);
+      if (due != null && (runDue == null || due.isBefore(runDue!))) runDue = due;
+    }
+    close();
+    return tasks;
   }
 
   /// Builds the plan for [day] from the current state of [allSets]
@@ -176,41 +268,47 @@ class Scheduler {
     final repeating = repeatChunk(repeatQueue, byId, settings, today);
     final repeatingIds = {for (final s in repeating) s.id};
 
-    // New lane.
+    // New lane: what was started today (done), then — on a memorization
+    // day, while no repeat is running — the rest of the day's portion.
     final startedToday = allSets.where((s) => isToday(s.startedAt)).toList()
       ..sort(_mushafCompare);
     final startedTodayVerses =
         startedToday.fold<int>(0, (sum, s) => sum + s.verseCount);
     final portionStart = _newPortionStart(allSets, startedToday);
-    final newTasks = <PlannedTask>[
-      for (final s in startedToday)
-        PlannedTask(set: s, lane: SessionType.newMemorization, done: true),
-      if (portionStart != null && repeating.isEmpty)
-        for (final s in nextNewSets(
-          allSets,
-          targetVerses: newVerseTarget(settings, portionStart),
-          alreadyPlannedVerses: startedTodayVerses,
-          reachTarget: settings.paceUnit == PaceUnit.rub,
-        ))
-          PlannedTask(set: s, lane: SessionType.newMemorization, done: false),
-    ];
+    final List<VerseSet> pendingNew;
+    if (portionStart == null || repeating.isNotEmpty || !settings.memorizesOn(today)) {
+      pendingNew = const [];
+    } else if (settings.paceUnit == PaceUnit.rub) {
+      pendingNew = nextNewSetsToMarker(allSets, portionStart, settings.rubPerDay);
+    } else {
+      pendingNew = nextNewSets(
+        allSets,
+        targetVerses: newVerseTarget(settings, portionStart),
+        alreadyPlannedVerses: startedTodayVerses,
+      );
+    }
+    final newTasks = group(
+      [...startedToday, ...pendingNew],
+      SessionType.newMemorization,
+      settings,
+      done: (s) => s.isStarted,
+    );
 
     // Recent lane: the window as it stood this morning (sets started today
     // are in the new lane above and join the window tomorrow).
-    final window = windowSetIdsAt(allSets, settings.reviewWindowVerses, today);
-    final recentTasks = <PlannedTask>[
-      for (final s in allSets)
-        if (window.contains(s.id) || repeatingIds.contains(s.id))
-          PlannedTask(
-            set: s,
-            lane: SessionType.recentReview,
-            done: isToday(s.lastReviewAt),
-          ),
-    ];
+    final window = windowSetIdsAt(allSets, settings, today);
+    final recentTasks = group(
+      [for (final s in allSets) if (window.contains(s.id) || repeatingIds.contains(s.id)) s],
+      SessionType.recentReview,
+      settings,
+      done: (s) => isToday(s.lastReviewAt),
+    );
 
-    // Old lane.
-    final pending = <PlannedTask>[];
-    final finished = <PlannedTask>[];
+    // Old lane: due sets most overdue first, then those reviewed today.
+    // Ayat-pace ranges close at the review-group size so a late catch-up
+    // is served in review-group-sized tasks.
+    final pending = <VerseSet>[];
+    final finished = <VerseSet>[];
     for (final s in allSets) {
       if (!s.isStarted ||
           window.contains(s.id) ||
@@ -219,34 +317,38 @@ class Scheduler {
         continue;
       }
       if (isToday(s.lastReviewAt)) {
-        finished.add(PlannedTask(
-          set: s,
-          lane: SessionType.oldReview,
-          done: true,
-          dueDate: today,
-        ));
+        finished.add(s);
         continue;
       }
       final due = MemorizationRules.dueDate(s, settings.oldReviewCycleDays);
-      if (!due.isAfter(today)) {
-        pending.add(PlannedTask(
-          set: s,
-          lane: SessionType.oldReview,
-          done: false,
-          dueDate: due,
-        ));
-      }
+      if (!due.isAfter(today)) pending.add(s);
     }
-    pending.sort((a, b) {
-      final c = a.dueDate!.compareTo(b.dueDate!);
-      return c != 0 ? c : _mushafCompare(a.set, b.set);
-    });
+    final oldGroupSize = settings.paceUnit == PaceUnit.ayat ? settings.reviewWindowVerses : null;
+    final oldPending = group(
+      pending,
+      SessionType.oldReview,
+      settings,
+      done: (_) => false,
+      dueDate: (s) => MemorizationRules.dueDate(s, settings.oldReviewCycleDays),
+      maxVerses: oldGroupSize,
+    )..sort((a, b) {
+        final c = a.dueDate!.compareTo(b.dueDate!);
+        return c != 0 ? c : _mushafCompare(a.sets.first, b.sets.first);
+      });
+    final oldFinished = group(
+      finished,
+      SessionType.oldReview,
+      settings,
+      done: (_) => true,
+      dueDate: (_) => today,
+      maxVerses: oldGroupSize,
+    );
 
     return DailyPlan(
       date: today,
       newTasks: newTasks,
       recentTasks: recentTasks,
-      oldTasks: [...pending, ...finished],
+      oldTasks: [...oldPending, ...oldFinished],
     );
   }
 
@@ -272,13 +374,15 @@ class Scheduler {
       final byId = {for (final s in simulated) s.id: s};
       for (final task in plan.allTasks) {
         if (task.done) continue;
-        byId[task.set.id] = MemorizationRules.applySession(
-          byId[task.set.id]!,
-          at: day.add(const Duration(hours: 12)),
-          quality: MemorizationRules.goodQuality + 0.1,
-          asOldReview: task.lane == SessionType.oldReview,
-          oldReviewCycleDays: settings.oldReviewCycleDays,
-        );
+        for (final set in task.sets) {
+          byId[set.id] = MemorizationRules.applySession(
+            byId[set.id]!,
+            at: day.add(const Duration(hours: 12)),
+            quality: MemorizationRules.goodQuality + 0.1,
+            asOldReview: task.lane == SessionType.oldReview,
+            oldReviewCycleDays: settings.oldReviewCycleDays,
+          );
+        }
       }
       simulated = [for (final s in simulated) byId[s.id]!];
       // Repeated sets leave the queue once their day is over.

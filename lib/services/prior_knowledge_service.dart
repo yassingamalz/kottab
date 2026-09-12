@@ -1,4 +1,5 @@
 import 'package:kottab/data/quran_data.dart';
+import 'package:kottab/data/quran_divisions.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/prior_knowledge.dart';
 import 'package:kottab/models/verse_set_model.dart';
@@ -72,11 +73,12 @@ class PriorKnowledgeService {
   ///   it is);
   /// * a set carrying the marker that is no longer known goes back to *not
   ///   started* — the user's correction wins;
-  /// * the last `reviewWindowVerses` ayat before the starting point are
-  ///   seeded into the rolling window (started "yesterday", newest closest
-  ///   to the start) so day one repeats them as recent reviews;
-  /// * every other prior set is scheduled into the old lane, spread at the
-  ///   review-window pace from tomorrow, with a well-known SM-2 seed.
+  /// * the review group before the starting point — the last
+  ///   `reviewWindowVerses` ayat, or the last `reviewWindowRubs` quarters —
+  ///   is seeded into the rolling window (started "yesterday", newest
+  ///   closest to the start) so day one repeats it as recent reviews;
+  /// * every other prior set is scheduled into the old lane, spread one
+  ///   review group a day from tomorrow, with a well-known SM-2 seed.
   ///
   /// Re-running the wizard keeps the schedule of prior sets that were
   /// already scheduled.
@@ -115,15 +117,16 @@ class PriorKnowledgeService {
     // 2. Starting point.
     final startIndex = sets.indexWhere((s) => !s.isStarted);
 
-    // 3. Window seed: walk back over the contiguous prior tail.
+    // 3. Window seed: walk back over the contiguous prior tail until the
+    // review group is full.
     final seedIndexes = <int>[];
     if (startIndex > 0) {
-      var verses = 0;
-      for (var i = startIndex - 1; i >= 0 && verses < settings.reviewWindowVerses; i--) {
+      final counter = _ReviewGroups(settings);
+      for (var i = startIndex - 1; i >= 0; i--) {
         final s = sets[i];
-        if (!(s.priorKnowledge && s.isMemorized)) break;
+        if (!(s.priorKnowledge && s.isMemorized) || counter.isFullBefore(s)) break;
         seedIndexes.add(i);
-        verses += s.verseCount;
+        counter.add(s);
       }
     }
     for (var k = 0; k < seedIndexes.length; k++) {
@@ -139,20 +142,21 @@ class PriorKnowledgeService {
       );
     }
 
-    // 4. Spread the rest of the prior material over the old lane.
+    // 4. Spread the rest of the prior material over the old lane, one
+    // review group a day.
     final seeded = seedIndexes.toSet();
-    var cumulative = 0;
+    final spread = _ReviewGroups(settings);
     for (var i = 0; i < sets.length; i++) {
       final s = sets[i];
       if (!s.priorKnowledge || !s.isMemorized || seeded.contains(i)) continue;
       if (s.nextReviewAt != null && s.nextReviewAt!.isAfter(today)) continue;
-      final dayOffset = 1 + cumulative ~/ settings.reviewWindowVerses;
+      final dayOffset = 1 + spread.groupsFilledBefore(s);
       sets[i] = s.copyWith(
         nextReviewAt: MemorizationRules.addDays(today, dayOffset),
         repetitionCount: seededRepetitions,
         intervalDays: seededIntervalDays,
       );
-      cumulative += s.verseCount;
+      spread.add(s);
     }
 
     return PriorKnowledgeResult(
@@ -188,5 +192,41 @@ class PriorKnowledgeService {
       if (unchanged && kept != null && kept != ReachDecision.windowSeed) next[surah] = kept;
     }
     return next;
+  }
+}
+
+/// Counts review groups over a sequence of sets in the pace unit: ayat
+/// (`reviewWindowVerses` per group) or distinct rubʿ (`reviewWindowRubs`
+/// per group).
+class _ReviewGroups {
+  _ReviewGroups(this.settings);
+
+  final AppSettings settings;
+  int _verses = 0;
+  final List<int> _rubs = [];
+
+  int _rubOf(VerseSet s) => QuranDivisions.rubOf(s.surahId, s.startVerse);
+
+  /// Whole groups completed by the sets added so far, given that [next]
+  /// is the set about to be added (a set of an already counted rubʿ stays
+  /// in its group).
+  int groupsFilledBefore(VerseSet next) {
+    switch (settings.paceUnit) {
+      case PaceUnit.ayat:
+        return _verses ~/ settings.reviewWindowVerses;
+      case PaceUnit.rub:
+        final index = _rubs.indexOf(_rubOf(next));
+        return (index < 0 ? _rubs.length : index) ~/ settings.reviewWindowRubs;
+    }
+  }
+
+  /// True when the first group is already full and [next] would open a
+  /// new one.
+  bool isFullBefore(VerseSet next) => groupsFilledBefore(next) >= 1;
+
+  void add(VerseSet s) {
+    _verses += s.verseCount;
+    final r = _rubOf(s);
+    if (!_rubs.contains(r)) _rubs.add(r);
   }
 }

@@ -1,25 +1,39 @@
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/models/verse_set_model.dart';
 
-/// One item of a day's plan: a verse set to work on in a given lane.
+/// One item of a day's plan: a continuous range of one surah — one or
+/// more contiguous verse sets — to work on in a given lane. Tapping it
+/// records a single session over the whole range.
 class PlannedTask {
-  final VerseSet set;
+  /// The sets of the range, in mushaf order; contiguous, one surah.
+  final List<VerseSet> sets;
   final SessionType lane;
 
-  /// True when a session covering this set was recorded on the plan's day.
+  /// True when every set of the range was covered by a session recorded
+  /// on the plan's day.
   final bool done;
 
-  /// For old-lane tasks: the date the set became due (may be in the past).
+  /// For old-lane tasks: the earliest date a set of the range became due
+  /// (may be in the past).
   final DateTime? dueDate;
 
-  const PlannedTask({
-    required this.set,
+  PlannedTask({
+    required this.sets,
     required this.lane,
     required this.done,
     this.dueDate,
-  });
+  }) : assert(sets.isNotEmpty);
 
-  int get verseCount => set.verseCount;
+  int get surahId => sets.first.surahId;
+  int get startVerse => sets.first.startVerse;
+  int get endVerse => sets.last.endVerse;
+
+  /// `"surah:start-end"` of the whole range (a set id when it is one set).
+  String get id => VerseSet.makeId(surahId, startVerse, endVerse);
+
+  int get verseCount => endVerse - startVerse + 1;
+
+  bool covers(String setId) => sets.any((s) => s.id == setId);
 
   /// Days this task is overdue (0 when due today or not applicable).
   int overdueDays(DateTime today) {

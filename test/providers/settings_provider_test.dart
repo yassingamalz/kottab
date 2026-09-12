@@ -190,7 +190,7 @@ void main() {
     test('import: a backup replaces the data and re-syncs the reminder', () async {
       // Make a backup on one "phone" …
       final source = await provider();
-      await store.recordSession(surahId: 2, startVerse: 1, endVerse: 10, type: SessionType.newMemorization, quality: 0.9);
+      await store.recordSession(surahId: 2, startVerse: 1, endVerse: 9, type: SessionType.newMemorization, quality: 0.9);
       await source.setReminderTime(const TimeOfDay(hour: 5, minute: 0));
       await source.setUserName('أحمد');
       await source.exportData();
@@ -202,7 +202,7 @@ void main() {
       await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.newMemorization, quality: 0.5);
       expect(await target.importData(), ImportOutcome.imported);
       expect(store.user.name, 'أحمد');
-      expect(store.sessions.single.setIds, ['2:1-10']);
+      expect(store.sessions.single.setIds, ['2:1-9']);
       expect(store.setById('1:1-7').isStarted, isFalse, reason: 'the pre-import session is gone');
       expect(target.reminderTime, const TimeOfDay(hour: 5, minute: 0));
       expect(notifications.calls.last, 'schedule 5:00');

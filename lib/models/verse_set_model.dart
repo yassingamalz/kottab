@@ -22,7 +22,7 @@ enum MemorizationStatus {
 /// Identity (`id`, `surahId`, `startVerse`, `endVerse`) comes from
 /// [QuranData]; everything else is state that is persisted per set.
 class VerseSet {
-  /// Format: `"surahId:startVerse-endVerse"`, e.g. `"2:11-20"`.
+  /// Format: `"surahId:startVerse-endVerse"`, e.g. `"2:10-17"`.
   final String id;
   final int surahId;
   final int startVerse;
@@ -130,6 +130,29 @@ class VerseSet {
         surahId: surahId,
         startVerse: startVerse,
         endVerse: endVerse,
+      );
+
+  /// This state on the identity (id and range) of [other] — used when a
+  /// stored set from an older division is carried over to the current one.
+  VerseSet withIdentityOf(VerseSet other) => VerseSet(
+        id: other.id,
+        surahId: other.surahId,
+        startVerse: other.startVerse,
+        endVerse: other.endVerse,
+        status: status,
+        startedAt: startedAt,
+        memorizedAt: memorizedAt,
+        lastReviewAt: lastReviewAt,
+        lastQuality: lastQuality,
+        reviewCount: reviewCount,
+        sessionCount: sessionCount,
+        qualitySum: qualitySum,
+        successStreak: successStreak,
+        easinessFactor: easinessFactor,
+        repetitionCount: repetitionCount,
+        intervalDays: intervalDays,
+        nextReviewAt: nextReviewAt,
+        priorKnowledge: priorKnowledge,
       );
 
   VerseSet copyWith({

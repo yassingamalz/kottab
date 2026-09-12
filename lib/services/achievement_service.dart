@@ -94,8 +94,9 @@ class AchievementService {
     ),
   ];
 
-  /// Ajzāʾ whose every set (including sets that straddle a juz boundary)
-  /// is memorized, whatever the source.
+  /// Ajzāʾ whose every set is memorized, whatever the source (a juz starts
+  /// on a rubʿ marker, so no set straddles a juz boundary; the range check
+  /// keeps this true whatever the division).
   static int completeJuzCount(List<Surah> surahs) {
     final incomplete = <int>{};
     var anyMemorized = false;

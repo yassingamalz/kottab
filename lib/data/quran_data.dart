@@ -1,8 +1,10 @@
+import 'package:kottab/data/quran_divisions.dart';
 import 'package:kottab/models/surah_model.dart';
 import 'package:kottab/models/verse_set_model.dart';
 
 /// Static Quran metadata (114 surahs, Hafs/Kufi ayah counts) and the fixed
-/// division of every surah into verse sets.
+/// division of every surah into verse sets (887 sets, cut at the rubʿ
+/// al-ḥizb starts so a rubʿ is always made of whole sets).
 class QuranData {
   QuranData._();
 
@@ -712,7 +714,7 @@ class QuranData {
 
   static bool isValidSurahId(int id) => id >= 1 && id <= 114;
 
-  /// Recommended verse-set size for a surah: whole surah when it has
+  /// Largest verse-set size for a surah: the whole surah when it has
   /// 10 ayat or fewer, 5 ayat up to 50, otherwise 10.
   static int getRecommendedSetSize(int surahId) {
     final surah = getSurahById(surahId);
@@ -727,16 +729,27 @@ class QuranData {
     return _setsBySurah!.putIfAbsent(surahId, () => _buildSets(surahId));
   }
 
+  /// The surah is cut at every rubʿ al-ḥizb start inside it, so a rubʿ is
+  /// always a union of whole sets; each piece is then split into equal
+  /// parts no longer than [getRecommendedSetSize] (25 ayat → 9 + 8 + 8).
   static List<VerseSet> _buildSets(int surahId) {
     final surah = getSurahById(surahId);
     final setSize = getRecommendedSetSize(surahId);
+    final cuts = [1, ...QuranDivisions.rubStartsIn(surahId).where((a) => a > 1)];
     final sets = <VerseSet>[];
-    var start = 1;
-    while (start <= surah.verseCount) {
-      var end = start + setSize - 1;
-      if (end > surah.verseCount) end = surah.verseCount;
-      sets.add(VerseSet.fresh(surahId: surahId, startVerse: start, endVerse: end));
-      start = end + 1;
+    for (var i = 0; i < cuts.length; i++) {
+      final from = cuts[i];
+      final to = i + 1 < cuts.length ? cuts[i + 1] - 1 : surah.verseCount;
+      final length = to - from + 1;
+      final pieces = (length + setSize - 1) ~/ setSize;
+      final base = length ~/ pieces;
+      final longer = length % pieces; // the first [longer] pieces get one more ayah
+      var start = from;
+      for (var k = 0; k < pieces; k++) {
+        final end = start + base + (k < longer ? 1 : 0) - 1;
+        sets.add(VerseSet.fresh(surahId: surahId, startVerse: start, endVerse: end));
+        start = end + 1;
+      }
     }
     return sets;
   }
@@ -757,6 +770,38 @@ class QuranData {
     return setsForSurah(surahId)
         .where((s) => s.startVerse >= startVerse && s.endVerse <= endVerse)
         .toList();
+  }
+
+  /// Ayat of `[startVerse, endVerse]` that lie inside [set].
+  static int _overlap(VerseSet set, int startVerse, int endVerse) {
+    final from = set.startVerse > startVerse ? set.startVerse : startVerse;
+    final to = set.endVerse < endVerse ? set.endVerse : endVerse;
+    return to >= from ? to - from + 1 : 0;
+  }
+
+  /// Carries stored set state over to the current division: a set whose id
+  /// still exists is kept as it is; one from an older division (ids are
+  /// `surah:start-end`) is copied onto every current set its range overlaps,
+  /// the state with the largest overlap winning a contested set. Ids that
+  /// are not a range of a real surah are dropped.
+  static Map<String, VerseSet> remapToCurrentSets(Iterable<VerseSet> stored) {
+    final result = <String, VerseSet>{};
+    final claimed = <String, int>{};
+    for (final s in stored) {
+      if (findSet(s.id) != null) {
+        result[s.id] = s;
+        claimed[s.id] = s.verseCount;
+        continue;
+      }
+      if (!isValidSurahId(s.surahId) || s.startVerse < 1 || s.endVerse < s.startVerse) continue;
+      for (final fresh in setsForSurah(s.surahId)) {
+        final overlap = _overlap(fresh, s.startVerse, s.endVerse);
+        if (overlap == 0 || overlap < (claimed[fresh.id] ?? 0)) continue;
+        result[fresh.id] = s.withIdentityOf(fresh);
+        claimed[fresh.id] = overlap;
+      }
+    }
+    return result;
   }
 
   /// Snaps an arbitrary range onto set boundaries (expanding outwards).

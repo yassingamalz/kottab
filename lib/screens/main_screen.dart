@@ -92,7 +92,7 @@ class _MainScreenState extends State<MainScreen> {
             if (pending.isNotEmpty) {
               startSessionForTask(context, pending.first);
             } else {
-              startSessionForSurah(context, plan.newTasks.isNotEmpty ? plan.newTasks.first.set.surahId : 1);
+              startSessionForSurah(context, plan.newTasks.isNotEmpty ? plan.newTasks.first.surahId : 1);
             }
           },
           child: const Icon(Icons.add),

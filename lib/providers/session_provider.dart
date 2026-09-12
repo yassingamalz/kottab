@@ -109,8 +109,17 @@ class SessionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void startSessionForTask(PlannedTask task) =>
-      startSessionForSet(task.set, type: task.lane);
+  /// Starts a draft over the task's whole range (one session covers every
+  /// set of the range).
+  void startSessionForTask(PlannedTask task) {
+    _draft = SessionDraft(
+      surahId: task.surahId,
+      startVerse: task.startVerse,
+      endVerse: task.endVerse,
+      type: task.lane,
+    );
+    notifyListeners();
+  }
 
   // --------------------------------------------------------------- update
 

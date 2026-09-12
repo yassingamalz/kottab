@@ -47,7 +47,7 @@ class _ReachPromptHostState extends State<ReachPromptHost> {
             'ذكرت أنك تحفظ منها ${ArabicNumbers.formatVerseCount(known)}. '
             'هل تراجعها أولًا قبل متابعة الحفظ الجديد؟\n\n'
             'المراجعة تكون على أيام بحجم مجموعة المراجعة '
-            '(${ArabicNumbers.formatVerseCount(schedule.reviewWindowVerses)} يوميًا) '
+            '(${schedule.settings.reviewWindowLabel} يوميًا) '
             'ويتوقف الحفظ الجديد حتى تنتهي.',
           ),
           actionsAlignment: MainAxisAlignment.center,

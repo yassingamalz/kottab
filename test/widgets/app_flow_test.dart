@@ -141,7 +141,7 @@ void main() {
     phone(tester);
     final s = await store();
     await pumpApp(tester, s);
-    expect(s.todayPlan.newTasks.single.set.id, '1:1-7');
+    expect(s.todayPlan.newTasks.single.id, '1:1-7');
 
     // Scroll to today's task card ("الفاتحة ١-٧") and tap it.
     final card = find.byType(TaskCard);
@@ -172,7 +172,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('البقرة').first);
     await settle(tester);
-    final set = find.textContaining('الآيات ١١-٢٠');
+    final set = find.textContaining('الآيات ١٠-١٧');
     await tester.scrollUntilVisible(set, 150, scrollable: find.byType(Scrollable).last);
     await settle(tester);
     await tester.tap(set.first);
@@ -180,7 +180,7 @@ void main() {
     expect(find.byType(AddSessionModal), findsOneWidget);
     await tester.tap(find.text('حفظ').last);
     await settle(tester);
-    expect(s.sessions.single.setIds, ['2:11-20']);
+    expect(s.sessions.single.setIds, ['2:10-17']);
     expect(s.sessions.single.type, SessionType.newMemorization);
     expect(tester.takeException(), isNull);
   });
@@ -194,13 +194,13 @@ void main() {
     expect(find.text('اليوم'), findsWidgets);
     expect(s.weekPlan.length, 7);
     // Increase the daily verse target via the first stepper.
-    await tester.scrollUntilVisible(find.text('آيات جديدة يوميًا'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(find.text('آيات جديدة في اليوم'), 200, scrollable: find.byType(Scrollable).last);
     await settle(tester);
     final plus = find.descendant(of: find.byType(SettingsItem).first, matching: find.byIcon(Icons.add));
     await tester.tap(plus);
     await settle(tester);
     expect(s.settings.dailyVerseTarget, 11);
-    expect(s.todayPlan.newTasks.length, 1); // 7 + 10 > 11, still one set
+    expect(s.todayPlan.newTasks.length, 1); // 7 is closer to 11 than 16: still one set
     expect(tester.takeException(), isNull);
   });
 }

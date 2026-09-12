@@ -51,8 +51,8 @@ void main() {
       await h.store.updateSettings((s) => s.copyWith(themeMode: theme));
       await h.relaunch();
 
-      // Modal pre-filled from a recent-review task, top and bottom halves.
-      final card = h.taskCard('2:1-10');
+      // Modal pre-filled from the two-set recent-review task, top and bottom halves.
+      final card = h.taskCard('2:1-17');
       await h.scrollTo(card);
       await tester.tap(card);
       await h.settle();

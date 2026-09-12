@@ -35,7 +35,9 @@ class ScheduleProvider extends ChangeNotifier {
   int get dailyVerseTarget => _store.settings.dailyVerseTarget;
   PaceUnit get paceUnit => _store.settings.paceUnit;
   int get rubPerDay => _store.settings.rubPerDay;
+  Set<int> get memorizationDays => _store.settings.memorizationDays;
   int get reviewWindowVerses => _store.settings.reviewWindowVerses;
+  int get reviewWindowRubs => _store.settings.reviewWindowRubs;
   int get oldReviewCycleDays => _store.settings.oldReviewCycleDays;
 
   Future<void> setDailyVerseTarget(int value) =>
@@ -47,8 +49,14 @@ class ScheduleProvider extends ChangeNotifier {
   Future<void> setRubPerDay(int value) =>
       _store.updateSettings((s) => s.copyWith(rubPerDay: value));
 
+  Future<void> setMemorizationDays(Set<int> days) =>
+      _store.updateSettings((s) => s.copyWith(memorizationDays: days));
+
   Future<void> setReviewWindowVerses(int value) =>
       _store.updateSettings((s) => s.copyWith(reviewWindowVerses: value));
+
+  Future<void> setReviewWindowRubs(int value) =>
+      _store.updateSettings((s) => s.copyWith(reviewWindowRubs: value));
 
   Future<void> setOldReviewCycleDays(int value) =>
       _store.updateSettings((s) => s.copyWith(oldReviewCycleDays: value));
