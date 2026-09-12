@@ -16,9 +16,32 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --fatal-warnings
-      - run: flutter test --coverage
+      # Goldens are pixel comparisons made on Windows; text rasterisation
+      # differs per OS, so they run in the job below instead.
+      - run: flutter test --coverage --exclude-tags golden
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - run: flutter build apk --debug
+
+  # Same OS family as the machine the images were generated on. Marked
+  # informational until a run has confirmed the runner's font rasteriser
+  # matches the owner's PC; failure diffs are uploaded for inspection.
+  goldens:
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.29.1
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --tags golden
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-failures
+          path: test/**/failures/
+          if-no-files-found: ignore

@@ -117,7 +117,8 @@ Import validates `app`/`format`, replaces everything, and re-syncs the reminder.
 ```bash
 flutter pub get
 flutter analyze            # 0 issues expected
-flutter test               # 43 tests (engine + widget flows)
+flutter test               # 89 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
+flutter test --update-goldens test/golden   # after an intended UI change (same OS: Windows)
 flutter build apk --debug
 ```
 

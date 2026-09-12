@@ -15,8 +15,10 @@ Quran text — memorize from your mushaf and let Kottab keep the plan.
 
 **Rebuilt for production on 2026-09-11** (branch `feat/production-ready`). The memorization engine,
 storage and every screen were rewritten after a full audit; `flutter analyze` reports no issues and
-43 tests cover the engine and the main UI flows. Remaining before a store release: build and verify
-on a device (notifications, backup share/import) and sign the release — see
+89 tests cover the engine, the providers, the UI flows, an eight-day walkthrough replayed through
+the real screens and 50 golden images of every screen (see
+[docs/05-TESTING.md](docs/05-TESTING.md)). Remaining before a store release: verify the plugins on a
+device (notifications, backup share/import) and sign the release — see
 [docs/04-WHAT-IS-MISSING.md](docs/04-WHAT-IS-MISSING.md) § "Still open".
 
 ## The method

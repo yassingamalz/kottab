@@ -9,7 +9,7 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
 | Task | Status |
 |------|:------:|
-| Fix or delete the template test that did not compile | ✅ replaced by a real suite (43 tests) |
+| Fix or delete the template test that did not compile | ✅ replaced by a real suite (89 tests) |
 | Fix the 68 analyzer warnings / 275 infos | ✅ `flutter analyze`: 0 issues |
 | Replace 74 `print()` calls with a logger | ✅ `AppLogger` (debug-only) |
 | Remove stray files (`app_drawer.dart.backup`, empty `backups/`) | ✅ |
@@ -75,12 +75,14 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
 | Task | Status |
 |------|:------:|
-| Unit tests: rules, scheduler | ✅ 22 |
-| Store tests: persistence, snapping, streaks, settings, reset, backup round-trip, migration, achievements | ✅ 15 |
-| Widget flow tests (onboarding, tabs light/dark, modal round-trips, schedule steppers) | ✅ 6 |
-| Golden tests | ⬜ |
-| Provider tests for `SearchProvider` / `SettingsProvider` | ⬜ (covered only indirectly) |
-| Device/integration test (notifications, share, file picker) | ⬜ |
+| Unit tests: rules, scheduler | ✅ 24 |
+| Store tests: persistence, snapping, streaks, settings, reset, backup round-trip, migration, achievements | ✅ 17 |
+| Widget flow tests (onboarding, tabs light/dark, 1.3× text, modal round-trips, schedule steppers) | ✅ 7 |
+| Provider tests for `SearchProvider` / `SettingsProvider` (fake notification/backup services) | ✅ 21 |
+| Integration: the 8-day phone walkthrough through the real UI + settings/data/search flows | ✅ 8 (2026-09-12) |
+| Golden tests: every screen light/dark, full pages at 1.3×, the walkthrough morning/evening | ✅ 12 tests, 50 images |
+| Real fonts in tests (Cairo + Material icons) | ✅ `test/flutter_test_config.dart` |
+| Device test of the plugins (notifications, share, file picker) | ⬜ manual checklist in 05 § 5.6 |
 
 ## Still open (maintained list)
 
@@ -92,6 +94,8 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 3. **Release signing** — generate `upload.jks` and `android/key.properties` (owner only).
 4. **Play Store listing** — public privacy-policy URL, screenshots, feature graphic, store description.
 5. **iOS** — not configured or built.
-6. **Golden tests and provider unit tests** for search/settings.
+6. ~~**Golden tests and provider unit tests**~~ — done 2026-09-12; they found and fixed six UI defects
+   (05 § 5.4). Open: confirm the Windows CI golden job matches the owner's PC (it is informational
+   until then).
 7. **Phase 3 features** (Quran text, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
 8. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).
