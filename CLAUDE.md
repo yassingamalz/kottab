@@ -1,11 +1,12 @@
 # Kottab (كُتّاب) — project context for Claude
 
 Read this before touching anything; it replaces re-exploring the repo. Everything here was
-verified against the code on 2026-09-12 (commit `ccfe7b4`). Deep references, in this order:
-`docs/07-ARCHITECTURE.md` (design), `docs/05-TESTING.md` (test guide), `docs/04-WHAT-IS-MISSING.md`
-§ "Still open" (backlog), `docs/08-NEXT-FEATURES.md` (prior-knowledge / ḥizb pace / haptics spec
-and its decisions). `docs/03` and `docs/06` are the historical audit of the May-2025 build — do not
-read them unless asked about the old code.
+verified against the code on 2026-09-12 (after the second on-device round). Deep references, in this
+order: `docs/07-ARCHITECTURE.md` (design), `docs/05-TESTING.md` (test guide),
+`docs/04-WHAT-IS-MISSING.md` § "Still open" (backlog), `docs/08-NEXT-FEATURES.md` (feature specs and
+their decisions: § 8.1–8.5 prior knowledge / ḥizb pace / haptics, § 8.7 the four fixes of the second
+round). `docs/03` and `docs/06` are the historical audit of the May-2025 build — do not read them
+unless asked about the old code.
 
 ## What it is
 
@@ -15,18 +16,21 @@ Arabic-only (`ar_SA`, RTL), offline, privacy-first **Android** Quran-memorizatio
 launcher label كتّاب, `version: 1.0.0+1`. Fonts bundled: Cairo (UI), Amiri (Quranic).
 Repo: github.com/yassingamalz/kottab, MIT. iOS/web/desktop folders are untouched scaffolds.
 
-The Quran (114 surahs, 6 236 ayat, Hafs count) is split into **798 fixed verse sets**
-(`QuranData`: whole surah when ≤ 10 ayat, 5-ayat sets when ≤ 50, else 10-ayat sets; id
-`"surah:start-end"`, e.g. `2:11-20`). Every day has three lanes (`SessionType`):
+The Quran (114 surahs, 6 236 ayat, Hafs count) is split into **887 fixed verse sets**
+(`QuranData`: each surah is cut at the rubʿ al-ḥizb starts inside it, then every piece is split into
+equal parts no longer than the surah's set size — whole surah when ≤ 10 ayat, 5 when ≤ 50, else 10;
+id `"surah:start-end"`, e.g. Al-Baqarah `2:1-9`, `2:10-17`, `2:18-25` | `2:26-34`, `2:35-43` | …).
+A rubʿ is always a union of whole sets. Every day has three lanes (`SessionType`):
 `newMemorization` حفظ جديد (green) · `recentReview` مراجعة قريبة (blue) · `oldReview`
-مراجعة بعيدة (purple).
+مراجعة بعيدة (purple). The plan's unit is a **task** (`PlannedTask`): a continuous range of
+contiguous sets of one surah in one lane (e.g. `2:1-25`), recorded as one session.
 
 ## Commands
 
 ```bash
 flutter pub get
 flutter analyze                         # must stay at 0 issues (CI uses --fatal-warnings)
-flutter test                            # 120 tests incl. 57 golden images, ~35–45 s (verified 2026-09-12)
+flutter test                            # 138 tests incl. 59 golden images, ~45 s (verified 2026-09-12)
 flutter test test/engine test/providers # pure Dart, seconds
 flutter test --exclude-tags golden      # what Linux CI runs
 flutter test --tags golden              # pixel comparisons only (Windows only, see below)
@@ -42,14 +46,18 @@ Windows golden job that uploads `test/**/failures/`.
 ```
 main.dart                      ErrorHandler.install → AppStore().load() → KottabApp (MultiProvider,
                                clamps text scale 0.85–1.3, refreshIfDayChanged() on resume)
-data/quran_data.dart           114 surahs + set division; setsForSurah, allSets, findSet, setsInRange, snapRange
-data/quran_divisions.dart      240 rubʿ al-ḥizb starts (Tanzil, CC-BY); rubOf/hizbOf/juzOf, versesToRubEnd
+data/quran_data.dart           114 surahs + rubʿ-aligned set division; setsForSurah, allSets, findSet,
+                               setsInRange, snapRange, remapToCurrentSets (old ids → current sets)
+data/quran_divisions.dart      240 rubʿ al-ḥizb starts (Tanzil, CC-BY); rubStartsIn, rubOf/hizbOf/juzOf,
+                               versesToRubEnd
 data/app_repository.dart       SharedPreferences docs, legacy migration, export/import document
 models/                        VerseSet (full per-set state), MemorizationSession (append-only log),
-                               AppSettings (+PaceUnit), DailyPlan/PlannedTask, PriorKnowledge (+ReachDecision),
+                               AppSettings (+PaceUnit, memorizationDays, reviewWindowRubs), DailyPlan/PlannedTask
+                               (sets → range: id/surahId/startVerse/endVerse), PriorKnowledge (+ReachDecision),
                                User/DailyProgress, Statistics, Achievement, Surah, SessionType
 services/memorization_rules.dart  pure per-set transitions: first contact, graduation streak, lapse, SM-2
-services/scheduler.dart           pure planning: window, three lanes, repeat queue, 7-day projection
+services/scheduler.dart           pure planning: window (ayat/quarters), memorization days, three lanes,
+                                  task grouping, repeat queue, 7-day projection
 services/prior_knowledge_service.dart  snapDown, known sets, apply(), repeatQueueFor, reconcileDecisions
 services/statistics_service.dart  totals, streaks (from distinct session days), weekday pattern
 services/achievement_service.dart 13 achievements (10 app-work ones that ignore prior sets + 3 "past" badges), stable unlock dates
@@ -63,7 +71,8 @@ screens/                       main_screen (4 tabs in IndexedStack + FAB + searc
                                achievements, activity_detail, weekly_detail
 widgets/                       home/* (hero, today_focus→TaskCard, weekly, timeline, achievements,
                                reach_prompt→ReachPromptHost), sessions/* (add_session_modal),
-                               schedule/* (day_schedule, pace_settings), surahs/*, stats/*, shared/*
+                               schedule/* (day_schedule, pace_settings, settings_item: SettingsItem /
+                               SettingsChoice / SettingsWeekdays), surahs/*, stats/*, shared/* (ForwardChevron …)
 config/                        app_colors (AppColors, KottabColors, LaneColors), app_theme (Cairo),
                                lane_styles (SessionTypeStyle.color/icon), launch/error_handler
 utils/                         arabic_numbers, date_formatter, haptics, app_logger
@@ -73,8 +82,9 @@ test/flutter_test_config.dart  loads real Cairo/Amiri/Material-icon fonts before
 
 ## Data flow (never bypass it)
 
-UI → provider → `AppStore.recordSession()` → `Scheduler.laneFor()` decides the lane per covered set
-(the user's label is stored on the session but the engine uses the plan's lane) →
+UI → provider → `AppStore.recordSession()` (a task card records its whole range) →
+`Scheduler.laneFor()` decides the lane per covered set (the user's label is stored on the session
+but the engine uses the plan's lane) →
 `MemorizationRules.applySession()` per set → session appended → `_recomputeDerived()`
 (`Scheduler.buildPlan/buildWeek`, `StatisticsService`, `AchievementService`) → `repository.save*` →
 `notifyListeners()` → providers re-notify → screens rebuild. Screens never trigger refreshes; the
@@ -89,19 +99,31 @@ from the store, never `DateTime.now()` (goldens are deterministic).
 | good / fail quality | ≥ 0.70 counts toward graduation · < 0.50 resets streak, lapses a memorized set, resets SM-2 · 0.50–0.69 neutral |
 | graduation | 3 consecutive good reviews → `memorized` |
 | SM-2 | advances **only** on old-lane reviews: first interval = `oldReviewCycleDays`, then `ceil(interval × EF)`, cap 60 days; fail → 1 day, reps 0; EF floor 1.3, initial 2.5 |
-| defaults | 10 ayat/day (1–30) or 1 rubʿ/day (1–4) · window 20 ayat (5–50) · cycle 5 days (1–30) · reminder 20:00 · light theme · haptics on |
+| defaults | 10 ayat/day (1–30) or 1 rubʿ/day (1–4) · memorization days = every day · window 20 ayat (5–50) or 1 rubʿ (1–4) · cycle 5 days (1–30) · reminder 20:00 · light theme · haptics on |
 
-- **Window** = started sets newest-first by `startedAt`, accumulated while total < `reviewWindowVerses`
-  (the crossing set is included).
+- **Window** = started sets newest-first by `startedAt`: ayat pace — accumulated while total <
+  `reviewWindowVerses` (the crossing set is included; with ~8-ayah sets the default 20 holds three
+  sets, so a set gets three recent reviews and graduates inside the window); ḥizb pace — every
+  started set of the `reviewWindowRubs` most recently started quarters.
+- **Memorization days** (`memorizationDays`, weekday set): the new lane plans only on those days; a
+  set started manually on another day still shows as that day's done new task; reviews every day;
+  empty = review only. Pace label: «١٠ آيات يوميًا» / «١٠ آيات في ٥ أيام أسبوعيًا» / «مراجعة فقط، بلا حفظ جديد».
+- **Tasks are ranges** (`Scheduler.group`): contiguous sets, one surah, one lane, same done state →
+  one `PlannedTask` («البقرة ١-٢٥»); ḥizb pace: never across a rubʿ; old lane, ayat pace: closes at
+  `reviewWindowVerses`. Old-task due date = earliest set. A partly recorded task shows as done part +
+  pending rest. Never split a task in the UI — the modal range stays editable for that.
 - **Day-fixed plan** (`Scheduler.windowSetIdsAt`): today's window is computed over sets started
   *before* today. A set started today is *new* all day and joins the window tomorrow, so recording
   order never changes the plan or a lane colour. Found on the phone 2026-09-12; keep it.
-- **Lanes today**: new = started-today (done) + next not-started sets in mushaf order that fit the
-  target (at least one); recent = window sets (done when `lastReviewAt` is today); old = started sets
-  outside the window whose due date (`nextReviewAt`, else last session + cycle) ≤ today, most overdue
-  first, plus those reviewed today as old.
-- **Ḥizb pace** (`PaceUnit.rub`): target = ayat to the `rubPerDay`-th rubʿ marker from the portion
-  start; `nextNewSets(reachTarget: true)` includes the set that crosses the marker.
+- **Lanes today**: new = started-today (done) + on a memorization day the day's portion: ayat pace
+  → the run of not-started sets whose total is **closest** to `dailyVerseTarget` (ties → fewer, at
+  least one when nothing was started today; «١٠ آيات» ≈ 8–9 a day in Al-Baqarah); recent = window
+  sets (done when `lastReviewAt` is today); old = started sets outside the window whose due date
+  (`nextReviewAt`, else last session + cycle) ≤ today, most overdue first, plus those reviewed today
+  as old.
+- **Ḥizb pace** (`PaceUnit.rub`): the portion = every not-started set that ends before the
+  `rubPerDay`-th rubʿ marker after the portion start (`nextNewSetsToMarker`) — exactly to the marker,
+  known sets in between skipped.
 - **Week projection**: day 0 real; days 1–6 simulate every task done at quality 0.8.
 - **Skipped days**: on day change `_recordMissedDays` writes `0/N` snapshots (last 14 days) so the
   weekly summary keeps the planned tasks; the schedule never loses a task.
@@ -111,16 +133,18 @@ from the store, never `DateTime.now()` (goldens are deterministic).
 - Wizard answers = `surahId → last known ayah`, snapped **down** to a set boundary (Baqarah 205 → 200).
 - Known sets → `memorized` with `priorKnowledge: true`, streak 3, SM-2 rep 1 / interval 30 (so the
   first old review jumps to the 60-day cap). Sets the app already graduated are left alone.
-- Starting point = first not-known set in mushaf order. The last `reviewWindowVerses` ayat before it
-  are seeded into the window (started "yesterday"); every other prior set is spread over the old
-  lane from tomorrow at the window pace.
+- Starting point = first not-known set in mushaf order. One review group before it
+  (`reviewWindowVerses` ayat / `reviewWindowRubs` quarters) is seeded into the window (started
+  "yesterday"); every other prior set is spread over the old lane from tomorrow, one review group a
+  day (`_ReviewGroups` counter in the service).
 - Un-marking a prior set in the settings wizard → `reset()` to not started (sessions stay).
   A lapsed prior set that is re-earned in the app loses the `priorKnowledge` flag.
 - **Reach prompt** (`AppStore.pendingReachPrompt`, `ReachPromptHost` on Home): when the new lane
   reaches a surah with prior sets and no decision, ask once. `repeatFirst` → `repeatQueue` of that
   surah's prior sets, served as *recent* reviews in window-sized chunks while the new lane pauses;
   `continueNew` → skip. The starting surah is never asked (`ReachDecision.windowSeed`);
-  `reconcileDecisions` re-asks surahs whose range changed.
+  `reconcileDecisions` re-asks surahs whose range changed. `repeatChunk` serves one review group a
+  day (ayat or quarters).
 - Achievements (decision Q3): the 10 memorization badges count only sets earned in the app
   (`memorizedSurahIds`/`appVerses` exclude `priorKnowledge`); three badges recognise prior knowledge —
   `prior_start` «بداية من رصيد», `juz_5_any` «خمسة أجزاء», `juz_15_any` «نصف القرآن»
@@ -128,8 +152,10 @@ from the store, never `DateTime.now()` (goldens are deterministic).
 
 ## Storage (SharedPreferences, one JSON string per key)
 
-`kottab.v1.user` (User + dailyProgress snapshots) · `kottab.v1.settings` · `kottab.v1.sets`
-(started sets only, id → VerseSet) · `kottab.v1.sessions` (cap 5 000) · `kottab.v1.achievements`
+`kottab.v1.user` (User + dailyProgress snapshots) · `kottab.v1.settings` (incl. `memorizationDays`
+list, `reviewWindowRubs`) · `kottab.v1.sets` (started sets only, id → VerseSet; ids of an older
+division are remapped onto the overlapping current sets on load — `QuranData.remapToCurrentSets`,
+also for backups and the legacy lists) · `kottab.v1.sessions` (cap 5 000) · `kottab.v1.achievements`
 (id → unlock date) · `kottab.v1.prior_knowledge` (`{version, updatedAt, surahs, reachDecisions,
 repeatQueue, repeatQueuedAt}`) · `kottab.v1.search_history` · `app_initialized` (onboarding, legacy
 name kept). Legacy pre-1.0 keys are migrated once and deleted. Backup document:
@@ -143,34 +169,45 @@ import validates `app`/`format` and replaces everything.
 - Colours: `context.kColors` (`KottabColors` light/dark: background, card, textPrimary/Secondary/
   Tertiary, border, divider, subtleFill, `tint(color)`) — never `Colors.white` etc. Lane colour/icon
   from `SessionTypeStyle` (`lane.color`, `lane.icon`). Brand: primary `#059669`.
+- **RTL glyphs**: Material mirrors `arrow_back/forward` and `chevron_left/right` with the text
+  direction. Back = the default `BackButton` (renders →); the "opens this" affordance at the end of a
+  row = `ForwardChevron` (`Icons.chevron_right`, renders ‹). Never use `arrow_forward` or
+  `chevron_left` for these — that was the inverted-arrows bug of the second round.
+- Counts through `ArabicNumbers` (`formatVerseCount`, `formatDayCount`, `formatTaskCount`,
+  `formatSetCount`: proper singular/dual/plural).
 - Material 3, `fontFamily: 'Cairo'`; every screen must survive 360×640 at 1.3× text without
   overflow (tests enforce it). Cairo's tall metrics decide overflow — test with real fonts.
 - Haptics through `Haptics.selection/impact/success/warning` (gated by the setting; safe in tests).
 - Logging through `AppLogger.d/e` — no `print`.
-- Onboarding steps: tutorial (تخطي) → name (متابعة) → pace «كيف تريد أن تحفظ؟» (متابعة) → prior
-  «هل تحفظ شيئًا من القرآن؟» (`لا، أبدأ من الفاتحة` / `نعم، أحفظ بعض السور` → `PriorKnowledgeWizard`:
-  pick → partial → amounts → summary/تأكيد). Settings entry «ما أحفظه بالفعل» reopens it pre-filled.
+- Onboarding steps: tutorial (تخطي) → name (متابعة) → pace «كيف تريد أن تحفظ؟» (unit, amount,
+  weekday toggles «أيام الحفظ الجديد», متابعة) → prior «هل تحفظ شيئًا من القرآن؟» (`لا، أبدأ من الفاتحة` /
+  `نعم، أحفظ بعض السور` → `PriorKnowledgeWizard`: pick → partial → amounts → summary/تأكيد). Settings
+  entry «ما أحفظه بالفعل» reopens it pre-filled. Schedule tab settings: pace unit, «آيات جديدة في
+  اليوم» / «أرباع الحزب في اليوم», the weekday toggles, «حجم مجموعة المراجعة» (ayat) or «مجموعة
+  المراجعة» (quarters), «دورة المجموعة القديمة».
 - Tabs: الرئيسية · السور · الإحصائيات · الجدول. Modal save button text: حفظ.
 
 ## Tests (`docs/05-TESTING.md`)
 
 | Dir | What |
 |---|---|
-| `test/engine/` | rules (12), scheduler (17), app_store (21), prior_knowledge (11), quran_divisions (4) |
+| `test/engine/` | rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
 | `test/providers/` | settings (13, fake Notification/Backup services by subclassing), search (9) |
 | `test/widgets/app_flow_test.dart` | onboarding → main, tabs light/dark/1.3×, modal round trips (7) |
-| `test/integration/` | 8-day walkthrough through the real UI (3), settings/data/search flows (5), prior-knowledge flows (5) |
-| `test/golden/` | `screens_golden_test.dart` (12 tests, 40 images: every screen light/dark, full pages at 1.3×, onboarding incl. pace/prior, the four wizard steps) + `walkthrough_golden_test.dart` (1 test, 17 images: home morning/evening days 1–8 at 1.25× + the day-8 old-review modal); images in `test/golden/goldens/{screens,walkthrough}/` |
+| `test/integration/` | 9-day walkthrough through the real UI + rest day (4), settings/data/search flows (5), prior-knowledge flows (5) |
+| `test/golden/` | `screens_golden_test.dart` (12 tests, 40 images: every screen light/dark, full pages at 1.3×, onboarding incl. pace/prior, the four wizard steps) + `walkthrough_golden_test.dart` (1 test, 19 images: home morning/evening days 1–9 at 1.25× + the day-9 old-review modal); images in `test/golden/goldens/{screens,walkthrough}/` |
 
 **`AppHarness`** (`test/support/app_harness.dart`) drives the real `KottabApp` on a prefs mock:
 `device(size, textScale)`, `freshInstall()`, `launch(onboarding:, theme:)`, `relaunch()`,
 `resume()` (real lifecycle channel → re-plans the day), `nextDay()`, `later()`, `settle()`,
 `check(step)`/`expectClean()`, `openTab(label)`, `openDrawerItem(title)`, `scrollTo/ToTop/ToEnd`,
-`taskCard(setId)`, `recordTask(setId, quality:, type:)` → `RecordedStep`, `recordAllPending()`.
+`taskCard(taskId)` (a set id or a task range such as `2:1-25`), `recordTask(taskId, quality:, type:)`
+→ `RecordedStep`, `recordAllPending()`.
 **`Walkthrough`** (`test/support/walkthrough.dart`): canonical scenario — install Sun 2026-09-13,
-defaults, name ياسين, 80 % quality, one Baqarah set/day; `install()`, `morning(day)`,
-`completeDay(day)`, `fastForward(day)` (store-only, fast). Day 8: Al-Fatiha returns as an old
-review and graduates; day 9 preview shows `2:1-10` old. Reuse these instead of writing new drivers.
+defaults, name ياسين, 80 % quality, one Baqarah set/day; `ExpectedDay(newTasks:, recent:, old:,
+graduates:)`; `install()`, `morning(day)`, `completeDay(day)`, `fastForward(day)` (store-only, fast).
+Day 4: the recent task `2:1-17` (two sets) and Al-Fatiha graduates; day 5: `2:1-25`; day 9: Al-Fatiha
+returns as an old review (docs/05 § 5.3 has the table). Reuse these instead of writing new drivers.
 
 Golden rules: after **any** UI change run `flutter test`, open `test/golden/failures/*_maskedDiff.png`
 (git-ignored), fix or — only if the change is intended — `flutter test --update-goldens test/golden`.
@@ -206,13 +243,16 @@ Goldens are rasterised on **Windows**; never regenerate them elsewhere. Tag `gol
 
 ## Status snapshot (2026-09-12) — confirm with `git log --oneline -8` and `git status`
 
-Local `main` = `ccfe7b4` (docs/08 features T1–T10 all shipped: haptics `efb7b60`, ḥizb pace
-`fb85047`, prior knowledge `899cdd6`+`7698496`, achievements `3db1cce`, docs/help fold-in `ccfe7b4`).
-`origin/main` is 5 commits behind (owner pushes). Old branches (`feat/production-ready`,
-`docs/project-audit`, `claude/test-gold-integration-*`, `claude/faceless-*`) are fully merged;
-`claude/mobile-ui-color-cycles-*` has one stale docs commit. Analyze clean; 120 tests green.
-README, docs/07 and docs/05 are current with the code. When the numbers change (tests, goldens,
-achievements), update README § Status/Structure, docs/05 § 5.1 and the Commands/Tests sections here.
+Local `main`: docs/08 features T1–T10 shipped (haptics `efb7b60`, ḥizb pace `fb85047`, prior
+knowledge `899cdd6`+`7698496`, achievements `3db1cce`, docs/help fold-in `ccfe7b4`, CLAUDE.md
+`c31fd54`), then the second on-device round (docs/08 § 8.7: RTL arrows, memorization days,
+rubʿ-aligned sets + task ranges, quarter window) on top. `origin/main` is behind (owner pushes). Old
+branches (`feat/production-ready`, `docs/project-audit`, `claude/test-gold-integration-*`,
+`claude/faceless-*`) are fully merged; `claude/mobile-ui-color-cycles-*` has one stale docs commit.
+Analyze clean; 138 tests green. README, docs/07 and docs/05 are current with the code. When the
+numbers change (tests, goldens, achievements), update README § Status/Structure, docs/05 § 5.1 and
+the Commands/Tests sections here. `design/stitch-reference/` is the owner's Stitch UI reference set
+(commit `00d9e9f`) — a design reference, not part of the build.
 
 Backlog (docs/04 § "Still open"): device verification of plugins (notifications, share sheet,
 file picker, links); release signing (`android/app/upload.jks` + `android/key.properties`, owner

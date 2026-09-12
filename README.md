@@ -7,17 +7,19 @@
 [![Platform](https://img.shields.io/badge/Platform-Android-lightgrey.svg)](#building)
 
 Kottab is an Arabic, offline, privacy-first Android app that plans and tracks Quran memorization.
-It splits the Quran into **798 fixed verse sets**, tells you every day what to memorize and what to
-review, and adapts the review schedule to how well each sitting went. It does **not** display the
+It splits the Quran into **887 fixed verse sets** that follow the muṣḥaf's rubʿ al-ḥizb markers,
+tells you on every memorization day what to memorize and every day what to review, and adapts the
+review schedule to how well each sitting went. It does **not** display the
 Quran text — memorize from your mushaf and let Kottab keep the plan.
 
 ## Status
 
 **Rebuilt for production on 2026-09-11** (branch `feat/production-ready`), then extended on
-2026-09-12 with prior knowledge, the ḥizb pace and haptics ([docs/08-NEXT-FEATURES.md](docs/08-NEXT-FEATURES.md)).
+2026-09-12 with prior knowledge, the ḥizb pace and haptics, and corrected after the second on-device
+round (memorization days, one task per continuous range, rubʿ-aligned sets — [docs/08-NEXT-FEATURES.md](docs/08-NEXT-FEATURES.md)).
 The memorization engine, storage and every screen were rewritten after a full audit;
-`flutter analyze` reports no issues and 120 tests cover the engine, the providers, the UI flows, an
-eight-day walkthrough replayed through the real screens and 57 golden images of every screen (see
+`flutter analyze` reports no issues and 138 tests cover the engine, the providers, the UI flows, a
+nine-day walkthrough replayed through the real screens and 59 golden images of every screen (see
 [docs/05-TESTING.md](docs/05-TESTING.md)). Remaining before a store release: verify the plugins on a
 device (notifications, backup share/import) and sign the release — see
 [docs/04-WHAT-IS-MISSING.md](docs/04-WHAT-IS-MISSING.md) § "Still open".
@@ -28,18 +30,20 @@ Every day has three lanes (the classical سَبَق / سَبَقي / مَنزِ�
 
 | Lane | What it contains | Setting |
 |------|------------------|---------|
-| **حفظ جديد** — new | The next sets in mushaf order, as many as fit the day's portion: a number of ayat, or up to the next rubʿ al-ḥizb marker of the muṣḥaf | آيات جديدة يوميًا (1–30) or أرباع الحزب يوميًا (¼–1 ḥizb) |
-| **مراجعة قريبة** — recent | Everything inside the rolling window of the last *N* memorized ayat, reviewed **every day** | حجم مجموعة المراجعة (5–50 ayat) |
+| **حفظ جديد** — new | On your memorization days, the next sets in mushaf order that make up the day's portion: a number of ayat, or exactly up to the next rubʿ al-ḥizb marker of the muṣḥaf | آيات جديدة في اليوم (1–30) or أرباع الحزب في اليوم (¼–1 ḥizb); أيام الحفظ الجديد (any weekdays) |
+| **مراجعة قريبة** — recent | Everything inside the rolling window of the last *N* memorized ayat — or the last *N* quarters with the ḥizb pace — reviewed **every day** | حجم مجموعة المراجعة (5–50 ayat, or ¼–1 ḥizb) |
 | **مراجعة بعيدة** — old | Sets that left the window, scheduled with SM-2: first after the cycle, then at growing intervals (max 60 days); a failed review brings a set back the next day | دورة المجموعة القديمة (1–30 days) |
 
-You rate each sitting from 0 to 100 % in 10 % steps. A set becomes **محفوظ** after three consecutive
-reviews at 70 % or better; a review under 50 % resets the count (and demotes a memorized set).
+Contiguous sets of one surah in the same lane appear as **one task** («البقرة ١-٢٥») and are
+recorded with one tap; with the ḥizb pace a task never crosses a rubʿ marker. You rate each sitting
+from 0 to 100 % in 10 % steps. A set becomes **محفوظ** after three consecutive reviews at 70 % or
+better; a review under 50 % resets the count (and demotes a memorized set).
 
 ## Features
 
 - Home: today's plan with lane rings and completion, weekly rings, activity timeline, achievements
 - Start from what you already memorize (ما أحفظه بالفعل): in onboarding or later from the settings, tick the surahs you know — fully or up to an ayah — and they count as memorized, are reviewed on the spaced cycle, and the new lane continues from the first unknown set; when it reaches a surah you partly know, the app asks once whether to repeat that part first
-- Daily pace in ayat or in quarters of a ḥizb: with the ḥizb pace a day's portion ends at the muṣḥaf's rubʿ marker, in whole sets
+- Pace in ayat or in quarters of a ḥizb, on the weekdays you choose (reviews continue every day); with the ḥizb pace a day's portion ends exactly at the muṣḥaf's rubʿ marker and the review group is counted in quarters
 - Surahs: all 114 surahs, every verse set with its status (incl. محفوظ مسبقًا), graduation progress and next review; tap any set to record it
 - Session sheet: ranges snap to set boundaries, one sitting can cover several sets, engine-suggested lane, notes
 - Schedule: today plus a six-day projection, with the pace, window and cycle settings
@@ -98,11 +102,11 @@ lib/
 ├── config/       colours (light/dark), theme, lane styles, error handler
 └── utils/        Arabic numerals, date formatting, haptics, logger
 test/
-├── engine/       rules, scheduler, divisions, prior knowledge, store (persistence, migration, backup) — 65 tests
+├── engine/       rules, scheduler, divisions, set division, prior knowledge, store (persistence, migration, backup) — 82 tests
 ├── providers/    settings and search providers with fake platform services — 22 tests
 ├── widgets/      end-to-end flows at 360×640 in light and dark — 7 tests
-├── integration/  the eight-day walkthrough, settings/data/search and prior-knowledge flows through the UI — 13 tests
-├── golden/       every screen light/dark and the walkthrough mornings/evenings — 13 tests, 57 images
+├── integration/  the nine-day walkthrough, settings/data/search and prior-knowledge flows through the UI — 14 tests
+├── golden/       every screen light/dark and the walkthrough mornings/evenings — 13 tests, 59 images
 └── support/      AppHarness (drives the real app on a prefs mock), Walkthrough, golden and font helpers
 docs/             purpose, features, audit, roadmap status, testing, review, architecture, next features
 CLAUDE.md         condensed project context for AI-assisted sessions (rules, storage, test harness, conventions)

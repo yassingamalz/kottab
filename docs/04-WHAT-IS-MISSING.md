@@ -88,7 +88,10 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
 1. ~~**Build & install on a device**~~ — done by the owner on 2026-09-12 (debug build, Android); an
    8-day walkthrough with the phone's date moved forward found the mid-day plan change and the
-   achievements-strip overflow, both fixed the same day (see 07 § 7.3 and the tests).
+   achievements-strip overflow, both fixed the same day (see 07 § 7.3 and the tests). A second
+   round the same day asked for four corrections — RTL arrows, memorization days, one task per
+   continuous range, rubʿ-aligned sets — shipped as docs/08 § 8.7; the next device pass should
+   confirm them (the owner's stored test progress is remapped onto the new sets on first launch).
 2. **On-device verification** of: notification permission prompt + daily reminder delivery,
    achievement toast, share-sheet export, file-picker import, external links.
 3. **Release signing** — generate `upload.jks` and `android/key.properties` (owner only).

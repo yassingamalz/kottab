@@ -124,3 +124,91 @@ settings wizard resets those sets to *not started*; drag-and-drop has a tap alte
 A parallel session (`claude/test-gold-integration-92eea6`) is writing integration and golden tests.
 The onboarding flow, the schedule-tab settings and the settings screen change under this feature;
 goldens of those screens will need re-recording after T4/T7/T8 land. Engine tests are additive.
+
+---
+
+## 8.7 Second on-device round — four fixes (requested 2026-09-12, shipped the same day)
+
+The owner's second test on the phone asked for four corrections and a product review ("no new
+features unless clearly necessary for the core purpose"). Spec, decisions and tasks in one place;
+the resulting rules are folded into [07-ARCHITECTURE.md](07-ARCHITECTURE.md) § 7.1 and § 7.3.
+
+### F1 Back arrows follow the RTL layout
+
+Material mirrors `Icons.arrow_back`, `arrow_forward`, `chevron_left` and `chevron_right` with the
+text direction. Two places relied on the *unmirrored* glyph: the prior-knowledge wizard drew its
+back button with `arrow_forward` (mirrored → pointing left, the wrong way) and every tappable row
+(task cards, settings tiles, search results, onboarding choice) used `chevron_left` as its "opens"
+affordance (mirrored → pointing right, i.e. *back*). Rule from now on: the back button is Flutter's
+own `BackButton` / `Icons.arrow_back` (renders → in RTL); the "opens" chevron is the shared
+`ForwardChevron` widget (`Icons.chevron_right`, renders ‹ in RTL, matching «مشاهدة الكل»).
+
+### F2 New material is not forced on every day
+
+`AppSettings.memorizationDays`: the weekdays on which the new lane plans material (`DateTime.weekday`
+values; default all seven). On other days the plan has no new tasks — reviews (recent + old) go on
+every day, and a set the user starts manually on an off day still shows as that day's done new task.
+An empty set is allowed and means "review only". The 7-day projection follows the same rule.
+Chosen with seven toggles (السبت … الجمعة) in the pace settings — onboarding step «كيف تريد أن
+تحفظ؟» and the schedule tab — and spelled out in the pace label («١٠ آيات يوميًا» / «١٠ آيات في ٥
+أيام أسبوعيًا» / «مراجعة فقط، بلا حفظ جديد»).
+
+### F3 One task per continuous range — no 10 + 10
+
+*Problem.* The 20-ayah review group appeared as two 10-ayah cards, and every sitting was recorded set
+by set. *Rule.* The plan's unit is now a **group** (`PlannedTask.sets`): the maximal run of
+contiguous verse sets of one surah, in one lane, with the same done state. A group never crosses a
+surah; with the ḥizb pace it never crosses a rubʿ; old-lane groups in the ayat pace close once they
+hold the review-group size (so a late catch-up is served in review-group-sized cards, not one 60-ayah
+card). The card shows the group range («البقرة ١-٢٥ · مراجعة قريبة · ٢٥ آية»); tapping it records one
+session over the whole group (the range stays editable in the modal, so part of a group can still be
+recorded on its own — the plan then shows the done part and the rest as two groups). Verse sets stay
+the unit of state, of manual recording and of the Surahs tab.
+
+*New-lane rounding (ayat pace).* With sets of uneven size (see F4) the day's portion is the run of
+not-started sets whose total is **closest** to the target (ties → fewer; at least one set when nothing
+was started today), instead of "sets that fit".
+
+### F4 The ḥizb pace follows the muṣḥaf's rubʿ boundaries exactly
+
+*Problem.* Sets were cut every 10 ayat, so a "quarter" ran to the next set boundary past the marker
+(2:1–30 for a rubʿ that ends at 2:25), and the 20-ayah window split a rubʿ arbitrarily.
+
+*Division.* Every surah is first cut at the rubʿ al-ḥizb starts inside it (Tanzil table), and each
+piece is then split into equal parts no longer than the surah's set size (10 ayat for surahs over
+50 ayat, 5 up to 50, the whole surah up to 10). 887 sets (was 798); Al-Baqarah starts 1–9, 10–17,
+18–25 | 26–34, 35–43 | …; the 1-ayah sets of the old division are gone (73:20 remains one set: a
+rubʿ starts at that ayah). Every rubʿ is therefore a union of whole sets and the ḥizb pace fills the
+day's portion exactly to the marker.
+
+*Window in rubʿ.* With the ḥizb pace the review group is measured in quarters:
+`AppSettings.reviewWindowRubs` (1–4, default 1 «ربع حزب»): the window holds every started set of the
+N most recently started rubʿ. Prior knowledge seeds the last N rubʿ before the starting point, spreads
+the rest N rubʿ a day, and the reach-prompt repeat serves N rubʿ a day. (`reviewWindowVerses` keeps
+its role for the ayat pace.)
+
+*Stored ids.* `kottab.v1.sets`, backups and the legacy key lists may hold ids of the old division; on
+load a set whose id no longer exists is remapped onto the new sets it overlaps (the state with the
+largest overlap wins), so no progress is lost.
+
+### Decisions taken without asking (say so if wrong)
+
+| # | Decision |
+|---|----------|
+| D1 | Memorization days are weekdays (a set), not "every N days" or "N days a week" — that is how people plan (e.g. no new material on Friday), it needs no anchor date, and the projection stays exact. |
+| D2 | Zero memorization days is a valid "review only" mode rather than an error. |
+| D3 | Groups are cut at the review-group size only in the **old** lane of the ayat pace; the new and recent lanes are exactly the user's own amounts (daily target, review group) and are never sub-divided. |
+| D4 | The ḥizb-pace review group defaults to **one** rubʿ; with the ayat defaults (10 a day, window 20) a set gets two recent reviews, with the ḥizb defaults a rubʿ gets one — the ḥizb units are already two to three times larger. |
+| D5 | Set pieces inside a rubʿ segment are split **evenly** (25 → 9 + 8 + 8) instead of greedily (10 + 10 + 5), so day-to-day portions stay even; the ayat target is therefore approximate (about 8–9 a day for «١٠ آيات» in Al-Baqarah). Q4 of § 8.5 ("rounded up to whole verse sets") is superseded. |
+| D6 | Session records (`setIds`, ranges) are left as written; only set *state* is remapped. |
+
+### Tasks
+
+| # | Task | Status |
+|---|------|--------|
+| U1 | `ForwardChevron`; wizard back button; every `chevron_left` affordance | ☑ |
+| U2 | `memorizationDays` setting, engine gate, weekday toggles (onboarding + schedule), pace label | ☑ |
+| U3 | Rubʿ-aligned division, id remap on load/import/legacy, division tests | ☑ |
+| U4 | `PlannedTask` groups, `Scheduler` grouping + closest-fit new lane, UI cards/preview/modal, harness | ☑ |
+| U5 | `reviewWindowRubs`: window, prior-knowledge seed/spread, repeat chunk, settings stepper, reach prompt text | ☑ |
+| U6 | Tests rewritten for the new division and groups; goldens re-recorded; docs 07/05, FAQ, tutorial, README | ☑ |

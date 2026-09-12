@@ -7,28 +7,30 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:52 +120: All tests passed!
+00:45 +138: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
-date forward day by day, screenshot before and after recording): the same eight days are now
-replayed through the real screens on every `flutter test`, both as assertions and as images.
+date forward day by day, screenshot before and after recording): the same days — nine of them since
+the rubʿ-aligned sets and the task ranges of the second round (docs/08 § 8.7) — are replayed
+through the real screens on every `flutter test`, both as assertions and as images.
 
 | Layer | File | Tests | What it proves |
 |-------|------|:-----:|----------------|
 | Engine | `test/engine/memorization_rules_test.dart` | 12 | First contact, graduation after 3 good reviews, streak reset, neutral band, lapse, SM-2 intervals/EF/cap, due-date fallback, JSON round trip |
-| Engine | `test/engine/scheduler_test.dart` | 17 | Fresh plan, daily target fitting, day-2 review, rolling window and the move to the old lane, **day-fixed window** (recording order never changes the plan or a lane), done-today old reviews, overdue ordering, `laneFor`, 7/10-day projection, **ḥizb pace** (quarter to the marker with the crossing set, measured from the day's first set, next day finishes its rubʿ, whole ḥizb) |
+| Engine | `test/engine/scheduler_test.dart` | 24 | Fresh plan, the run closest to the target (one task per surah, at least one set), **memorization days** (off day plans reviews only, a set started manually still shows, projection follows the days, review-only mode), **ḥizb pace** (a quarter exactly to the marker, one task per quarter, measured from the day's first set, next day finishes its rubʿ, window in quarters never split, old tasks stop at the markers), day-2 review, rolling window in whole sets and the move to the old lane, **day-fixed window** (recording order never changes the plan or a lane), a partly recorded task splits into done/pending, done-today old reviews, overdue ordering, contiguous due sets as one task closing at the review-group size, `laneFor`, 7/10-day projection |
+| Engine | `test/engine/quran_data_test.dart` | 7 | **The division**: 887 sets cover the Quran contiguously, every rubʿ start opens a set, rubʿ segments split into equal pieces no longer than the set size (Al-Baqarah 1–9/10–17/18–25 …, 100:1-4/5-8/9-11, 73:20 alone), no 1-ayah leftovers; `remapToCurrentSets` keeps current ids, spreads an old 10-ayah set over the sets it overlaps, largest overlap wins, bogus ids dropped |
 | Engine | `test/engine/quran_divisions_test.dart` | 4 | 240 rubʿ starts increasing and inside their surahs, juz anchors (2:142, 8:41, 18:75, 27:56, 46:1, 78:1), rubʿ/ḥizb lookups, ayat to the k-th marker |
-| Engine | `test/engine/prior_knowledge_test.dart` | 11 | Snapping of answers, the Al-Baqarah 200 + Āl ʿImrān 50 example (starting point, window seeds, staggered old lane, SM-2 seed), day-one and day-two plans, re-run keeps/re-spreads schedules and resets un-marked sets, reach decisions; store: persistence and export, reach prompt once, «repeat first» queue at window pace (no SM-2 advance, projection, waits when skipped, resumes new material), «continue», corrections keep app work, lapsed prior set earned back, achievements rule |
-| Store | `test/engine/app_store_test.dart` | 21 | Persistence across reload, range snapping, multi-set sessions, lanes engine-driven, graduation + achievement, streaks/days active, settings drive the plan, pace persists, daily snapshots, skipped days recorded as "0 of N" (on load, on resume, before a session after midnight; limited to 14 days), reset, export → import, foreign-document rejection, legacy migration, stable unlock dates |
+| Engine | `test/engine/prior_knowledge_test.dart` | 12 | Snapping of answers, the Al-Baqarah 202 + Āl ʿImrān 51 example (starting point, 20-ayah window seed, staggered old lane, SM-2 seed), day-one and day-two plans (seed as one task), **ḥizb pace** (seed and spread counted in quarters), re-run keeps/re-spreads schedules and resets un-marked sets, reach decisions; store: persistence and export, reach prompt once, «repeat first» queue at window pace as one task (no SM-2 advance, projection, waits when skipped, resumes new material), «continue», corrections keep app work, lapsed prior set earned back, achievements rule |
+| Store | `test/engine/app_store_test.dart` | 23 | Persistence across reload, range snapping, multi-set sessions, lanes engine-driven, graduation + achievement, streaks/days active, settings drive the plan, pace and quarter window persist, **memorization days persist and are spelled out**, **stored sets of an older division are carried over**, daily snapshots, skipped days recorded as "0 of N" (on load, on resume, before a session after midnight; limited to 14 days), reset, export → import, foreign-document rejection, legacy migration onto the current division, stable unlock dates |
 | Providers | `test/providers/settings_provider_test.dart` | 13 | Reminder scheduled/cancelled from stored settings at start-up, permission denied keeps the toggle off, time change reschedules and persists, achievement toasts obey both toggles, theme/name persist, haptics default/persist/gate, export document + file name, import cancelled / invalid / valid (replaces data, re-syncs reminder), reset restores defaults and keeps onboarding done — with fake notification and backup services |
 | Providers | `test/providers/search_provider_test.dart` | 9 | Hamza/taa-marbuta/tashkeel-insensitive surah search, Arabic or Western digits as surah ids, `١-٧` range hits, status words only for started sets, sessions by notes/lane/surah, blank query clears, result cap, history newest-first/unique/capped/persisted, remove and clear |
 | UI flows | `test/widgets/app_flow_test.dart` | 7 | Onboarding → main; four tabs at 360×640 and at 1.3× text (scrolled to the end) without overflow; dark theme; task card → modal → save; Surahs tab → set → modal; schedule stepper |
-| **Integration** | `test/integration/walkthrough_test.dart` | 3 | **The eight-day walkthrough through the UI** (§5.3): every morning's plan on screen (ids, lanes, colours, subtitles, counters), every recording through the modal (done marks, snackbar, unlocks), the congratulation and tomorrow's preview, streak pill, Al-Fatiha returning purple on day 8 and graduating, statistics/achievements/Surahs/Stats/Schedule tabs afterwards; a day change re-plans on resume, not before; a relaunch keeps everything (and a raised target reopens the day) |
+| **Integration** | `test/integration/walkthrough_test.dart` | 4 | **The nine-day walkthrough through the UI** (§5.3): every morning's plan on screen (task ranges, lanes, colours, subtitles, counters), every recording through the modal as one session per task (done marks, snackbar, graduations, unlocks), the congratulation and tomorrow's preview, streak pill, Al-Fatiha returning purple on day 9, statistics/achievements/Surahs/Stats/Schedule tabs afterwards; a day change re-plans on resume, not before; a relaunch keeps everything (and a raised target reopens the day); a rest day plans reviews only and the schedule tab spells the days out |
 | **Integration** | `test/integration/settings_flow_test.dart` | 5 | Dark mode from the drawer (all tabs, survives relaunch), name dialog updates greeting and drawer, reset with confirm/cancel then the app is like new, window stepper changes today's and tomorrow's reviews on screen, search → surah opens the Surahs tab on that surah / set opens the modal / history |
-| **Integration** | `test/integration/prior_knowledge_flow_test.dart` | 5 | The onboarding question («لا» keeps Al-Fatiha first); «نعم» → the four wizard steps through the screens (pick, move to «جزئيًا», up to 205 → 200, summary) → day-one plan and recordings, Surahs tab, relaunch; reaching Āl ʿImrān asks once and «راجع أولًا» queues it (relaunch, next day); «تابع» skips; the settings entry reopens pre-filled and a correction applies |
-| **Golden** | `test/golden/walkthrough_golden_test.dart` | 1 (17 images) | The phone screenshots, generated: the home screen every morning and evening of the eight days, full page, at the phone's 1.25× font size, plus the modal for the first old review |
-| **Golden** | `test/golden/screens_golden_test.dart` | 12 (41 images) | Every screen at 360×640: the four tabs, the modal (top and bottom), the drawer — light and dark; the four tabs as full pages at 1.3×; home when the day is done; onboarding (tutorial, name, pace in both units, prior-knowledge question); the four wizard steps; settings, appearance, notifications, data; achievements, activity history, week detail; search (empty, results); help, FAQ, about |
+| **Integration** | `test/integration/prior_knowledge_flow_test.dart` | 5 | The onboarding question («لا» keeps Al-Fatiha first); «نعم» → the four wizard steps through the screens (pick, move to «جزئيًا», up to 205 → 202, summary) → day-one plan and recordings (the seed as one task), Surahs tab, relaunch; reaching Āl ʿImrān asks once (the popup names the review-group size) and «راجع أولًا» queues it (relaunch, next day); «تابع» skips; the settings entry reopens pre-filled and a correction applies |
+| **Golden** | `test/golden/walkthrough_golden_test.dart` | 1 (19 images) | The phone screenshots, generated: the home screen every morning and evening of the nine days, full page, at the phone's 1.25× font size, plus the modal for the first old review |
+| **Golden** | `test/golden/screens_golden_test.dart` | 12 (40 images) | Every screen at 360×640: the four tabs, the modal (top and bottom, pre-filled with a two-set task), the drawer — light and dark; the four tabs as full pages at 1.3× (the schedule tab with the weekday toggles); home when the day is done; onboarding (tutorial, name, pace in both units with the memorization days, prior-knowledge question); the four wizard steps; settings, appearance, notifications, data; achievements, activity history, week detail; search (empty, results); help, FAQ, about |
 
 Test doubles: `SharedPreferences.setMockInitialValues({})` for storage, an injected clock
 (`AppStore(clock: () => now)`) for day changes, subclassed `NotificationService` / `BackupService`
@@ -46,7 +48,7 @@ and appeared as soon as the real font was used.
 ## 5.2 How to run
 
 ```bash
-flutter test                           # everything, ~25 s
+flutter test                           # everything, ~45 s
 flutter test test/engine test/providers # pure Dart, ~2 s
 flutter test test/integration          # the walkthrough and the settings flows
 flutter test --tags golden             # pixel comparisons only
@@ -64,23 +66,28 @@ Ubuntu, and the goldens in a separate, informational Windows job that uploads fa
 
 ## 5.3 The walkthrough (`test/support/walkthrough.dart`)
 
-Default settings (10 new ayat/day, 20-ayah window, 5-day cycle), install on Sunday 2026-09-13,
-name "ياسين", every task recorded at the modal's default 80 %. Odd days come back from the
-background (`AppLifecycleState.resumed`), even days cold-start the app from storage.
+Default settings (10 new ayat a day, 20-ayah review group, 5-day cycle, every day a memorization
+day), install on Sunday 2026-09-13, name "ياسين", every task recorded at the modal's default 80 %.
+Odd days come back from the background (`AppLifecycleState.resumed`), even days cold-start the app
+from storage. Al-Baqarah's first rubʿ is cut into 1–9, 10–17 and 18–25, so the 20-ayah window holds
+three sets (the crossing set is included) and shows them as one task; a set therefore gets three
+recent reviews and graduates inside the window.
 
-| Day | Date | New | Recent | Old | Notes |
-|:---:|------|-----|--------|-----|-------|
-| 1 | Sun 13 | 1:1-7 | — | — | `first_session` unlocks; tomorrow preview: 2:1-10 new, 1:1-7 recent |
-| 2 | Mon 14 | 2:1-10 | 1:1-7 | — | |
-| 3 | Tue 15 | 2:11-20 | 1:1-7, 2:1-10 | — | window at the start of the day: 17 ayat |
-| 4 | Wed 16 | 2:21-30 | 2:1-10, 2:11-20 | — | Al-Fatiha left the window; recording the new set first keeps both reviews |
-| 5 | Thu 17 | 2:31-40 | 2:11-20, 2:21-30 | — | |
-| 6 | Fri 18 | 2:41-50 | 2:21-30, 2:31-40 | — | |
-| 7 | Sat 19 | 2:51-60 | 2:31-40, 2:41-50 | — | `streak_7` unlocks on the first session |
-| 8 | Sun 20 | 2:61-70 | 2:41-50, 2:51-60 | **1:1-7** | due 5 days after its day-3 review; third good review → memorized, `fatiha` unlocks; next old review 25 Sept |
-| 9 | Mon 21 | 2:71-80 | 2:51-60, 2:61-70 | 2:1-10 | shown in day 8's tomorrow preview |
+| Day | Date | New | Recent (one task per range) | Old | Notes |
+|:---:|------|-----|-----------------------------|-----|-------|
+| 1 | Sun 13 | 1:1-7 | — | — | `first_session` unlocks; tomorrow preview: 2:1-9 new, 1:1-7 recent |
+| 2 | Mon 14 | 2:1-9 | 1:1-7 | — | |
+| 3 | Tue 15 | 2:10-17 | 1:1-7, 2:1-9 | — | window at the start of the day: 16 ayat |
+| 4 | Wed 16 | 2:18-25 | 1:1-7, 2:1-17 | — | recording the new set first keeps both reviews; Al-Fatiha's third good review → memorized, `fatiha` unlocks |
+| 5 | Thu 17 | 2:26-34 | 2:1-25 | — | Al-Fatiha left the window; 2:1-9 graduates |
+| 6 | Fri 18 | 2:35-43 | 2:10-34 | — | 2:10-17 graduates |
+| 7 | Sat 19 | 2:44-51 | 2:18-43 | — | `streak_7` unlocks on the first session; 2:18-25 graduates |
+| 8 | Sun 20 | 2:52-59 | 2:26-51 | — | 2:26-34 graduates |
+| 9 | Mon 21 | 2:60-67 | 2:35-59 | **1:1-7** | due 5 days after its day-4 review, on time (purple); next old review 26 Sept; 2:35-43 graduates |
+| 10 | Tue 22 | 2:68-74 | 2:44-67 | 2:1-9 | shown in day 9's tomorrow preview |
 
-After day 8: 7 ayat memorized, 70 in progress, 22 sessions (14 reviews), streak 8, 8 active days.
+After day 9: 50 ayat memorized (Al-Fatiha + Al-Baqarah 1–43), 24 in progress, 20 sessions
+(11 reviews), streak 9, 9 active days.
 
 The driver (`test/support/app_harness.dart`) launches `KottabApp` on a prefs mock, taps cards,
 saves the modal, moves the clock, resumes or relaunches, scrolls lazy lists to the end and collects
@@ -97,6 +104,11 @@ in milliseconds for tests that only need it (goldens, settings flows).
 | Search flow | Tapping a surah result closed search but did not switch tabs (`findAncestorStateOfType` from a sibling route) | `MainScreen` awaits the search route's result and navigates |
 | Search flow | Surahs far down the list (e.g. يس) were expanded but never scrolled to — the lazy row was not built yet | Jump near the row first, then align it |
 | Goldens (determinism) | "آخر جلسة"/"المراجعة القادمة"/"آخر نشاط" used the wall clock instead of the app clock | `now` passed from the store |
+
+Second on-device round (2026-09-12, docs/08 § 8.7): the inverted arrows, the 10 + 10 split of the
+review group and the ḥizb portion overshooting the marker were all found on the phone, not by the
+suite — the goldens faithfully showed what the code did. The re-derived walkthrough (§ 5.3) and the
+new scheduler/division tests now pin the corrected behaviour.
 
 ## 5.5 Not covered yet
 

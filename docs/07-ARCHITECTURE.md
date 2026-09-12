@@ -1,16 +1,19 @@
 # 7. Architecture (current)
 
-**State as of 2026-09-11, branch `feat/production-ready`.** This document describes the app as it
-is *now*; documents 03 and 06 record the state it was rebuilt from.
+**State as of 2026-09-12 (after the second on-device round, docs/08 § 8.7).** This document
+describes the app as it is *now*; documents 03 and 06 record the state it was rebuilt from.
 
-## 7.1 Product decisions (agreed 2026-09-11)
+## 7.1 Product decisions (agreed 2026-09-11, extended 2026-09-12)
 
 | Question | Decision |
 |----------|----------|
-| Daily review scheduling | **Rolling window + SM-2.** New material fills the daily ayat target in mushaf order; everything inside the rolling window of the last *N* memorized ayat is reviewed **every day**; sets that leave the window come due on SM-2 dates whose base interval is the "old-review cycle" and which grow with good quality and shrink on failure. |
+| Daily review scheduling | **Rolling window + SM-2.** New material fills the day's target in mushaf order; everything inside the rolling window of the last *N* memorized ayat (or the last *N* quarters with the ḥizb pace) is reviewed **every day**; sets that leave the window come due on SM-2 dates whose base interval is the "old-review cycle" and which grow with good quality and shrink on failure. |
 | When is a set "memorized"? | **Three consecutive good reviews** (≥ 70 %). A review < 50 % resets the count; a memorized set that scores < 50 % lapses back to *in progress*. |
 | Progression through the Quran | **Mushaf order only** for the automatic plan (الفاتحة → البقرة …). Any set can still be recorded manually from the Surahs tab and enters the review cycle. |
 | Recording a session | **Range snaps to verse-set boundaries**; one session may cover several whole sets and every covered set is updated. The engine suggests the lane (new / recent / old); the label stays editable and is stored on the session. |
+| Which days bring new material? | **The user's memorization days** (`memorizationDays`, default every day). Reviews run every day; the new lane plans only on those days; an empty set means "review only". |
+| The unit shown and recorded | **A task is a continuous range**, not a set: contiguous sets of one surah in one lane and state (one rubʿ at most with the ḥizb pace; old-lane ranges close at the review-group size in the ayat pace). One tap records one session over the whole range. Sets remain the unit of state. |
+| Set boundaries | **Cut at the rubʿ al-ḥizb starts**, then into equal pieces no longer than the surah's set size (887 sets). A rubʿ is always a union of whole sets, so the ḥizb pace ends exactly at the muṣḥaf's marker and the review group in quarters never splits one. |
 
 Fixed constants (deliberately not user settings): good = 0.7, fail = 0.5, reviews to graduate = 3,
 SM-2 minimum EF = 1.3, maximum interval = 60 days. Quality is chosen in 10 % steps.
@@ -20,7 +23,8 @@ SM-2 minimum EF = 1.3, maximum interval = 60 days. Quality is chosen in 10 % ste
 ```
 lib/
 ├── data/
-│   ├── quran_data.dart        114 surahs, Hafs ayah counts, fixed verse-set division (798 sets), range snapping
+│   ├── quran_data.dart        114 surahs, Hafs ayah counts, rubʿ-aligned verse-set division (887 sets), range
+│   │                          snapping, remap of stored ids from an older division
 │   ├── quran_divisions.dart   240 rubʿ al-ḥizb starts (Tanzil metadata, CC-BY): juz/ḥizb/rubʿ lookups
 │   └── app_repository.dart    SharedPreferences JSON documents, legacy migration, export/import document
 ├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationSession (log), AppSettings
@@ -28,7 +32,8 @@ lib/
 │                              Statistics (derived), Achievement, SessionType
 ├── services/
 │   ├── memorization_rules.dart  pure state transitions for one set (graduation streak, lapse, SM-2)
-│   ├── scheduler.dart           pure planning: window, three lanes, pace target, repeat queue, 7-day projection
+│   ├── scheduler.dart           pure planning: window (ayat or quarters), memorization days, three lanes,
+│   │                            task ranges, pace target, repeat queue, 7-day projection
 │   ├── prior_knowledge_service.dart  wizard answers → set state (known sets, window seed, staggered old lane)
 │   ├── statistics_service.dart  totals, streaks, days active, weekday pattern from the session log
 │   ├── achievement_service.dart 13 rule-based achievements with stable unlock dates
@@ -63,8 +68,31 @@ memorized set lapses to `inProgress`); 0.5–0.69 → no change. Streak reaching
 `ceil(interval × EF)`, capped at 60 days; failure: interval = 1 day, repetitions reset;
 `EF' = EF + 0.1 − (5 − g)(0.08 + 0.02(5 − g))`, floor 1.3; `nextReviewAt = today + interval`.
 
-**Window** = started sets sorted newest first by `startedAt`, accumulated while the running total of
-ayat is below `reviewWindowVerses` (the set that crosses the limit is included).
+**Verse sets** (`QuranData`): every surah is first cut at the rubʿ al-ḥizb starts inside it, and
+each piece is split into equal parts no longer than the surah's set size (10 ayat for surahs over
+50 ayat, 5 up to 50, the whole surah up to 10) — Al-Baqarah 1–9, 10–17, 18–25 | 26–34, 35–43 | …,
+887 sets in all. Every rubʿ is a union of whole sets. Sets stay the unit of state, of manual
+recording and of the Surahs tab. Ids stored by an older division (`kottab.v1.sets`, backups, the
+legacy lists) are carried over on load: the state is copied onto every current set the old range
+overlaps, the largest overlap winning (`QuranData.remapToCurrentSets`).
+
+**Window** (`Scheduler.windowSetIds`): started sets sorted newest first by `startedAt`; with the
+ayat pace, accumulated while the running total of ayat is below `reviewWindowVerses` (the set that
+crosses the limit is included); with the ḥizb pace, every started set of the `reviewWindowRubs`
+most recently started quarters.
+
+**Memorization days** (`AppSettings.memorizationDays`, `DateTime.weekday` values, default all): the
+new lane plans material only on those days; a set the user starts on another day still shows as
+that day's done new task. Reviews are planned every day. An empty set means "review only". The
+week projection follows the same rule.
+
+**Tasks are ranges** (`PlannedTask.sets`, built by `Scheduler.group`): after the lanes are decided
+per set, contiguous sets of one surah in the same lane and done state are shown as one task
+(«البقرة ١-٢٥ · مراجعة قريبة · ٢٥ آية»); with the ḥizb pace a task never crosses a rubʿ marker; old-lane
+tasks in the ayat pace close once they hold `reviewWindowVerses` ayat, so a late catch-up is served
+in review-group-sized tasks. Tapping a task records one session over its whole range (the modal
+keeps the range editable); a partly recorded task shows as its done part and its pending rest. An
+old-lane task's due date is the earliest of its sets.
 
 **A day's plan is fixed at the start of the day** (`Scheduler.windowSetIdsAt`): the window used for
 *today* is computed over sets started **before** today, so a set started today is today's *new*
@@ -74,11 +102,13 @@ planned recent review nor relabels it as an old (purple) one — and `laneFor` /
 same day-based lane as the cards on screen (found on-device 2026-09-12, fixed the same day).
 
 **Today's plan**
-- *New*: sets started today (done) + next not-started sets in mushaf order while they fit in the
-  day's target (at least one when nothing was started today). The target is `dailyVerseTarget` ayat,
-  or — with the ḥizb pace (`paceUnit = rub`) — the ayat from the day's first new set to the
-  `rubPerDay`-th rubʿ marker (`QuranDivisions.versesToRubEnd`), filled with whole sets including the
-  one that crosses the marker. While a prior-knowledge repeat queue is active the new lane pauses.
+- *New*: sets started today (done) + — on a memorization day — the next not-started sets in mushaf
+  order that make up the day's portion. Ayat pace: the run whose total is **closest** to
+  `dailyVerseTarget` (ties → fewer sets; at least one when nothing was started today — sets are
+  uneven now, so «١٠ آيات» is about 8–9 a day in Al-Baqarah). Ḥizb pace (`paceUnit = rub`): every
+  not-started set that ends before the `rubPerDay`-th rubʿ marker after the day's first new set
+  (`Scheduler.nextNewSetsToMarker`) — exactly to the marker, known sets in between simply skipped.
+  While a prior-knowledge repeat queue is active the new lane pauses.
 - *Recent*: window sets not started today; done when `lastReviewAt` is today.
 - *Old*: started sets outside the window whose due date (`nextReviewAt`, or last session + cycle
   when never scheduled) is today or earlier, most overdue first; sets reviewed today as old stay
@@ -88,15 +118,16 @@ same day-based lane as the cards on screen (found on-device 2026-09-12, fixed th
 الإعدادات → ما أحفظه بالفعل): a known set (whole sets only — the entered ayah snaps down) becomes
 `memorized` with the `priorKnowledge` marker, streak 3 and an SM-2 seed of repetition 1 / 30 days
 (its first old review jumps to the 60-day cap). The starting point is the first unknown set in
-mushaf order; the known tail before it, up to `reviewWindowVerses` ayat, is seeded into the window
-(started "yesterday", newest closest to the start) so day one repeats it as recent reviews; every
-other prior set gets a `nextReviewAt` spread from tomorrow at the review-window pace. Correcting
-the answers keeps future schedules, re-spreads overdue ones and resets un-marked prior sets to *not
-started*. When the new lane first plans a set of a surah with prior sets, the home tab asks once
-(«راجع ما أحفظه أولًا» / «تابع الحفظ الجديد»); the repeat answer queues the surah's prior sets as
-recent reviews, `reviewWindowVerses` ayat a day (`Scheduler.repeatChunk`), pauses new material, and
-the queue is pruned on each day change. A lapsed prior set that graduates again in the app loses the
-marker. Memorization achievements ignore prior sets; three badges recognise them.
+mushaf order; the known tail before it — one review group: `reviewWindowVerses` ayat, or
+`reviewWindowRubs` quarters with the ḥizb pace — is seeded into the window (started "yesterday",
+newest closest to the start) so day one repeats it as recent reviews; every other prior set gets a
+`nextReviewAt` spread from tomorrow, one review group a day. Correcting the answers keeps future
+schedules, re-spreads overdue ones and resets un-marked prior sets to *not started*. When the new
+lane first plans a set of a surah with prior sets, the home tab asks once («راجع ما أحفظه أولًا» /
+«تابع الحفظ الجديد»); the repeat answer queues the surah's prior sets as recent reviews, one review
+group a day (`Scheduler.repeatChunk`), pauses new material, and the queue is pruned on each day
+change. A lapsed prior set that graduates again in the app loses the marker. Memorization
+achievements ignore prior sets; three badges recognise them.
 
 **Week projection**: day 0 is the real plan; days 1–6 simulate every task being completed at good
 quality and re-plan.
@@ -106,8 +137,8 @@ quality and re-plan.
 | Key | Content |
 |-----|---------|
 | `kottab.v1.user` | `User`: id, name, createdAt, `dailyProgress[]` snapshots (tasksDone/tasksTotal/versesCovered per day); a day skipped after the last activity gets a `0/N` snapshot on the next day change (`AppStore._recordMissedDays`, last 14 days), so the weekly summary counts its planned tasks |
-| `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, paceUnit (`ayat` \| `rub`), rubPerDay, reviewWindowVerses, oldReviewCycleDays, themeMode, notification toggles, reminder time, hapticsEnabled |
-| `kottab.v1.sets` | map id → `VerseSet` JSON, **started sets only** (`prior: true` on prior-knowledge sets) |
+| `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, paceUnit (`ayat` \| `rub`), rubPerDay, memorizationDays (weekday list; missing = every day), reviewWindowVerses, reviewWindowRubs, oldReviewCycleDays, themeMode, notification toggles, reminder time, hapticsEnabled |
+| `kottab.v1.sets` | map id → `VerseSet` JSON, **started sets only** (`prior: true` on prior-knowledge sets); ids of an older division are remapped on load |
 | `kottab.v1.prior_knowledge` | `PriorKnowledge`: surah → last known ayah, updatedAt, reach decisions per surah, repeat queue + queuedAt |
 | `kottab.v1.sessions` | append-only `MemorizationSession[]`, capped at 5 000 |
 | `kottab.v1.achievements` | id → unlock date |
@@ -134,6 +165,9 @@ priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Impo
 - Fonts: Cairo 400–700 and Amiri bundled; no network access anywhere in the app.
 - Haptics: Flutter's `HapticFeedback` through `Haptics` (selection ticks, save impact, double tap
   on milestones, heavy tap before destructive confirms), gated by `hapticsEnabled`.
+- RTL glyphs: Material mirrors its directional icons with the text direction, so the back button is
+  Flutter's own `BackButton` (renders →) and every "opens this" row affordance is the shared
+  `ForwardChevron` (`Icons.chevron_right`, renders ‹) — never `arrow_forward` / `chevron_left`.
 - Muṣḥaf divisions: Tanzil.net metadata (CC-BY), credited in «عن التطبيق».
 - iOS/web/desktop: folders are Flutter scaffolds only; untested (see open items).
 
@@ -142,7 +176,7 @@ priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Impo
 ```bash
 flutter pub get
 flutter analyze            # 0 issues expected
-flutter test               # 120 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
+flutter test               # 138 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
 flutter test --update-goldens test/golden   # after an intended UI change (same OS: Windows)
 flutter build apk --debug
 ```
