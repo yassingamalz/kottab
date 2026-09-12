@@ -4,6 +4,7 @@ import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/shared/circle_progress.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 
 /// One verse set: status chip, graduation progress, review count and last
 /// session. Tapping opens the session modal pre-filled with this set.
@@ -119,7 +120,7 @@ class VerseSetCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.chevron_left, color: colors.textTertiary),
+              const ForwardChevron(),
             ],
           ),
         ),

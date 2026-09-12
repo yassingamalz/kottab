@@ -186,11 +186,8 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('ما أحفظه بالفعل'),
-          leading: IconButton(
-            tooltip: 'رجوع',
-            icon: const Icon(Icons.arrow_forward),
-            onPressed: _saving ? null : _back,
-          ),
+          // Flutter's back glyph mirrors with the text direction (→ in RTL).
+          leading: BackButton(onPressed: _saving ? null : _back),
           actions: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

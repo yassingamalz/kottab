@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/settings_provider.dart';
+import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
 import 'package:kottab/screens/settings/appearance_settings.dart';
 import 'package:kottab/screens/settings/data_settings.dart';
 import 'package:kottab/screens/settings/notification_settings.dart';
-import 'package:kottab/providers/app_store.dart';
-import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
 import 'package:kottab/services/prior_knowledge_service.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -178,7 +179,7 @@ class _Tile extends StatelessWidget {
         ),
         title: Text(title),
         subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: Icon(Icons.chevron_left, color: colors.textTertiary),
+        trailing: const ForwardChevron(),
         onTap: onTap,
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 
 class SeeAllButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -33,11 +34,7 @@ class SeeAllButton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          Icon(
-            Icons.chevron_right, // Changed from chevron_left to chevron_right for correct RTL display
-            size: 18, // Increased icon size
-            color: color ?? AppColors.primary,
-          ),
+          ForwardChevron(size: 18, color: color ?? AppColors.primary),
         ],
       ),
     );

@@ -6,6 +6,7 @@ import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/search_provider.dart';
 import 'package:kottab/screens/activity_detail_screen.dart';
 import 'package:kottab/widgets/sessions/session_modal_launcher.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:provider/provider.dart';
 
 /// Search over surahs, verse sets and the session log. Pops with the surah
@@ -191,7 +192,7 @@ class _ResultTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left, color: colors.textTertiary),
+              const ForwardChevron(),
             ],
           ),
         ),

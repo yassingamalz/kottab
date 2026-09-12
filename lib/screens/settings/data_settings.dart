@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/settings_provider.dart';
-import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:provider/provider.dart';
 
 class DataSettings extends StatefulWidget {
@@ -139,7 +140,7 @@ class _DataSettingsState extends State<DataSettings> {
           subtitle: Text(subtitle),
           trailing: _busy
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : Icon(Icons.chevron_left, color: colors.textTertiary),
+              : const ForwardChevron(),
           onTap: onTap,
         ),
       );

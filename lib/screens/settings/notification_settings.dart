@@ -3,6 +3,7 @@ import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:provider/provider.dart';
 
 class NotificationSettings extends StatelessWidget {
@@ -76,7 +77,7 @@ class NotificationSettings extends StatelessWidget {
               leading: const Icon(Icons.schedule),
               title: const Text('وقت التذكير'),
               subtitle: Text(timeLabel),
-              trailing: Icon(Icons.chevron_left, color: colors.textTertiary),
+              trailing: const ForwardChevron(),
               onTap: () async {
                 final picked = await showTimePicker(
                   context: context,
