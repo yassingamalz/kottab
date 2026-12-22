@@ -28,7 +28,9 @@ class NotificationSettings extends StatelessWidget {
     }) {
       final isEnabled = onChanged != null;
       return Container(
-        padding: const EdgeInsets.all(16),
+        // 6 instead of 16: the switch brings its own 48 px touch height.
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        constraints: const BoxConstraints(minHeight: 72),
         child: Row(
           children: [
             Expanded(
@@ -48,7 +50,7 @@ class NotificationSettings extends StatelessWidget {
                 ],
               ),
             ),
-            CustomSwitch(value: value, onChanged: onChanged),
+            CustomSwitch(value: value, onChanged: onChanged, label: title),
           ],
         ),
       );

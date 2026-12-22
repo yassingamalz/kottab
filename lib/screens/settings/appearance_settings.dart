@@ -129,6 +129,7 @@ class AppearanceSettings extends StatelessWidget {
                     ),
                   ),
                   CustomSwitch(
+                    label: 'الاهتزاز عند التفاعل',
                     value: settings.hapticsEnabled,
                     onChanged: (v) async {
                       await settings.setHapticsEnabled(v);
