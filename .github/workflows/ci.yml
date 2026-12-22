@@ -32,6 +32,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Keeps the build libraries between runs: Maven Central refuses
+          # runners that download them too often (429).
+          cache: gradle
       - run: flutter build apk --debug
 
   # Same OS family as the machine the images were generated on, and the same

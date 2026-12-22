@@ -30,7 +30,7 @@ contiguous sets of one surah in one lane (e.g. `2:1-25`), recorded as one sessio
 ```bash
 flutter pub get
 flutter analyze                         # must stay at 0 issues (CI uses --fatal-warnings)
-flutter test                            # 271 tests incl. 86 golden images, ~75 s (verified 2026-12-22)
+flutter test                            # 276 tests incl. 86 golden images, ~75 s (verified 2026-12-22)
 flutter test test/engine test/providers # pure Dart, seconds
 flutter test --exclude-tags golden      # what Linux CI runs
 flutter test --tags golden              # pixel comparisons only (Windows only, see below)
@@ -220,7 +220,7 @@ import validates `app`/`format` and replaces everything (`AppRepository.replaceA
 | `test/engine/` | dst (6), day_order (14), import_recovery (10), quran_text (6), mistakes (15), wording (3), review_rules (14), rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
 | `test/providers/` | settings (15, fakes in `test/support/fake_*.dart`), search (9) |
 | `test/widgets/app_flow_test.dart` | onboarding → main, tabs light/dark/1.3×, modal round trips (7) |
-| `test/widgets/` (others) | contrast (6), custom_switch (3), rtl_arrows (2), fab_overlap (5), prior_wizard (7), notification_icon (1), art (1) |
+| `test/widgets/` (others) | contrast (6), custom_switch (3), rtl_arrows (2), fab_overlap (5), prior_wizard (7), notification_icon (1), launcher_icon (5), art (1) |
 | `test/integration/` | recitation mistakes (7), everyday flows: search, onboarding, small phones, keyboard (15), unreadable data (11), notification permission (2), 9-day walkthrough through the real UI + rest day (4), settings/data/search flows (5), prior-knowledge flows (5) |
 | `test/golden/` | `screens_golden_test.dart` (15 tests, 67 images: every screen light/dark, full pages at 1.3×, onboarding incl. pace/prior, the four wizard steps) + `walkthrough_golden_test.dart` (1 test, 19 images: home morning/evening days 1–9 at 1.25× + the day-9 old-review modal); images in `test/golden/goldens/{screens,walkthrough}/` |
 
@@ -287,7 +287,7 @@ knowledge `899cdd6`+`7698496`, achievements `3db1cce`, docs/help fold-in `ccfe7b
 rubʿ-aligned sets + task ranges, quarter window) on top. `origin/main` is behind (owner pushes). Old
 branches (`feat/production-ready`, `docs/project-audit`, `claude/test-gold-integration-*`,
 `claude/faceless-*`) are fully merged; `claude/mobile-ui-color-cycles-*` has one stale docs commit.
-Analyze clean; 255 non-golden tests green. README, docs/07 and docs/05 are current with the code. When the
+Analyze clean; 260 non-golden tests green. README, docs/07 and docs/05 are current with the code. When the
 numbers change (tests, goldens, achievements), update README § Status/Structure, docs/05 § 5.1 and
 the Commands/Tests sections here. `design/stitch-reference/` is the owner's Stitch UI reference set
 (commit `00d9e9f`) — a design reference, not part of the build.
