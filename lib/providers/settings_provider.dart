@@ -141,6 +141,13 @@ class SettingsProvider extends ChangeNotifier {
   Future<bool> exportData() =>
       _backup.exportToShareSheet(_store.exportJson(), _store.now);
 
+  /// Shares the kept copies of damaged documents, as they were found.
+  Future<bool> shareUnreadableData() => _backup.shareDocument(
+        {'app': 'kottab-unreadable', 'documents': _store.unreadableCopies},
+        fileName: 'kottab-unreadable.json',
+        subject: 'بيانات تالفة من كتّاب',
+      );
+
   /// Picks a backup file and replaces all data with it.
   Future<ImportOutcome> importData() async {
     _lastImportError = null;

@@ -6,6 +6,7 @@ import 'package:kottab/main.dart';
 import 'package:kottab/models/memorization_session.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/services/backup_service.dart';
 import 'package:kottab/services/notification_service.dart';
 import 'package:kottab/widgets/home/today_focus.dart';
 import 'package:kottab/widgets/sessions/add_session_modal.dart';
@@ -40,6 +41,10 @@ class AppHarness {
   /// which finds no plugin under `flutter test` and reports "unavailable".
   NotificationService? notifications;
 
+  /// Stand in for the share sheet and file picker, and for the storage.
+  BackupService? backup;
+  AppRepository? repository;
+
   final List<String> _exceptions = [];
 
   /// Framework errors (overflows, unhandled exceptions) collected so far,
@@ -65,8 +70,9 @@ class AppHarness {
   static void freshInstall() => SharedPreferences.setMockInitialValues({});
 
   /// Starts the app on whatever is in storage (a "cold start"). Returns the
-  /// store so tests can also read state directly.
-  Future<AppStore> launch({bool onboarding = false, ThemeMode? theme}) async {
+  /// store so tests can also read state directly. [onboarding] null: as
+  /// stored, like `main()`.
+  Future<AppStore> launch({bool? onboarding = false, ThemeMode? theme}) async {
     // Tear the previous tree down first: `pumpWidget` would otherwise
     // update the existing `KottabApp` element in place (same type, same
     // position) and keep its providers, screens and scroll offsets alive.
@@ -74,12 +80,12 @@ class AppHarness {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     }
-    final s = AppStore(repository: AppRepository(), clock: () => now);
+    final s = AppStore(repository: repository ?? AppRepository(), clock: () => now);
     await s.load();
     if (theme != null) await s.updateSettings((c) => c.copyWith(themeMode: theme));
     _store = s;
     _launches += 1;
-    await tester.pumpWidget(KottabApp(key: ValueKey('launch $_launches'), store: s, showOnboarding: onboarding, notifications: notifications));
+    await tester.pumpWidget(KottabApp(key: ValueKey('launch $_launches'), store: s, showOnboarding: onboarding, notifications: notifications, backup: backup));
     await settle();
     return s;
   }

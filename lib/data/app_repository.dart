@@ -57,6 +57,16 @@ class ImportFormatException implements Exception {
   String toString() => message;
 }
 
+/// Thrown by [AppRepository.load] when stored documents cannot be read. The
+/// originals are untouched and copied aside ([AppRepository.unreadableCopies]).
+class UnreadableDataException implements Exception {
+  /// Storage keys of the damaged documents.
+  final List<String> documents;
+  const UnreadableDataException(this.documents);
+  @override
+  String toString() => 'Unreadable documents: ${documents.join(', ')}';
+}
+
 /// SharedPreferences-backed storage with JSON documents per concern.
 class AppRepository {
   static const String keyUser = 'kottab.v1.user';
@@ -69,6 +79,9 @@ class AppRepository {
 
   /// Kept under its legacy name so existing installs skip onboarding.
   static const String keyOnboardingDone = 'app_initialized';
+
+  /// Prefix of the copies of unreadable documents (a list per document).
+  static const String unreadablePrefix = 'kottab.unreadable.';
 
   static const int maxStoredSessions = 5000;
   static const int exportFormatVersion = 1;
@@ -87,8 +100,13 @@ class AppRepository {
 
   // ---------------------------------------------------------------- load
 
-  Future<AppSnapshot> load({required DateTime now}) async {
+  /// Reads everything. When a document, or an item in it, is damaged, a copy
+  /// is kept and [UnreadableDataException] is thrown: carrying on with an
+  /// empty document would let the next save overwrite the damaged one. With
+  /// [acceptUnreadable] the readable part is returned and saved instead.
+  Future<AppSnapshot> load({required DateTime now, bool acceptUnreadable = false}) async {
     final prefs = await _p;
+    final damaged = <String>{};
     final hasLegacyUser = !prefs.containsKey(keyUser) && prefs.containsKey(_legacyUser);
     if (hasLegacyUser ||
         prefs.containsKey(_legacyMemorized) ||
@@ -96,18 +114,19 @@ class AppRepository {
       await _migrateLegacy(prefs, now);
     }
 
-    final user = _readJson(prefs, keyUser, User.fromJson) ?? User.create(now: now);
+    final user = _readJson(prefs, keyUser, User.fromJson, damaged) ?? User.create(now: now);
     final settings =
-        _readJson(prefs, keySettings, AppSettings.fromJson) ?? const AppSettings();
+        _readJson(prefs, keySettings, AppSettings.fromJson, damaged) ?? const AppSettings();
 
     final stored = <VerseSet>[];
-    final setsRaw = _readJson<Map<String, dynamic>>(prefs, keySets, (j) => j);
+    final setsRaw = _readJson<Map<String, dynamic>>(prefs, keySets, (j) => j, damaged);
     if (setsRaw != null) {
       for (final entry in setsRaw.entries) {
         try {
           stored.add(VerseSet.fromJson(entry.value as Map<String, dynamic>));
         } catch (e) {
-          AppLogger.e('Skipping corrupt set ${entry.key}', error: e);
+          AppLogger.e('Corrupt set ${entry.key}', error: e);
+          damaged.add(keySets);
         }
       }
     }
@@ -115,26 +134,31 @@ class AppRepository {
     final sets = QuranData.remapToCurrentSets(stored);
 
     final sessions = <MemorizationSession>[];
-    final sessionsRaw = _readJsonList(prefs, keySessions);
+    final sessionsRaw = _readJsonList(prefs, keySessions, damaged);
     for (final item in sessionsRaw) {
       try {
         sessions.add(MemorizationSession.fromJson(item as Map<String, dynamic>));
       } catch (e) {
-        AppLogger.e('Skipping corrupt session', error: e);
+        AppLogger.e('Corrupt session', error: e);
+        damaged.add(keySessions);
       }
     }
     sessions.sort((a, b) => a.date.compareTo(b.date));
 
     final unlocked = <String, DateTime>{};
-    final unlockedRaw = _readJson<Map<String, dynamic>>(prefs, keyAchievements, (j) => j);
+    final unlockedRaw = _readJson<Map<String, dynamic>>(prefs, keyAchievements, (j) => j, damaged);
     unlockedRaw?.forEach((id, value) {
-      final d = DateTime.tryParse(value as String? ?? '');
-      if (d != null) unlocked[id] = d;
+      final d = value is String ? DateTime.tryParse(value) : null;
+      if (d != null) {
+        unlocked[id] = d;
+      } else {
+        damaged.add(keyAchievements);
+      }
     });
 
-    final prior = _readJson(prefs, keyPriorKnowledge, PriorKnowledge.fromJson) ?? PriorKnowledge.none;
+    final prior = _readJson(prefs, keyPriorKnowledge, PriorKnowledge.fromJson, damaged) ?? PriorKnowledge.none;
 
-    return AppSnapshot(
+    final snapshot = AppSnapshot(
       user: user,
       settings: settings,
       sets: sets,
@@ -142,6 +166,34 @@ class AppRepository {
       achievementsUnlockedAt: unlocked,
       priorKnowledge: prior,
     );
+    if (damaged.isNotEmpty) {
+      for (final key in damaged) {
+        await _keepUnreadable(prefs, key);
+      }
+      if (!acceptUnreadable) throw UnreadableDataException(damaged.toList());
+      await saveAll(snapshot);
+    }
+    return snapshot;
+  }
+
+  /// Puts the raw text of [key] aside, once per distinct content.
+  Future<void> _keepUnreadable(SharedPreferences prefs, String key) async {
+    final raw = '${prefs.get(key)}';
+    final copies = prefs.getStringList('$unreadablePrefix$key') ?? const [];
+    if (copies.contains(raw)) return;
+    if (!await prefs.setStringList('$unreadablePrefix$key', [...copies, raw])) {
+      throw StateError('No copy of $key could be kept');
+    }
+  }
+
+  /// Damaged documents found so far: storage key → raw texts, oldest first.
+  Future<Map<String, List<String>>> unreadableCopies() async {
+    final prefs = await _p;
+    return {
+      for (final key in prefs.getKeys())
+        if (key.startsWith(unreadablePrefix))
+          key.substring(unreadablePrefix.length): prefs.getStringList(key) ?? const [],
+    };
   }
 
   // ---------------------------------------------------------------- save
@@ -299,6 +351,7 @@ class AppRepository {
         }
       } catch (e) {
         AppLogger.e('Legacy user unreadable, starting fresh', error: e);
+        await _keepUnreadable(prefs, _legacyUser);
       }
     }
 
@@ -359,24 +412,31 @@ class AppRepository {
 
   // -------------------------------------------------------------- helpers
 
-  T? _readJson<T>(SharedPreferences prefs, String key, T Function(Map<String, dynamic>) parse) {
-    final raw = prefs.getString(key);
-    if (raw == null || raw.isEmpty) return null;
+  T? _readJson<T>(
+    SharedPreferences prefs,
+    String key,
+    T Function(Map<String, dynamic>) parse,
+    Set<String> damaged,
+  ) {
+    final raw = prefs.get(key);
+    if (raw == null || raw == '') return null;
     try {
-      return parse(jsonDecode(raw) as Map<String, dynamic>);
+      return parse(jsonDecode(raw as String) as Map<String, dynamic>);
     } catch (e) {
       AppLogger.e('Corrupt document $key', error: e);
+      damaged.add(key);
       return null;
     }
   }
 
-  List<dynamic> _readJsonList(SharedPreferences prefs, String key) {
-    final raw = prefs.getString(key);
-    if (raw == null || raw.isEmpty) return const [];
+  List<dynamic> _readJsonList(SharedPreferences prefs, String key, Set<String> damaged) {
+    final raw = prefs.get(key);
+    if (raw == null || raw == '') return const [];
     try {
-      return jsonDecode(raw) as List<dynamic>;
+      return jsonDecode(raw as String) as List<dynamic>;
     } catch (e) {
       AppLogger.e('Corrupt list $key', error: e);
+      damaged.add(key);
       return const [];
     }
   }

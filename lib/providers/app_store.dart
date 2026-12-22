@@ -56,7 +56,18 @@ class AppStore extends ChangeNotifier {
 
   bool get isLoaded => _isLoaded;
   bool get isLoading => _isLoading;
+
+  /// Set when the stored data could not be read. The store then holds no
+  /// data, and the app shows `LoadErrorScreen` instead of its screens, so
+  /// nothing can be saved over what is there.
   Object? get loadError => _loadError;
+
+  bool _onboardingDone = false;
+  bool get onboardingDone => _onboardingDone;
+
+  /// Copies of damaged documents that are kept on the device.
+  Map<String, List<String>> _unreadable = const {};
+  Map<String, List<String>> get unreadableCopies => _unreadable;
 
   User _user = User.create();
   AppSettings _settings = const AppSettings();
@@ -109,19 +120,24 @@ class AppStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- load
 
-  Future<void> load() async {
+  /// [acceptUnreadable]: go on with what is readable (the user's decision on
+  /// the error screen); a copy of the damaged documents is kept.
+  Future<void> load({bool acceptUnreadable = false}) async {
     if (_isLoading) return;
     _isLoading = true;
-    _loadError = null;
     notifyListeners();
     try {
-      final snapshot = await repository.load(now: now);
+      // First: an import from the error screen must not lead to onboarding.
+      _onboardingDone = await repository.isOnboardingDone();
+      final snapshot = await repository.load(now: now, acceptUnreadable: acceptUnreadable);
       _apply(snapshot);
       await _startDay(now);
       _isLoaded = true;
+      _loadError = null;
     } catch (e, st) {
       AppLogger.e('Failed to load app data', error: e, stackTrace: st);
       _loadError = e;
+      _isLoaded = false;
       _apply(AppSnapshot(
         user: User.create(now: now),
         settings: const AppSettings(),
@@ -129,10 +145,18 @@ class AppStore extends ChangeNotifier {
         sessions: const [],
         achievementsUnlockedAt: {},
       ));
-      _isLoaded = true;
     } finally {
+      await _refreshUnreadable();
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _refreshUnreadable() async {
+    try {
+      _unreadable = await repository.unreadableCopies();
+    } catch (e) {
+      AppLogger.e('Unreadable copies not available', error: e);
     }
   }
 
@@ -464,6 +488,7 @@ class AppStore extends ChangeNotifier {
     ));
     await repository.saveUser(_user);
     await repository.saveSettings(_settings);
+    await _refreshUnreadable();
     notifyListeners();
   }
 
@@ -476,6 +501,9 @@ class AppStore extends ChangeNotifier {
     await repository.clearAll();
     await repository.saveAll(incoming);
     _apply(incoming);
+    _isLoaded = true;
+    _loadError = null;
+    await _refreshUnreadable();
     notifyListeners();
   }
 }

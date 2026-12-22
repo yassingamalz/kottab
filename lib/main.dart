@@ -10,8 +10,10 @@ import 'package:kottab/providers/search_provider.dart';
 import 'package:kottab/providers/session_provider.dart';
 import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/providers/statistics_provider.dart';
+import 'package:kottab/screens/load_error_screen.dart';
 import 'package:kottab/screens/main_screen.dart';
 import 'package:kottab/screens/onboarding_screen.dart';
+import 'package:kottab/services/backup_service.dart';
 import 'package:kottab/services/notification_service.dart';
 import 'package:provider/provider.dart';
 
@@ -25,20 +27,22 @@ Future<void> main() async {
 
   final store = AppStore();
   await store.load();
-  final onboardingDone = await store.repository.isOnboardingDone();
 
-  runApp(KottabApp(store: store, showOnboarding: !onboardingDone));
+  runApp(KottabApp(store: store));
 }
 
-/// Root widget. [store] must already be loaded.
+/// Root widget. [store] must already be loaded (or have failed to).
 class KottabApp extends StatefulWidget {
   final AppStore store;
-  final bool showOnboarding;
+
+  /// Null: as stored.
+  final bool? showOnboarding;
 
   /// Replaced in tests.
   final NotificationService? notifications;
+  final BackupService? backup;
 
-  const KottabApp({super.key, required this.store, this.showOnboarding = false, this.notifications});
+  const KottabApp({super.key, required this.store, this.showOnboarding, this.notifications, this.backup});
 
   @override
   State<KottabApp> createState() => _KottabAppState();
@@ -51,13 +55,22 @@ class _KottabAppState extends State<KottabApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _settings = SettingsProvider(widget.store, notifications: widget.notifications);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _settings.initNotifications());
+    _settings = SettingsProvider(widget.store, notifications: widget.notifications, backup: widget.backup);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initNotifications());
+    widget.store.addListener(_initNotifications);
+  }
+
+  /// Not before the settings are known: with unreadable data the reminder
+  /// stays as it was last scheduled.
+  void _initNotifications() {
+    if (!widget.store.isLoaded) return;
+    widget.store.removeListener(_initNotifications);
+    _settings.initNotifications();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
+    if (state != AppLifecycleState.resumed || !widget.store.isLoaded) return;
     widget.store.refreshIfDayChanged();
     _settings.initNotifications().then((_) => _settings.refreshPermission());
   }
@@ -65,6 +78,7 @@ class _KottabAppState extends State<KottabApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.store.removeListener(_initNotifications);
     _settings.dispose();
     super.dispose();
   }
@@ -106,7 +120,11 @@ class _KottabAppState extends State<KottabApp> with WidgetsBindingObserver {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: widget.showOnboarding ? const OnboardingScreen() : const MainScreen(),
+            home: widget.store.loadError != null
+                ? const LoadErrorScreen()
+                : widget.showOnboarding ?? !widget.store.onboardingDone
+                    ? const OnboardingScreen()
+                    : const MainScreen(),
             // Honour the system font size, within a range the layouts can take.
             builder: (context, child) => MediaQuery.withClampedTextScaling(
               minScaleFactor: 0.85,

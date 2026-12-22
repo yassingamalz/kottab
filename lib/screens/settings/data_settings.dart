@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
@@ -36,6 +37,13 @@ class _DataSettingsState extends State<DataSettings> {
         if (!ok) {
           showCustomSnackBar(
               context: context, message: 'تعذّر إنشاء ملف النسخة الاحتياطية', type: SnackBarType.error);
+        }
+      });
+
+  Future<void> _shareUnreadable() => _run(() async {
+        final ok = await context.read<SettingsProvider>().shareUnreadableData();
+        if (!ok && mounted) {
+          showCustomSnackBar(context: context, message: 'تعذّر إنشاء الملف', type: SnackBarType.error);
         }
       });
 
@@ -250,6 +258,17 @@ class _DataSettingsState extends State<DataSettings> {
                       onTap: _import,
                     ),
                     Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
+                    if (context.watch<AppStore>().unreadableCopies.isNotEmpty) ...[
+                      actionRow(
+                        icon: Icons.warning_amber_rounded,
+                        iconColor: AppColors.amber,
+                        bgColor: colors.tint(AppColors.amber),
+                        title: 'مشاركة البيانات التالفة',
+                        subtitle: 'نسخة محفوظة مما تعذّرت قراءته',
+                        onTap: _shareUnreadable,
+                      ),
+                      Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
+                    ],
                     actionRow(
                       icon: Icons.delete_sweep,
                       iconColor: Theme.of(context).colorScheme.error,

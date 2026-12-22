@@ -4,32 +4,11 @@ import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/settings_provider.dart';
-import 'package:kottab/services/backup_service.dart';
 import 'package:kottab/utils/haptics.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_backup.dart';
 import '../support/fake_notifications.dart';
-
-/// Stands in for the share sheet and the file picker.
-class FakeBackup extends BackupService {
-  const FakeBackup(this.picked, {this.shared = true});
-
-  final Map<String, dynamic>? picked;
-  final bool shared;
-
-  static final List<Map<String, dynamic>> exported = [];
-  static final List<String> exportedNames = [];
-
-  @override
-  Future<bool> exportToShareSheet(Map<String, dynamic> document, DateTime now) async {
-    exported.add(document);
-    exportedNames.add(fileNameFor(now));
-    return shared;
-  }
-
-  @override
-  Future<Map<String, dynamic>?> pickBackupDocument() async => picked;
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,11 +17,11 @@ void main() {
   late AppStore store;
   late FakeNotifications notifications;
 
-  Future<SettingsProvider> provider({Map<String, dynamic>? picked, bool shared = true}) async {
+  Future<SettingsProvider> provider({Map<String, dynamic>? picked, bool available = true}) async {
     store = AppStore(repository: AppRepository(), clock: () => now);
     await store.load();
     notifications = FakeNotifications();
-    return SettingsProvider(store, notifications: notifications, backup: FakeBackup(picked, shared: shared));
+    return SettingsProvider(store, notifications: notifications, backup: FakeBackup(picked, available: available));
   }
 
   setUp(() {
@@ -169,7 +148,7 @@ void main() {
     });
 
     test('export reports failure when the share sheet is unavailable', () async {
-      final p = await provider(shared: false);
+      final p = await provider(available: false);
       expect(await p.exportData(), isFalse);
     });
 
