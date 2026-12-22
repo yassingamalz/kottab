@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:45 +242: All tests passed!
+00:45 +268: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -33,12 +33,14 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | Engine | `test/engine/import_recovery_test.dart` | 10 | Import killed, or refused by the device, while writing the user, the sets, the sessions or the mistakes: afterwards the data is all new or all old; an unusable file changes nothing; nothing stays pending |
 | Engine | `test/engine/wording_test.dart` | 3 | Spelling of الانفطار/الانشقاق, count forms (last two digits, dual, genitive) |
 | Engine | `test/engine/review_rules_test.dart` | 14 | The rules of docs/08 § 8.8: same-day repeats worth a quarter, SM-2 one step a day; the real daily amount; the first pass over 30 juz in the chosen days, stored, re-spread only when changed; the daily cap: never reached without a break, backlog gone within ten days after 14 off, the plan fixed while recording |
+| Engine | `test/engine/day_order_test.dart` | 11 | Recording in any order leaves the day's plan as it was (ḥizb portion, daily cap); prior knowledge confirmed again keeps today's review and a running repeat; the history agrees with Home after a change, a skipped day, midnight, an import; dates of the badges |
 | Engine | `test/engine/quran_text_test.dart` | 6 | The Quran text: checksum of every character, notice, ayah counts, what is shown equals the file, basmalas, letters join back to every word, a glyph for every sign |
 | Engine | `test/engine/mistakes_test.dart` | 15 | States day by day, one entry a day, taking back, clock change; parts and replaced words; restart, backup, damaged document, unknown kinds; plan untouched; suggestions and names for every letter of the Quran |
 | UI | `test/widgets/prior_wizard_test.dart` | 7 | A missing amount is asked for, one-set surahs, Back through the wizard and onboarding, every surah name in full at 1× and 1.3×, first-pass length |
 | UI | `test/widgets/art_test.dart` | 1 | Every picture named in `Art` exists and every file in `assets/art` is used |
 | Platform | `test/widgets/notification_icon_test.dart` | 1 | The notification drawable exists and is kept by the shrinker |
 | **Integration** | `test/integration/unreadable_data_test.dart` | 11 | A truncated document (each kind), one damaged set, storage that does not open: the error screen, untouched originals, the kept copy; retry, import, share, continue |
+| **Integration** | `test/integration/everyday_flows_test.dart` | 15 | Wizard search in Arabic digits and without hamza, search history after a reset, name and pace in onboarding, 320×568 and 360×640 with the keyboard open, split screen |
 | **Integration** | `test/integration/mistakes_flow_test.dart` | 7 | Real taps on the drawn words: word, letter with two mistakes, replaced word, forgotten part, whole ayah, free text; followed over days until corrected and deleted; covered text; ignoring the feature changes nothing; the longest ayah and word at 1.3×, light and dark; TalkBack labels |
 | **Integration** | `test/integration/notification_permission_test.dart` | 2 | The system question comes once, at the end of onboarding; after a refusal the settings show off + banner and follow the system when the user returns |
 | Accessibility | `test/widgets/contrast_test.dart` | 6 | Palette (`ink`, `fill`, greys) and every label on every screen, light and dark: 4.5:1 for text, 3:1 for icons |

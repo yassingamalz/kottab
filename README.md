@@ -19,7 +19,7 @@ follows each mistake until it is corrected.
 2026-09-12 with prior knowledge, the ḥizb pace and haptics, and corrected after the second on-device
 round (memorization days, one task per continuous range, rubʿ-aligned sets — [docs/08-NEXT-FEATURES.md](docs/08-NEXT-FEATURES.md)).
 The memorization engine, storage and every screen were rewritten after a full audit;
-`flutter analyze` reports no issues and 242 tests cover the engine, the providers, the UI flows, a
+`flutter analyze` reports no issues and 268 tests cover the engine, the providers, the UI flows, a
 nine-day walkthrough replayed through the real screens and 86 golden images of every screen (see
 [docs/05-TESTING.md](docs/05-TESTING.md)). Remaining before a store release: verify the plugins on a
 device (notifications, backup share/import) and sign the release — see
@@ -105,10 +105,10 @@ lib/
 ├── config/       colours (light/dark), theme, lane styles, error handler
 └── utils/        Arabic numerals, date formatting, haptics, logger
 test/
-├── engine/       rules, scheduler, divisions, set division, prior knowledge, store (persistence, migration, backup, recovery), Quran text, mistakes, clock changes — 136 tests
+├── engine/       rules, scheduler, divisions, set division, prior knowledge, store (persistence, migration, backup, recovery), Quran text, mistakes, the order of a day, clock changes — 147 tests
 ├── providers/    settings and search providers with fake platform services — 24 tests
 ├── widgets/      end-to-end flows at 360×640 in light and dark, contrast, switch, arrows, the wizard — 32 tests
-├── integration/  the nine-day walkthrough, settings/data/search and prior-knowledge flows, permission, damaged data and mistakes through the UI — 34 tests
+├── integration/  the nine-day walkthrough, settings/data/search and prior-knowledge flows, permission, damaged data, mistakes and small phones through the UI — 49 tests
 ├── golden/       every screen light/dark and the walkthrough mornings/evenings — 16 tests, 86 images
 └── support/      AppHarness (drives the real app on a prefs mock), Walkthrough, golden and font helpers
 docs/             purpose, features, audit, roadmap status, testing, review, architecture, next features

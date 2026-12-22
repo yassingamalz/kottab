@@ -272,3 +272,26 @@ session; a letter-for-letter kind was added; no label جلي/خفي; Amiri rathe
 at run time (Android already refuses a changed APK), only in the tests.
 
 Later, if missed: a suggested quality, sharing the weak spots with a teacher.
+
+## 8.10 A full test as a user (2026-12-22)
+
+All features were tried in many combinations: order of recording, breaks, every weekday choice, screen sizes,
+random taps. Fixed, each with a test that failed before:
+
+| Found | Now |
+|---|---|
+| Ḥizb pace: recording a later surah planned up to 227 tasks for today; the second quarter first brought a third | The portion is measured from the first set not started this morning |
+| Recording one old review could move another out of today (daily cap) | A set reviewed today keeps its place in the queue |
+| Confirming the wizard again undid today's review and dropped a running repeat | Both stay; a surah whose range changed is still asked again |
+| Weekly ring different from Home after a change of pace or prior knowledge | Today's entry follows the plan |
+| Skipped days: wrong number during a repeat, missing after midnight with the app open or after an import | Closed first, with the plan they had |
+| Badges of prior knowledge got a new date every day | The date is kept at once; the next session still announces them |
+| Wizard search without «٣٦» or «الاعراف»; search history left after a reset; onboarding kept a name taken back and lost the pace on «تخطي»; «١ سور»; a 25-digit amount | Fixed |
+| Overflow at 320 px, with the keyboard in the wizard, in split screen | Fixed; while searching, the wizard shows only the field and the results |
+
+**To decide (what counts as memorized):** (a) confirming the wizard again turns a forgotten prior set back to
+memorized; proposal: only surahs the user changed are touched. (b) Marking a surah that is in progress and
+unmarking it sets it to *not started*; proposal: it goes back to what it was before.
+
+Left as they are: statistics count reviews by the label the user chose; a daily amount above the review
+group leaves part of yesterday's material without a near review; a session cannot be edited.

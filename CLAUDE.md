@@ -30,7 +30,7 @@ contiguous sets of one surah in one lane (e.g. `2:1-25`), recorded as one sessio
 ```bash
 flutter pub get
 flutter analyze                         # must stay at 0 issues (CI uses --fatal-warnings)
-flutter test                            # 242 tests incl. 86 golden images, ~75 s (verified 2026-12-22)
+flutter test                            # 268 tests incl. 86 golden images, ~75 s (verified 2026-12-22)
 flutter test test/engine test/providers # pure Dart, seconds
 flutter test --exclude-tags golden      # what Linux CI runs
 flutter test --tags golden              # pixel comparisons only (Windows only, see below)
@@ -127,9 +127,11 @@ from the store, never `DateTime.now()` (goldens are deterministic).
   as old.
 - **Ḥizb pace** (`PaceUnit.rub`): the portion = every not-started set that ends before the
   `rubPerDay`-th rubʿ marker after the portion start (`nextNewSetsToMarker`) — exactly to the marker,
-  known sets in between skipped.
+  known sets in between skipped. The start is the first set not started *this morning* (mushaf order):
+  recording the portion in another order, or a later surah, does not move it.
 - **Daily cap** (`Scheduler.oldReviewCap`): old reviews beyond it wait for the next days
-  (`DailyPlan.deferredVerses`); a normal day never reaches it. Must not read anything a recording changes.
+  (`DailyPlan.deferredVerses`); a normal day never reaches it. Must not read anything a recording changes: a
+  set reviewed today keeps this morning's place in the queue (`VerseSet.dueBeforeReview`).
 - **Real amount**: `Scheduler.realDailyVerses` under the ayat stepper, because sets are never split.
 - **Week projection**: day 0 real; days 1–6 simulate every task done at quality 0.8.
 - **Skipped days**: on day change `_recordMissedDays` writes `0/N` snapshots (last 14 days) so the
@@ -213,11 +215,11 @@ import validates `app`/`format` and replaces everything (`AppRepository.replaceA
 
 | Dir | What |
 |---|---|
-| `test/engine/` | dst (6), import_recovery (10), quran_text (6), mistakes (15), wording (3), review_rules (14), rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
+| `test/engine/` | dst (6), day_order (11), import_recovery (10), quran_text (6), mistakes (15), wording (3), review_rules (14), rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
 | `test/providers/` | settings (15, fakes in `test/support/fake_*.dart`), search (9) |
 | `test/widgets/app_flow_test.dart` | onboarding → main, tabs light/dark/1.3×, modal round trips (7) |
 | `test/widgets/` (others) | contrast (6), custom_switch (3), rtl_arrows (2), fab_overlap (5), prior_wizard (7), notification_icon (1), art (1) |
-| `test/integration/` | recitation mistakes (7), unreadable data (11), notification permission (2), 9-day walkthrough through the real UI + rest day (4), settings/data/search flows (5), prior-knowledge flows (5) |
+| `test/integration/` | recitation mistakes (7), everyday flows: search, onboarding, small phones, keyboard (15), unreadable data (11), notification permission (2), 9-day walkthrough through the real UI + rest day (4), settings/data/search flows (5), prior-knowledge flows (5) |
 | `test/golden/` | `screens_golden_test.dart` (15 tests, 67 images: every screen light/dark, full pages at 1.3×, onboarding incl. pace/prior, the four wizard steps) + `walkthrough_golden_test.dart` (1 test, 19 images: home morning/evening days 1–9 at 1.25× + the day-9 old-review modal); images in `test/golden/goldens/{screens,walkthrough}/` |
 
 **`AppHarness`** (`test/support/app_harness.dart`) drives the real `KottabApp` on a prefs mock:
@@ -266,6 +268,8 @@ Goldens are rasterised on **Windows**; never regenerate them elsewhere. Tag `gol
 
 ## Status snapshot (2026-12-22) — confirm with `git log --oneline -8` and `git status`
 
+Branch `fix/qa-round` (on top of `feat/mistakes`): the bugs of a full test as a user, docs/08 § 8.10.
+
 Branch `feat/mistakes` (on top of `feat/redesign`): recitation mistakes, docs/08 § 8.9.
 
 Branch `feat/redesign` (on top of `fix/release-blockers`): the four rules, the fixes and the redesign of docs/08 § 8.8.
@@ -281,7 +285,7 @@ knowledge `899cdd6`+`7698496`, achievements `3db1cce`, docs/help fold-in `ccfe7b
 rubʿ-aligned sets + task ranges, quarter window) on top. `origin/main` is behind (owner pushes). Old
 branches (`feat/production-ready`, `docs/project-audit`, `claude/test-gold-integration-*`,
 `claude/faceless-*`) are fully merged; `claude/mobile-ui-color-cycles-*` has one stale docs commit.
-Analyze clean; 226 non-golden tests green. README, docs/07 and docs/05 are current with the code. When the
+Analyze clean; 252 non-golden tests green. README, docs/07 and docs/05 are current with the code. When the
 numbers change (tests, goldens, achievements), update README § Status/Structure, docs/05 § 5.1 and
 the Commands/Tests sections here. `design/stitch-reference/` is the owner's Stitch UI reference set
 (commit `00d9e9f`) — a design reference, not part of the build.

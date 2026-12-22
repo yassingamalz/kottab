@@ -103,5 +103,9 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
    until then). The goldens changed by the 2026-12-22 fixes must be regenerated on Windows.
 7. **Mistakes (docs/08 § 8.9), before a release:** someone who knows the Quran compares sample pages with a
    printed muṣḥaf; a teacher reads the list of kinds and the suggestions per letter.
-8. **Phase 3 features** (muṣḥaf pages, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
+8. **More than 5 000 sessions** (years of use): the oldest ones are not stored, so the totals shrink at the
+   next start (`AppRepository.maxStoredSessions`).
+9. **Prior knowledge, to decide:** confirming the wizard again makes a forgotten set «محفوظ» again; marking a
+   surah by mistake and unmarking it loses the progress it had in the app (docs/08 § 8.10).
+10. **Phase 3 features** (muṣḥaf pages, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
 8. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).
