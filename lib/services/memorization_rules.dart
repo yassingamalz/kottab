@@ -16,6 +16,10 @@ class MemorizationRules {
   /// Consecutive good reviews needed for `inProgress` → `memorized`.
   static const int reviewsToGraduate = 3;
 
+  /// A good review on a day that already had a session of the set has a low
+  /// value: it takes this many of them to count as one review.
+  static const int repeatsPerReview = 4;
+
   static const double minEasiness = 1.3;
   static const double initialEasiness = 2.5;
 
@@ -76,11 +80,19 @@ class MemorizationRules {
     }
 
     // Graduation streak.
+    // Only the first session of a day counts in full.
+    final repeated = isSameDay(set.lastReviewAt, at);
     var streak = set.successStreak;
+    var repeats = set.repeatCount;
     if (q >= goodQuality) {
-      streak += 1;
+      if (repeated) {
+        repeats += 1;
+      } else {
+        streak += 1;
+      }
     } else if (q < failQuality) {
       streak = 0;
+      repeats = 0;
     }
 
     var status = set.status;
@@ -90,19 +102,18 @@ class MemorizationRules {
       // Lapse: back to in-progress until it is re-earned.
       status = MemorizationStatus.inProgress;
       clearMemorized = true;
-      streak = 0;
     } else if (status == MemorizationStatus.inProgress &&
-        streak >= reviewsToGraduate) {
+        streak * repeatsPerReview + repeats >= reviewsToGraduate * repeatsPerReview) {
       status = MemorizationStatus.memorized;
       memorizedAt = at;
     }
 
-    // SM-2 — old lane only.
+    // SM-2 — old lane only, one step a day; a failed repeat still resets it.
     var ef = set.easinessFactor;
     var rep = set.repetitionCount;
     var interval = set.intervalDays;
     DateTime? next = set.nextReviewAt;
-    if (asOldReview) {
+    if (asOldReview && (!repeated || q < failQuality)) {
       final grade = (q * 5).round().clamp(0, 5);
       if (q >= failQuality) {
         interval = rep == 0 ? oldReviewCycleDays : (interval * ef).ceil();
@@ -129,6 +140,7 @@ class MemorizationRules {
       sessionCount: set.sessionCount + 1,
       qualitySum: set.qualitySum + q,
       successStreak: streak,
+      repeatCount: repeats,
       easinessFactor: ef,
       repetitionCount: rep,
       intervalDays: interval,

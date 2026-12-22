@@ -41,12 +41,21 @@ class PriorKnowledge {
   final List<String> repeatQueue;
   final DateTime? repeatQueuedAt;
 
+  /// How many days the first review of everything known takes, as chosen in
+  /// the wizard; null = one review group a day.
+  final int? firstPassDays;
+
+  /// Ayat an average day of that first pass brings (see `Scheduler.oldReviewCap`).
+  final int firstPassDailyVerses;
+
   const PriorKnowledge({
     this.knownUpTo = const {},
     this.updatedAt,
     this.reachDecisions = const {},
     this.repeatQueue = const [],
     this.repeatQueuedAt,
+    this.firstPassDays,
+    this.firstPassDailyVerses = 0,
   });
 
   static const none = PriorKnowledge();
@@ -69,6 +78,8 @@ class PriorKnowledge {
       reachDecisions: reachDecisions ?? this.reachDecisions,
       repeatQueue: repeatQueue ?? this.repeatQueue,
       repeatQueuedAt: clearRepeatQueuedAt ? null : (repeatQueuedAt ?? this.repeatQueuedAt),
+      firstPassDays: firstPassDays,
+      firstPassDailyVerses: firstPassDailyVerses,
     );
   }
 
@@ -79,6 +90,8 @@ class PriorKnowledge {
         'reachDecisions': {for (final e in reachDecisions.entries) '${e.key}': e.value.name},
         'repeatQueue': repeatQueue,
         'repeatQueuedAt': repeatQueuedAt?.toIso8601String(),
+        if (firstPassDays != null) 'firstPassDays': firstPassDays,
+        if (firstPassDailyVerses > 0) 'firstPassDailyVerses': firstPassDailyVerses,
       };
 
   factory PriorKnowledge.fromJson(Map<String, dynamic> json) {
@@ -101,6 +114,8 @@ class PriorKnowledge {
       reachDecisions: decisions,
       repeatQueue: [for (final id in (json['repeatQueue'] as List? ?? const [])) id as String],
       repeatQueuedAt: date('repeatQueuedAt'),
+      firstPassDays: json['firstPassDays'] as int?,
+      firstPassDailyVerses: json['firstPassDailyVerses'] as int? ?? 0,
     );
   }
 

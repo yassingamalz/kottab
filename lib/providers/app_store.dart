@@ -1,3 +1,4 @@
+import 'dart:math' show max;
 import 'package:flutter/foundation.dart';
 import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/data/quran_data.dart';
@@ -240,7 +241,12 @@ class AppStore extends ChangeNotifier {
     var changed = false;
     while (day.isBefore(end)) {
       if (_user.progressOn(day) == null) {
-        final plan = Scheduler.buildPlan(day: day, allSets: _allSets, settings: _settings);
+        final plan = Scheduler.buildPlan(
+          day: day,
+          allSets: _allSets,
+          settings: _settings,
+          firstPassDailyVerses: _prior.firstPassDailyVerses,
+        );
         if (plan.totalTasks > 0) {
           _user = _user.withDailyProgress(DailyProgress(
             date: day,
@@ -274,12 +280,14 @@ class AppStore extends ChangeNotifier {
       allSets: _allSets,
       settings: _settings,
       repeatQueue: _prior.repeatQueue,
+      firstPassDailyVerses: _prior.firstPassDailyVerses,
     );
     _weekPlan = Scheduler.buildWeek(
       today: today,
       allSets: _allSets,
       settings: _settings,
       repeatQueue: _prior.repeatQueue,
+      firstPassDailyVerses: _prior.firstPassDailyVerses,
     );
     _stats = StatisticsService.compute(surahs: _surahs, sessions: _sessions, now: today);
     _achievements = AchievementService.evaluate(
@@ -389,23 +397,47 @@ class AppStore extends ChangeNotifier {
 
   // ----------------------------------------------------- prior knowledge
 
+  static Map<int, int> _snapped(Map<int, int> knownUpTo) => {
+        for (final e in knownUpTo.entries)
+          if (QuranData.isValidSurahId(e.key) && PriorKnowledgeService.snapDown(e.key, e.value) > 0)
+            e.key: PriorKnowledgeService.snapDown(e.key, e.value),
+      };
+
+  /// The first review of everything in [knownUpTo] (what was already reviewed
+  /// in the app aside): how many days it takes and how many ayat a day. With
+  /// [days] null, at the usual pace of one review group a day.
+  ({int days, int dailyVerses}) firstPass(Map<int, int> knownUpTo, {int? days}) {
+    final result = PriorKnowledgeService.apply(
+      allSets: _allSets,
+      knownUpTo: _snapped(knownUpTo),
+      settings: _settings,
+      now: now,
+      firstPassDays: days,
+      respread: true,
+    );
+    return (days: result.firstPassDays, dailyVerses: result.firstPassDailyVerses);
+  }
+
+  /// What a daily target of [targetVerses] really brings from here on.
+  int realDailyVerses(int targetVerses) => Scheduler.realDailyVerses(_allSets, targetVerses);
+
   /// Applies the wizard's answers (surah id → last known ayah): known sets
   /// become memorized prior knowledge, un-marked ones go back to *not
   /// started*, the known tail before the starting point seeds the rolling
   /// window and the rest is spread over the old lane. Safe to call again
-  /// with corrected answers.
-  Future<void> applyPriorKnowledge(Map<int, int> knownUpTo) async {
+  /// with corrected answers. [firstPassDays]: how long the first review of
+  /// that rest takes (null = one review group a day).
+  Future<void> applyPriorKnowledge(Map<int, int> knownUpTo, {int? firstPassDays}) async {
     final at = now;
-    final answers = <int, int>{
-      for (final e in knownUpTo.entries)
-        if (QuranData.isValidSurahId(e.key) && PriorKnowledgeService.snapDown(e.key, e.value) > 0)
-          e.key: PriorKnowledgeService.snapDown(e.key, e.value),
-    };
+    final answers = _snapped(knownUpTo);
+    final respread = firstPassDays != _prior.firstPassDays;
     final result = PriorKnowledgeService.apply(
       allSets: _allSets,
       knownUpTo: answers,
       settings: _settings,
       now: at,
+      firstPassDays: firstPassDays,
+      respread: respread,
     );
     _sets = {for (final s in result.sets) if (s.isStarted) s.id: s};
     _prior = PriorKnowledge(
@@ -417,6 +449,11 @@ class AppStore extends ChangeNotifier {
         knownUpTo: answers,
         startingSurahId: result.startingSet?.surahId,
       ),
+      firstPassDays: firstPassDays,
+      // An edit that schedules only a few more sets keeps the pace it had.
+      firstPassDailyVerses: respread
+          ? result.firstPassDailyVerses
+          : max(result.firstPassDailyVerses, _prior.firstPassDailyVerses),
     );
     _recomputeDerived();
     await repository.saveSets(_sets);

@@ -126,6 +126,54 @@ class Scheduler {
     return candidates.sublist(0, take);
   }
 
+  /// What a day of new material really brings with the ayat pace, on average
+  /// over the next [days] portions: sets are never split, so a small target
+  /// cannot be met exactly.
+  static int realDailyVerses(List<VerseSet> allSets, int targetVerses, {int days = 10}) {
+    var rest = [for (final s in allSets) if (!s.isStarted) s];
+    var verses = 0;
+    var portions = 0;
+    while (portions < days && rest.isNotEmpty) {
+      final next = nextNewSets(rest, targetVerses: targetVerses);
+      verses += next.fold<int>(0, (sum, s) => sum + s.verseCount);
+      rest = rest.sublist(next.length);
+      portions++;
+    }
+    return portions == 0 ? 0 : (verses / portions).round();
+  }
+
+  /// Average length of a rubʿ, to compare the two pace units.
+  static const int _versesPerRub = 26;
+
+  /// The most ayat of old review one day plans. A normal day stays below it;
+  /// after a break it spreads the backlog, most overdue first. [old] are the
+  /// sets of the old lane; recording a session changes nothing the cap
+  /// reads, so the day's plan holds still:
+  /// * two review groups and three daily portions (young sets return often);
+  /// * a share of everything in the lane, above what its spaced repetition
+  ///   asks for (intervals reach 60 days);
+  /// * while prior knowledge waits for its first review, the pace of that
+  ///   first pass ([firstPassDailyVerses]).
+  static int oldReviewCap(
+    Iterable<VerseSet> old,
+    AppSettings settings,
+    DateTime day, {
+    int firstPassDailyVerses = 0,
+  }) {
+    final byRub = settings.paceUnit == PaceUnit.rub;
+    final group = byRub ? settings.reviewWindowRubs * _versesPerRub : settings.reviewWindowVerses;
+    final daily = byRub ? settings.rubPerDay * _versesPerRub : settings.dailyVerseTarget;
+    var cap = 2.0 * group + 3 * daily;
+    var firstPass = false;
+    for (final s in old) {
+      cap += s.verseCount / (s.priorKnowledge ? 40 : 20);
+      final before = s.sessionCount - (MemorizationRules.isSameDay(s.lastReviewAt, day) ? 1 : 0);
+      if (s.priorKnowledge && before <= 0) firstPass = true;
+    }
+    if (firstPass) cap += firstPassDailyVerses;
+    return cap.ceil();
+  }
+
   /// The ḥizb-pace portion: every not-started set that ends before the
   /// [rubs]-th rubʿ marker after [from] (see [newVerseTarget]). Sets already
   /// started in between — today's, or known from before — are simply left
@@ -261,6 +309,7 @@ class Scheduler {
     required List<VerseSet> allSets,
     required AppSettings settings,
     List<String> repeatQueue = const [],
+    int firstPassDailyVerses = 0,
   }) {
     final today = dateOnly(day);
     bool isToday(DateTime? d) => MemorizationRules.isSameDay(d, today);
@@ -304,11 +353,14 @@ class Scheduler {
       done: (s) => isToday(s.lastReviewAt),
     );
 
-    // Old lane: due sets most overdue first, then those reviewed today.
+    // Old lane: due sets most overdue first, up to the day's cap, then those
+    // reviewed today.
     // Ayat-pace ranges close at the review-group size so a late catch-up
     // is served in review-group-sized tasks.
-    final pending = <VerseSet>[];
+    final due = <VerseSet>[];
     final finished = <VerseSet>[];
+    final waitingOrDone = <VerseSet>[];
+    DateTime dueDate(VerseSet s) => MemorizationRules.dueDate(s, settings.oldReviewCycleDays);
     for (final s in allSets) {
       if (!s.isStarted ||
           window.contains(s.id) ||
@@ -318,10 +370,27 @@ class Scheduler {
       }
       if (isToday(s.lastReviewAt)) {
         finished.add(s);
+        waitingOrDone.add(s);
         continue;
       }
-      final due = MemorizationRules.dueDate(s, settings.oldReviewCycleDays);
-      if (!due.isAfter(today)) pending.add(s);
+      waitingOrDone.add(s);
+      if (!dueDate(s).isAfter(today)) due.add(s);
+    }
+    due.sort((a, b) {
+      final c = dueDate(a).compareTo(dueDate(b));
+      return c != 0 ? c : _mushafCompare(a, b);
+    });
+    final cap = oldReviewCap(waitingOrDone, settings, today, firstPassDailyVerses: firstPassDailyVerses);
+    var planned = finished.fold<int>(0, (sum, s) => sum + s.verseCount);
+    final pending = <VerseSet>[];
+    var deferred = 0;
+    for (final s in due) {
+      if (planned < cap) {
+        pending.add(s);
+        planned += s.verseCount;
+      } else {
+        deferred += s.verseCount;
+      }
     }
     final oldGroupSize = settings.paceUnit == PaceUnit.ayat ? settings.reviewWindowVerses : null;
     final oldPending = group(
@@ -329,7 +398,7 @@ class Scheduler {
       SessionType.oldReview,
       settings,
       done: (_) => false,
-      dueDate: (s) => MemorizationRules.dueDate(s, settings.oldReviewCycleDays),
+      dueDate: dueDate,
       maxVerses: oldGroupSize,
     )..sort((a, b) {
         final c = a.dueDate!.compareTo(b.dueDate!);
@@ -349,6 +418,7 @@ class Scheduler {
       newTasks: newTasks,
       recentTasks: recentTasks,
       oldTasks: [...oldPending, ...oldFinished],
+      deferredVerses: deferred,
     );
   }
 
@@ -359,6 +429,7 @@ class Scheduler {
     required List<VerseSet> allSets,
     required AppSettings settings,
     List<String> repeatQueue = const [],
+    int firstPassDailyVerses = 0,
     int days = 7,
   }) {
     final plans = <DailyPlan>[];
@@ -367,7 +438,13 @@ class Scheduler {
     var day = dateOnly(today);
 
     for (var i = 0; i < days; i++) {
-      final plan = buildPlan(day: day, allSets: simulated, settings: settings, repeatQueue: queue);
+      final plan = buildPlan(
+        day: day,
+        allSets: simulated,
+        settings: settings,
+        repeatQueue: queue,
+        firstPassDailyVerses: firstPassDailyVerses,
+      );
       plans.add(plan);
 
       // Assume the remaining tasks of this day get done, then move on.

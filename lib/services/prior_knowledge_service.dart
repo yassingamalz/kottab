@@ -17,10 +17,21 @@ class PriorKnowledgeResult {
   /// Ids seeded into the rolling window (the known tail before the start).
   final List<String> windowSeedIds;
 
+  /// The first pass over the old lane: ayat scheduled by this call, and the
+  /// days they are spread over (0 when there is nothing to spread).
+  final int firstPassVerses;
+  final int firstPassDays;
+
+  /// Ayat of old review an average day of the first pass brings.
+  int get firstPassDailyVerses =>
+      firstPassDays == 0 ? 0 : (firstPassVerses / firstPassDays).ceil();
+
   const PriorKnowledgeResult({
     required this.sets,
     required this.startingSet,
     required this.windowSeedIds,
+    this.firstPassVerses = 0,
+    this.firstPassDays = 0,
   });
 }
 
@@ -78,15 +89,20 @@ class PriorKnowledgeService {
   ///   is seeded into the rolling window (started "yesterday", newest
   ///   closest to the start) so day one repeats it as recent reviews;
   /// * every other prior set is scheduled into the old lane, spread one
-  ///   review group a day from tomorrow, with a well-known SM-2 seed.
+  ///   review group a day from tomorrow — or evenly over [firstPassDays]
+  ///   when the user chose how long the first pass takes — with a
+  ///   well-known SM-2 seed.
   ///
   /// Re-running the wizard keeps the schedule of prior sets that were
-  /// already scheduled.
+  /// already scheduled, unless [respread] asks to schedule again those that
+  /// were never reviewed (the user changed the length of the first pass).
   static PriorKnowledgeResult apply({
     required List<VerseSet> allSets,
     required Map<int, int> knownUpTo,
     required AppSettings settings,
     required DateTime now,
+    int? firstPassDays,
+    bool respread = false,
   }) {
     final known = knownSetIds(knownUpTo);
     final today = MemorizationRules.dateOnly(now);
@@ -146,11 +162,25 @@ class PriorKnowledgeService {
     // review group a day.
     final seeded = seedIndexes.toSet();
     final spread = _ReviewGroups(settings);
-    for (var i = 0; i < sets.length; i++) {
+    final toSpread = [
+      for (var i = 0; i < sets.length; i++)
+        if (sets[i].priorKnowledge && sets[i].isMemorized && !seeded.contains(i))
+          if (sets[i].nextReviewAt == null ||
+              !sets[i].nextReviewAt!.isAfter(today) ||
+              (respread && sets[i].sessionCount == 0))
+            i,
+    ];
+    final spreadVerses = toSpread.fold<int>(0, (sum, i) => sum + sets[i].verseCount);
+    var versesBefore = 0;
+    var lastDay = 0;
+    for (final i in toSpread) {
       final s = sets[i];
-      if (!s.priorKnowledge || !s.isMemorized || seeded.contains(i)) continue;
-      if (s.nextReviewAt != null && s.nextReviewAt!.isAfter(today)) continue;
-      final dayOffset = 1 + spread.groupsFilledBefore(s);
+      final dayOffset = 1 +
+          (firstPassDays == null
+              ? spread.groupsFilledBefore(s)
+              : versesBefore * firstPassDays ~/ spreadVerses);
+      versesBefore += s.verseCount;
+      lastDay = dayOffset;
       sets[i] = s.copyWith(
         nextReviewAt: MemorizationRules.addDays(today, dayOffset),
         repetitionCount: seededRepetitions,
@@ -163,6 +193,8 @@ class PriorKnowledgeService {
       sets: sets,
       startingSet: startIndex < 0 ? null : sets[startIndex],
       windowSeedIds: [for (final i in seedIndexes) sets[i].id],
+      firstPassVerses: spreadVerses,
+      firstPassDays: lastDay,
     );
   }
 
