@@ -28,41 +28,58 @@ class ArabicNumbers {
     return '${convertDigits(formatted)}٪';
   }
 
-  static String formatVerseCount(int count) {
-    if (count == 1) return 'آية واحدة';
-    if (count == 2) return 'آيتان';
-    if (count <= 10) return '${toArabicDigits(count)} آيات';
-    return '${toArabicDigits(count)} آية';
+  /// Arabic counting: 1 and 2 have forms of their own; the last two digits
+  /// decide the rest: 3–10 take the plural («١٠٣ آيات»), 11–99 the
+  /// accusative singular ([many]), whole hundreds the singular ([hundred]).
+  static String _unit(int n, {required String few, required String many, String? hundred}) {
+    final rest = n % 100;
+    if (n == 0 || (rest >= 3 && rest <= 10)) return few;
+    return rest >= 11 ? many : (hundred ?? many);
   }
 
-  static String formatDayCount(int count) {
-    if (count == 1) return 'يوم واحد';
-    if (count == 2) return 'يومان';
-    if (count <= 10) return '${toArabicDigits(count)} أيام';
-    return '${toArabicDigits(count)} يومًا';
+  static String _count(
+    int n, {
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+    String? hundred,
+  }) {
+    if (n == 1) return one;
+    if (n == 2) return two;
+    return '${toArabicDigits(n)} ${_unit(n, few: few, many: many, hundred: hundred)}';
   }
+
+  /// The word alone, next to a number shown on its own.
+  static String verseUnit(int n) => _unit(n, few: 'آيات', many: 'آية');
+  static String dayUnit(int n) => n == 0 ? 'يوم' : _unit(n, few: 'أيام', many: 'يومًا', hundred: 'يوم');
+
+  static String formatVerseCount(int n) =>
+      _count(n, one: 'آية واحدة', two: 'آيتان', few: 'آيات', many: 'آية');
+
+  static String formatDayCount(int n) =>
+      _count(n, one: 'يوم واحد', two: 'يومان', few: 'أيام', many: 'يومًا', hundred: 'يوم');
 
   /// Verse sets: "مجموعة واحدة", "مجموعتان", "٣ مجموعات", "١١ مجموعة".
-  static String formatSetCount(int count) {
-    if (count == 1) return 'مجموعة واحدة';
-    if (count == 2) return 'مجموعتان';
-    if (count <= 10) return '${toArabicDigits(count)} مجموعات';
-    return '${toArabicDigits(count)} مجموعة';
-  }
+  static String formatSetCount(int n) =>
+      _count(n, one: 'مجموعة واحدة', two: 'مجموعتان', few: 'مجموعات', many: 'مجموعة');
 
   /// "إنجاز واحد", "إنجازان", "٣ إنجازات", "١٣ إنجازًا".
-  static String formatAchievementCount(int count) {
-    if (count == 1) return 'إنجاز واحد';
-    if (count == 2) return 'إنجازان';
-    if (count <= 10) return '${toArabicDigits(count)} إنجازات';
-    return '${toArabicDigits(count)} إنجازًا';
-  }
+  static String formatAchievementCount(int n) =>
+      _count(n, one: 'إنجاز واحد', two: 'إنجازان', few: 'إنجازات', many: 'إنجازًا', hundred: 'إنجاز');
 
-  /// Planned tasks: "مهمة واحدة", "مهمتان", "٣ مهام", "١١ مهمة".
-  static String formatTaskCount(int count) {
-    if (count == 1) return 'مهمة واحدة';
-    if (count == 2) return 'مهمتان';
-    if (count <= 10) return '${toArabicDigits(count)} مهام';
-    return '${toArabicDigits(count)} مهمة';
-  }
+  /// Planned tasks: "مهمة واحدة", "مهمتان", "٣ مهام", "١١ مهمة". After a
+  /// preposition the dual is "مهمتين" ([genitive]).
+  static String formatTaskCount(int n, {bool genitive = false}) =>
+      _count(n, one: 'مهمة واحدة', two: genitive ? 'مهمتين' : 'مهمتان', few: 'مهام', many: 'مهمة');
+
+  /// "سورة واحدة", "سورتان" ("سورتين" as an object), "٣ سور", "١١ سورة".
+  static String formatSurahCount(int n, {bool genitive = false}) =>
+      _count(n, one: 'سورة واحدة', two: genitive ? 'سورتين' : 'سورتان', few: 'سور', many: 'سورة');
+
+  static String formatSessionCount(int n) =>
+      _count(n, one: 'جلسة واحدة', two: 'جلستان', few: 'جلسات', many: 'جلسة');
+
+  static String formatReviewCount(int n) =>
+      _count(n, one: 'مراجعة واحدة', two: 'مراجعتان', few: 'مراجعات', many: 'مراجعة');
 }
