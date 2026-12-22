@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/user_model.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/shared/circle_progress.dart';
 import 'package:kottab/widgets/shared/see_all_button.dart';
+import 'package:kottab/widgets/shared/surface.dart';
 
 /// Seven small rings — one per day, oldest first, today last.
 class WeeklyProgress extends StatelessWidget {
@@ -20,29 +22,12 @@ class WeeklyProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.kColors;
-    return Container(
-      width: double.infinity,
-      color: colors.card,
-      padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'تقدم الأسبوع',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold, fontSize: 18),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              SeeAllButton(onPressed: onViewAll),
-            ],
-          ),
+          SectionTitle('تقدم الأسبوع', trailing: SeeAllButton(onPressed: onViewAll)),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -75,11 +60,11 @@ class _DayRing extends StatelessWidget {
         CircleProgress(
           progress: day.progress,
           color: isToday ? AppColors.primary : AppColors.secondary,
-          backgroundColor: colors.subtleFill,
+          backgroundColor: colors.track,
           size: 34,
-          strokeWidth: 4,
+          strokeWidth: 3,
           child: hasActivity && day.progress >= 1.0
-              ? Icon(Icons.check, size: 16, color: colors.ink(isToday ? AppColors.primary : AppColors.secondary))
+              ? Icon(AppIcons.check, size: 16, color: colors.ink(isToday ? AppColors.primary : AppColors.secondary))
               : null,
         ),
         const SizedBox(height: 6),

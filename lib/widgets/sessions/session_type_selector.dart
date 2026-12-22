@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/config/lane_styles.dart';
@@ -25,7 +27,7 @@ class SessionTypeSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('نوع الجلسة', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         // All three chips take the height of the tallest, so a label that
         // wraps at a large font size does not misalign the row.
         IntrinsicHeight(
@@ -39,9 +41,9 @@ class SessionTypeSelector extends StatelessWidget {
                     isSelected: selected == type,
                     isSuggested: suggested == type,
                     onTap: () {
-                    if (type != selected) Haptics.selection();
-                    onSelected(type);
-                  },
+                      if (type != selected) Haptics.selection();
+                      onSelected(type);
+                    },
                   ),
                 ),
                 if (type != SessionType.values.last) const SizedBox(width: 8),
@@ -79,18 +81,18 @@ class _TypeOption extends StatelessWidget {
     final colors = context.kColors;
     final color = type.color;
     return Material(
-      color: isSelected ? colors.tint(color) : colors.subtleFill,
-      borderRadius: BorderRadius.circular(12),
+      color: isSelected ? colors.tint(color) : Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isSelected ? color : Colors.transparent,
-              width: 2,
+              color: isSelected ? color : colors.border,
+              width: 1.5,
             ),
           ),
           child: Column(
@@ -99,12 +101,12 @@ class _TypeOption extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Icon(type.icon, color: isSelected ? colors.ink(color) : colors.textSecondary),
+                  ArtIcon(type.art, size: 46),
                   if (isSuggested)
                     Positioned(
-                      top: -6,
-                      left: -8,
-                      child: Icon(Icons.auto_awesome, size: 12, color: context.kColors.ink(color)),
+                      top: -4,
+                      left: -10,
+                      child: Icon(AppIcons.sparkles, size: 12, color: context.kColors.ink(color)),
                     ),
                 ],
               ),

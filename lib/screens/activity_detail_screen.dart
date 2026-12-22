@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/memorization_session.dart';
 import 'package:kottab/providers/app_store.dart';
@@ -6,6 +8,7 @@ import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/home/activity_timeline.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:provider/provider.dart';
 
 /// Full session history grouped by day, newest first.
@@ -28,7 +31,7 @@ class ActivityDetailScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('سجل النشاط')),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('سجل النشاط')),
         body: sessions.isEmpty
             ? Center(
                 child: Padding(
@@ -36,7 +39,7 @@ class ActivityDetailScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.history, size: 56, color: colors.textTertiary),
+                      const ArtIcon(Art.scroll, size: 80),
                       const SizedBox(height: 12),
                       Text('لا توجد جلسات مسجلة بعد',
                           style: text.titleMedium?.copyWith(color: colors.textSecondary)),
@@ -63,7 +66,7 @@ class ActivityDetailScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.calendar_today, size: 16, color: context.kColors.ink(AppColors.primary)),
+                            Icon(AppIcons.calendar, size: 16, color: context.kColors.ink(AppColors.primary)),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(

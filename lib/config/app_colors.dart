@@ -19,6 +19,17 @@ class AppColors {
   static const Color tertiary = Color(0xFF8B5CF6);
   static const Color tertiaryLight = Color(0xFFF3E8FF);
   
+  /// The emerald ground behind the main tabs (left → right).
+  static const List<Color> header = [Color(0xFF05523F), Color(0xFF056B4E)];
+  static const List<Color> headerDark = [Color(0xFF033929), Color(0xFF034A35)];
+
+  /// Small accents on [header].
+  static const Color gold = Color(0xFFE3B65B);
+
+  /// Text on [header].
+  static const Color onHeader = Colors.white;
+  static const Color onHeaderSoft = Color(0xFFD5EFE4);
+
   /// Overdue labels.
   static const Color danger = Color(0xFFEF4444);
 
@@ -32,7 +43,7 @@ class AppColors {
     tertiary: const Color(0xFF6D28D9),
     blue: const Color(0xFF1D4ED8),
     purple: const Color(0xFF6D28D9),
-    danger: const Color(0xFFC81E1E),
+    danger: const Color(0xFFBE1C1C),
   };
 
   static final Map<Color, Color> _bright = {
@@ -49,22 +60,22 @@ class AppColors {
   static Color fill(Color accent) => _strong[accent] ?? accent;
 
   // Neutrals
-  static const Color background = Color(0xFFF9FAFB);
+  static const Color background = Color(0xFFFAF8F2);
   static const Color card = Colors.white;
   static const Color textPrimary = Color(0xFF111827);
   static const Color textSecondary = Color(0xFF4B5563);
-  static const Color textTertiary = Color(0xFF656D7A);
-  static const Color border = Color(0xFFE5E7EB);
-  static const Color divider = Color(0xFFF3F4F6);
+  static const Color textTertiary = Color(0xFF626A76);
+  static const Color border = Color(0xFFE8E5DB);
+  static const Color divider = Color(0xFFF0EEE6);
 
   // Dark mode colors
-  static const Color darkBackground = Color(0xFF111827);
-  static const Color darkCard = Color(0xFF1F2937);
+  static const Color darkBackground = Color(0xFF0B1512);
+  static const Color darkCard = Color(0xFF13211D);
   static const Color darkTextPrimary = Color(0xFFF9FAFB);
   static const Color darkTextSecondary = Color(0xFFD1D5DB);
   static const Color darkTextTertiary = Color(0xFF9CA3AF);
-  static const Color darkBorder = Color(0xFF374151);
-  static const Color darkDivider = Color(0xFF374151);
+  static const Color darkBorder = Color(0xFF263A33);
+  static const Color darkDivider = Color(0xFF20322C);
 }
 
 /// Brightness-aware neutral colours. Widgets must read these (or
@@ -78,6 +89,9 @@ class KottabColors {
   final Color textTertiary;
   final Color border;
   final Color divider;
+
+  /// Unfilled part of a progress ring.
+  Color get track => border;
 
   /// Very light fill for chips, summaries and inactive tracks.
   final Color subtleFill;
@@ -101,7 +115,7 @@ class KottabColors {
     textTertiary: AppColors.textTertiary,
     border: AppColors.border,
     divider: AppColors.divider,
-    subtleFill: Color(0xFFF3F4F6),
+    subtleFill: Color(0xFFF4F2EB),
   );
 
   static const dark = KottabColors._(
@@ -112,7 +126,7 @@ class KottabColors {
     textTertiary: AppColors.darkTextTertiary,
     border: AppColors.darkBorder,
     divider: AppColors.darkDivider,
-    subtleFill: Color(0xFF283548),
+    subtleFill: Color(0xFF1B2C27),
   );
 
   /// The shade of [accent] for text and icons on a card, the background,

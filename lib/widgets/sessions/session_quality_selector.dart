@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
@@ -29,9 +30,9 @@ class SessionQualitySelector extends StatelessWidget {
   }
 
   static IconData iconFor(double q) {
-    if (q >= MemorizationRules.goodQuality) return Icons.sentiment_very_satisfied;
-    if (q >= MemorizationRules.failQuality) return Icons.sentiment_neutral;
-    return Icons.sentiment_dissatisfied;
+    if (q >= MemorizationRules.goodQuality) return AppIcons.smile;
+    if (q >= MemorizationRules.failQuality) return AppIcons.meh;
+    return AppIcons.frown;
   }
 
   @override
@@ -57,12 +58,11 @@ class SessionQualitySelector extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            trackHeight: 8,
+            trackHeight: 6,
             activeTrackColor: color,
-            inactiveTrackColor: colors.subtleFill,
+            inactiveTrackColor: colors.track,
             thumbColor: color,
             overlayColor: color.withValues(alpha: 0.2),
           ),
@@ -80,7 +80,7 @@ class SessionQualitySelector extends StatelessWidget {
           ),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: colors.tint(color),
             borderRadius: BorderRadius.circular(12),

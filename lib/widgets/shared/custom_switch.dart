@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 
 /// The settings toggle. [label] is what screen readers announce, together
@@ -55,7 +56,7 @@ class CustomSwitch extends StatelessWidget {
                             color: Colors.black.withValues(alpha: 0.1), blurRadius: 2, offset: const Offset(0, 1)),
                       ],
                     ),
-                    child: value ? Icon(Icons.check, size: 14, color: context.kColors.ink(AppColors.primary)) : null,
+                    child: value ? Icon(AppIcons.check, size: 14, color: context.kColors.ink(AppColors.primary)) : null,
                   ),
                 ),
               ),

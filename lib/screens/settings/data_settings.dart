@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/settings_provider.dart';
@@ -9,6 +10,7 @@ import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:provider/provider.dart';
 
 class DataSettings extends StatefulWidget {
@@ -125,9 +127,7 @@ class _DataSettingsState extends State<DataSettings> {
     final text = Theme.of(context).textTheme;
 
     Widget actionRow({
-      required IconData icon,
-      required Color iconColor,
-      required Color bgColor,
+      required String art,
       required String title,
       required String subtitle,
       required VoidCallback onTap,
@@ -139,12 +139,7 @@ class _DataSettingsState extends State<DataSettings> {
           padding: const EdgeInsets.all(16.0),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
-                child: Icon(icon, color: context.kColors.ink(iconColor), size: 22),
-              ),
+              ArtIcon(art, size: 50),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -177,16 +172,7 @@ class _DataSettingsState extends State<DataSettings> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: colors.card,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          centerTitle: true,
-          title: Text(
-            'البيانات والنسخ الاحتياطي',
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('البيانات والنسخ الاحتياطي')),
         body: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           children: [
@@ -200,13 +186,7 @@ class _DataSettingsState extends State<DataSettings> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    margin: const EdgeInsets.only(top: 2),
-                    decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
-                    child: Icon(Icons.verified_user, color: context.kColors.ink(AppColors.primary), size: 18),
-                  ),
+                  const ArtIcon(Art.shield, size: 44),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -218,7 +198,7 @@ class _DataSettingsState extends State<DataSettings> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'بياناتك محفوظة على هذا الجهاز فقط: ${ArabicNumbers.toArabicDigits(stats.totalSessions)} جلسة، '
+                          'بياناتك محفوظة على هذا الجهاز فقط: ${ArabicNumbers.formatSessionCount(stats.totalSessions)}، '
                           '${ArabicNumbers.formatVerseCount(stats.memorizedVerses)} محفوظة. '
                           'صدّر نسخة احتياطية قبل تغيير الجهاز.',
                           style: text.bodyMedium?.copyWith(color: colors.textPrimary, height: 1.5),
@@ -241,18 +221,14 @@ class _DataSettingsState extends State<DataSettings> {
                 child: Column(
                   children: [
                     actionRow(
-                      icon: Icons.upload_file,
-                      iconColor: AppColors.secondary,
-                      bgColor: colors.tint(AppColors.secondary),
+                      art: Art.export,
                       title: 'تصدير نسخة احتياطية',
                       subtitle: 'ملف JSON يمكن حفظه أو مشاركته',
                       onTap: _export,
                     ),
                     Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
                     actionRow(
-                      icon: Icons.download,
-                      iconColor: AppColors.primary,
-                      bgColor: colors.tint(AppColors.primary),
+                      art: Art.backup,
                       title: 'استيراد نسخة احتياطية',
                       subtitle: 'يستبدل البيانات الحالية بمحتوى الملف',
                       onTap: _import,
@@ -260,9 +236,7 @@ class _DataSettingsState extends State<DataSettings> {
                     Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
                     if (context.watch<AppStore>().unreadableCopies.isNotEmpty) ...[
                       actionRow(
-                        icon: Icons.warning_amber_rounded,
-                        iconColor: AppColors.amber,
-                        bgColor: colors.tint(AppColors.amber),
+                        art: Art.warning,
                         title: 'مشاركة البيانات التالفة',
                         subtitle: 'نسخة محفوظة مما تعذّرت قراءته',
                         onTap: _shareUnreadable,
@@ -270,9 +244,7 @@ class _DataSettingsState extends State<DataSettings> {
                       Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
                     ],
                     actionRow(
-                      icon: Icons.delete_sweep,
-                      iconColor: Theme.of(context).colorScheme.error,
-                      bgColor: Theme.of(context).colorScheme.error.withValues(alpha: 0.1),
+                      art: Art.trash,
                       title: 'إعادة تعيين البيانات',
                       subtitle: 'حذف كل التقدم والجلسات والإعدادات',
                       onTap: _reset,
@@ -284,7 +256,7 @@ class _DataSettingsState extends State<DataSettings> {
             ),
             const SizedBox(height: 32),
             Text(
-              'إعدادات خوارزمية الحفظ موجودة في تبويب الجدول.',
+              'إعدادات خطة الحفظ موجودة في تبويب الجدول.',
               style: text.bodySmall?.copyWith(color: colors.textTertiary),
               textAlign: TextAlign.center,
             ),

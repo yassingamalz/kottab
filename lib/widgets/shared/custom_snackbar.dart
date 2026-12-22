@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 
 enum SnackBarType { success, error, warning, info }
@@ -15,19 +16,19 @@ void showCustomSnackBar({
   switch (type) {
     case SnackBarType.success:
       color = AppColors.primary;
-      icon = Icons.check_circle;
+      icon = AppIcons.circleCheck;
       break;
     case SnackBarType.error:
       color = const Color(0xFFDC2626);
-      icon = Icons.error;
+      icon = AppIcons.circleAlert;
       break;
     case SnackBarType.warning:
       color = AppColors.amber;
-      icon = Icons.warning_amber_rounded;
+      icon = AppIcons.triangleAlert;
       break;
     case SnackBarType.info:
       color = AppColors.blue;
-      icon = Icons.info;
+      icon = AppIcons.info;
       break;
   }
   final messenger = ScaffoldMessenger.maybeOf(context);

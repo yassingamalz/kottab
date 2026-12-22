@@ -5,6 +5,7 @@ import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
 import 'package:kottab/widgets/shared/custom_switch.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:provider/provider.dart';
 
 class NotificationSettings extends StatelessWidget {
@@ -103,16 +104,7 @@ class NotificationSettings extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: colors.card,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          centerTitle: true,
-          title: Text(
-            'الإشعارات',
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('الإشعارات')),
         body: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           children: [
@@ -190,7 +182,7 @@ class NotificationSettings extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             Text(
-              'إعدادات خوارزمية الحفظ موجودة في تبويب الجدول.',
+              'إعدادات خطة الحفظ موجودة في تبويب الجدول.',
               style: text.bodySmall?.copyWith(color: colors.textTertiary),
               textAlign: TextAlign.center,
             ),

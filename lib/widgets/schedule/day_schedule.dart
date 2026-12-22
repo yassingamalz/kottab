@@ -6,6 +6,7 @@ import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/home/today_focus.dart';
+import 'package:kottab/widgets/shared/surface.dart';
 
 /// One day of the week plan. Today's tasks are tappable; future days are a
 /// projection that assumes every task gets done.
@@ -35,11 +36,7 @@ class DaySchedule extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isToday ? AppColors.primary.withValues(alpha: 0.5) : colors.border),
-      ),
+      decoration: cardDecoration(context, radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -88,19 +85,19 @@ class DaySchedule extends StatelessWidget {
             )
           else
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
               child: Column(
                 children: [
                   for (final lane in SessionType.values)
-                    for (final task in plan.tasksFor(lane))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: TaskCard(
+                    for (final task in plan.tasksFor(lane)) ...[
+                      const Divider(),
+                      TaskCard(
                           task: task,
+                          flat: true,
                           today: isToday ? today : null,
                           onTap: isToday && onTaskTap != null ? () => onTaskTap!(task) : null,
-                        ),
                       ),
+                    ],
                 ],
               ),
             ),

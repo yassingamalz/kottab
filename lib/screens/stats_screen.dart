@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/statistics_model.dart';
 import 'package:kottab/providers/app_store.dart';
@@ -29,42 +30,47 @@ class StatsScreen extends StatelessWidget {
         children: [
           StatsSection(
             title: 'نظرة عامة على التقدم',
-            child: Column(
+            child: Row(
               children: [
                 CircleProgress(
                   progress: s.quranPercentage,
                   color: AppColors.primary,
-                  backgroundColor: colors.subtleFill,
-                  size: 180,
-                  strokeWidth: 16,
+                  backgroundColor: colors.track,
+                  size: 112,
+                  strokeWidth: 9,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(ArabicNumbers.formatPercentage(s.quranPercentage),
-                          style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      Text('من القرآن', style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+                          style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold, height: 1.2)),
+                      Text('من القرآن', style: text.labelSmall?.copyWith(color: colors.textSecondary)),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                StatRow(
-                  label: 'آيات محفوظة',
-                  value: '${ArabicNumbers.toArabicDigits(s.memorizedVerses)} / ${ArabicNumbers.toArabicDigits(Statistics.quranVerseCount)}',
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    children: [
+                      StatRow(
+                        label: 'آيات محفوظة',
+                        value: ArabicNumbers.toArabicDigits(s.memorizedVerses),
+                        note: 'من ${ArabicNumbers.formatVerseCount(Statistics.quranVerseCount)}',
+                      ),
+                      StatRow(label: 'آيات قيد الحفظ', value: ArabicNumbers.toArabicDigits(s.inProgressVerses)),
+                      StatRow(label: 'سور مكتملة', value: ArabicNumbers.toArabicDigits(s.memorizedSurahs), last: true),
+                    ],
+                  ),
                 ),
-                StatRow(label: 'آيات قيد الحفظ', value: ArabicNumbers.toArabicDigits(s.inProgressVerses)),
-                StatRow(label: 'سور مكتملة', value: ArabicNumbers.toArabicDigits(s.memorizedSurahs), last: true),
               ],
             ),
           ),
           StatsSection(
             title: 'الاستمرارية',
-            color: AppColors.amber,
             child: Row(
               children: [
                 Expanded(
                   child: MilestoneCard(
-                    icon: Icons.local_fire_department,
-                    color: AppColors.amber,
+                    art: Art.flame,
                     title: 'التتابع الحالي',
                     value: ArabicNumbers.formatDayCount(s.currentStreak),
                   ),
@@ -72,8 +78,7 @@ class StatsScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: MilestoneCard(
-                    icon: Icons.emoji_events,
-                    color: AppColors.purple,
+                    art: Art.trophy,
                     title: 'أطول تتابع',
                     value: ArabicNumbers.formatDayCount(s.longestStreak),
                   ),
@@ -81,8 +86,7 @@ class StatsScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: MilestoneCard(
-                    icon: Icons.calendar_month,
-                    color: AppColors.blue,
+                    art: Art.calendar,
                     title: 'أيام النشاط',
                     value: ArabicNumbers.formatDayCount(s.daysActive),
                   ),
@@ -92,7 +96,6 @@ class StatsScreen extends StatelessWidget {
           ),
           StatsSection(
             title: 'إحصائيات المراجعة',
-            color: AppColors.secondary,
             child: Column(
               children: [
                 StatRow(label: 'إجمالي الجلسات', value: ArabicNumbers.toArabicDigits(s.totalSessions)),

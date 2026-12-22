@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/lane_styles.dart';
 import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/models/app_settings.dart';
@@ -48,10 +48,8 @@ void main() {
           ? SessionType.recentReview
           : SessionType.oldReview;
 
-  Color laneIconColor(WidgetTester tester, AppHarness h, String taskId) {
-    final icon = find.descendant(of: h.taskCard(taskId), matching: find.byType(Icon)).first;
-    return tester.widget<Icon>(icon).color!;
-  }
+  String cardArt(WidgetTester tester, AppHarness h, String taskId) =>
+      tester.widget<ArtIcon>(find.descendant(of: h.taskCard(taskId), matching: find.byType(ArtIcon))).art;
 
   /// The plan exactly as the home screen renders it: ids, lanes, done marks.
   void expectPlanOnScreen(WidgetTester tester, AppHarness h, ExpectedDay day, {required Set<String> done}) {
@@ -62,7 +60,7 @@ void main() {
       final lane = laneOf(day, id);
       expect(card.task.lane, lane, reason: '${day.label}: lane of $id');
       expect(card.task.done, done.contains(id), reason: '${day.label}: done mark of $id');
-      expect(laneIconColor(tester, h, id), KottabColors.light.ink(lane.color), reason: '${day.label}: icon colour of $id');
+      expect(cardArt(tester, h, id), done.contains(id) ? Art.check : lane.art, reason: '${day.label}: icon of $id');
       expect(find.descendant(of: h.taskCard(id), matching: find.text(surahRange(id))), findsOneWidget);
       expect(
         find.descendant(
@@ -82,7 +80,7 @@ void main() {
     final doneCount = ArabicNumbers.toArabicDigits(done.length);
     expect(find.text('$doneCount/$total'), findsWidgets, reason: '${day.label}: header counter');
     expect(
-      find.descendant(of: find.byType(HeroSection), matching: find.text('$doneCount من $total مهام')),
+      find.descendant(of: find.byType(HeroSection), matching: find.text('$doneCount من ${ArabicNumbers.formatTaskCount(day.all.length, genitive: true)}')),
       findsOneWidget,
       reason: '${day.label}: hero ring caption',
     );
@@ -247,14 +245,15 @@ void main() {
     await tester.tap(find.text('البقرة').first);
     await h.settle();
     expect(find.text('محفوظ'), findsNWidgets(5), reason: 'the five graduated Baqarah sets (Al-Fatiha collapsed)');
-    expect(find.textContaining('التثبيت: ٢/٣'), findsOneWidget, reason: '2:44-51, reviewed twice');
-    expect(find.textContaining('التثبيت: ١/٣'), findsOneWidget, reason: '2:52-59, reviewed once');
-    expect(find.textContaining('التثبيت: ٠/٣'), findsOneWidget, reason: 'today\'s new set 2:60-67');
+    Finder dashes(double points) => find.byWidgetPredicate((w) => w is GraduationDashes && w.points == points);
+    expect(dashes(2), findsOneWidget, reason: '2:44-51, reviewed twice');
+    expect(dashes(1), findsOneWidget, reason: '2:52-59, reviewed once');
+    expect(dashes(0), findsOneWidget, reason: 'today\'s new set 2:60-67');
     h.check('surahs after day 9');
 
     // Stats tab.
     await h.openTab('الإحصائيات');
-    expect(find.text('٥٠ / ٦٢٣٦'), findsOneWidget);
+    expect(find.text('٥٠'), findsOneWidget);
     expect(find.text('٢٤'), findsOneWidget, reason: 'ayat in progress');
     expect(find.text('٢٠'), findsOneWidget, reason: 'total sessions');
     expect(find.text('١١'), findsOneWidget, reason: 'review sessions');

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/config/lane_styles.dart';
 import 'package:kottab/data/quran_data.dart';
@@ -6,6 +7,7 @@ import 'package:kottab/models/memorization_session.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/shared/see_all_button.dart';
+import 'package:kottab/widgets/shared/surface.dart';
 
 /// Recent sessions, newest first.
 class ActivityTimeline extends StatelessWidget {
@@ -22,36 +24,27 @@ class ActivityTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.kColors;
-    return Container(
-      width: double.infinity,
-      color: colors.card,
-      padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'النشاط الأخير',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold, fontSize: 18),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              SeeAllButton(onPressed: onViewAll),
-            ],
-          ),
+          SectionTitle('النشاط الأخير', trailing: SeeAllButton(onPressed: onViewAll)),
           const SizedBox(height: 12),
-          for (var i = 0; i < sessions.length; i++)
-            SessionTile(
-              session: sessions[i],
-              now: now,
-              showConnector: i < sessions.length - 1,
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: cardDecoration(context),
+            child: Column(
+              children: [
+                for (var i = 0; i < sessions.length; i++)
+                  SessionTile(
+                    session: sessions[i],
+                    now: now,
+                    showConnector: i < sessions.length - 1,
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -90,7 +83,6 @@ class SessionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
-    final color = session.type.color;
     final surah = QuranData.getSurahById(session.surahId).arabicName;
     return IntrinsicHeight(
       child: Row(
@@ -98,12 +90,7 @@ class SessionTile extends StatelessWidget {
         children: [
           Column(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-                child: Icon(session.type.icon, size: 18, color: context.kColors.ink(color)),
-              ),
+              ArtIcon(session.type.art, size: 40),
               if (showConnector)
                 Expanded(child: Container(width: 2, color: colors.divider)),
             ],
@@ -162,10 +149,8 @@ class EmptyActivityPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.kColors;
-    return Container(
-      width: double.infinity,
-      color: colors.card,
-      padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -178,13 +163,10 @@ class EmptyActivityPlaceholder extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: colors.subtleFill,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: cardDecoration(context),
             child: Column(
               children: [
-                Icon(Icons.history, size: 36, color: colors.textTertiary),
+                const ArtIcon(Art.scroll, size: 56),
                 const SizedBox(height: 8),
                 Text('لا يوجد نشاط بعد. سجّل أول جلسة حفظ لتظهر هنا.',
                     textAlign: TextAlign.center,

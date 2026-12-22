@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 
 class FaqScreen extends StatelessWidget {
   const FaqScreen({super.key});
@@ -38,7 +39,11 @@ class FaqScreen extends StatelessWidget {
         ),
         (
           'متى تُعدّ المجموعة محفوظة؟',
-          'بعد ثلاث مراجعات جيدة متتالية (٧٠٪ فأكثر). المراجعة الضعيفة (أقل من ٥٠٪) تعيد العدّ من البداية، والمجموعة المحفوظة التي تضعف تعود إلى "قيد الحفظ".',
+          'بعد ثلاث مراجعات جيدة متتالية (٧٠٪ فأكثر) في أيام مختلفة. تكرار المراجعة في اليوم نفسه مفيد لكن قيمته قليلة: يُحسب بربع مراجعة. المراجعة الضعيفة (أقل من ٥٠٪) تعيد العدّ من البداية، والمجموعة المحفوظة التي تضعف تعود إلى "قيد الحفظ".',
+        ),
+        (
+          'انقطعت أيامًا، فكيف أستدرك المراجعة؟',
+          'لا تتراكم عليك في يوم واحد: لكل يوم حد أعلى للمراجعة البعيدة بحسب محفوظك، والباقي يُوزَّع على الأيام التالية، الأقدم موعدًا أولًا.',
         ),
         (
           'ماذا تعني نسبة الجودة؟',
@@ -54,7 +59,7 @@ class FaqScreen extends StatelessWidget {
         ),
         (
           'ما العدد المناسب للآيات الجديدة يوميًا؟',
-          'للمبتدئين ننصح بـ ٥ آيات مع التركيز على الجودة. زد العدد تدريجيًا من تبويب الجدول عندما تصبح المراجعات مريحة.',
+          'للمبتدئين ننصح بعدد قليل مع التركيز على الجودة. الحفظ مقسّم إلى مجموعات ثابتة من ٥ إلى ١٠ آيات غالبًا، فلا يقل يوم الحفظ عن مجموعة واحدة؛ ويعرض تبويب الجدول المقدار الفعلي تحت اختيارك. زد العدد تدريجيًا من تبويب الجدول عندما تصبح المراجعات مريحة.',
         ),
         (
           'ما معنى الحفظ بأرباع الحزب؟',
@@ -107,7 +112,7 @@ class FaqScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('الأسئلة الشائعة')),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('الأسئلة الشائعة')),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [

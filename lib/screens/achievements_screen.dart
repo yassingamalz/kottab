@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/achievement.dart';
 import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/home/achievement_row.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
+import 'package:kottab/widgets/shared/surface.dart';
 import 'package:provider/provider.dart';
 
 class AchievementsScreen extends StatelessWidget {
@@ -23,33 +26,44 @@ class AchievementsScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('الإنجازات')),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: colors.tint(AppColors.amber),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.emoji_events, color: context.kColors.ink(AppColors.amber), size: 32),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'فتحت ${ArabicNumbers.toArabicDigits(unlocked.length)} من ${ArabicNumbers.formatAchievementCount(provider.achievements.length)}',
-                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('الإنجازات')),
+        body: HeaderScroll(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: cardDecoration(context, radius: 24),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const ArtIcon(Art.trophy, size: 52),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'فتحت ${ArabicNumbers.toArabicDigits(unlocked.length)} من ${ArabicNumbers.formatAchievementCount(provider.achievements.length)}',
+                            style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: provider.achievements.isEmpty ? 0 : unlocked.length / provider.achievements.length,
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3),
+                      color: AppColors.primary,
+                      backgroundColor: colors.track,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            _Section(title: 'الإنجازات المفتوحة', items: unlocked),
-            _Section(title: 'الإنجازات القادمة', items: locked),
-          ],
+              _Section(title: 'الإنجازات المفتوحة', items: unlocked),
+              _Section(title: 'الإنجازات القادمة', items: locked),
+            ],
+          ),
         ),
       ),
     );
@@ -74,37 +88,33 @@ class _Section extends StatelessWidget {
         for (final a in items)
           Container(
             margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: colors.card,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: a.isUnlocked ? AppColors.amber.withValues(alpha: 0.5) : colors.border,
-              ),
-            ),
+            padding: const EdgeInsets.all(14),
+            decoration: cardDecoration(context),
             child: Row(
               children: [
-                AchievementBadge(achievement: a, size: 52),
-                const SizedBox(width: 8),
+                AchievementMedal(achievement: a),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(a.title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                      Text(a.title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: 2),
                       Text(a.description, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
-                      const SizedBox(height: 4),
-                      Text(
-                        a.isUnlocked
-                            ? 'فُتح ${DateFormatter.formatArabicDateWithYear(a.unlockedAt!)}'
-                            : 'التقدم: ${ArabicNumbers.formatPercentage(a.progress)}',
-                        style: text.labelSmall?.copyWith(
-                          color: a.isUnlocked ? colors.ink(AppColors.amber) : colors.textTertiary,
+                      if (a.isUnlocked) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'فُتح ${DateFormatter.formatArabicDateWithYear(a.unlockedAt!)}',
+                          style: text.labelSmall?.copyWith(color: colors.ink(AppColors.primary)),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
+                if (!a.isUnlocked) ...[
+                  const SizedBox(width: 8),
+                  Text(ArabicNumbers.formatPercentage(a.progress), style: text.labelLarge),
+                ],
               ],
             ),
           ),

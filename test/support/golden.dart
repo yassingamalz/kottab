@@ -11,8 +11,19 @@ extension GoldenHarness on AppHarness {
   /// Captures the whole window (app bar, body, navigation bar, overlays).
   Future<void> golden(String name) async {
     await settle();
+    await _decodeImages();
     check('golden $name');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
+  }
+
+  /// Pictures are decoded outside the test's fake clock: without this they
+  /// would be missing from the image.
+  Future<void> _decodeImages() async {
+    final images = find.byType(Image, skipOffstage: false).evaluate().toList();
+    await tester.runAsync(() => Future.wait([
+          for (final e in images) precacheImage((e.widget as Image).image, e),
+        ]));
+    await settle();
   }
 
   /// Captures the current tab in full, like a full-page screenshot: the

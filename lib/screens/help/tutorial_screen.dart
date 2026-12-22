@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 
 /// Five-page walkthrough. Calls [onFinished] when completed or skipped; when
@@ -18,32 +19,27 @@ class _TutorialScreenState extends State<TutorialScreen> {
 
   static const _pages = [
     (
-      icon: Icons.menu_book,
-      color: AppColors.primary,
+      art: Art.quran,
       title: 'مرحبًا بك في كتّاب',
       body: 'رفيقك في رحلة حفظ القرآن الكريم: خطة يومية واضحة، ومراجعة لا تُنسى.',
     ),
     (
-      icon: Icons.view_agenda_outlined,
-      color: AppColors.secondary,
+      art: Art.calendar,
       title: 'مهامك كل يوم',
       body: 'حفظ جديد بقدر هدفك في أيام الحفظ التي تختارها، ومراجعة قريبة لآخر ما حفظت، ومراجعة بعيدة لما ثبت في صدرك.',
     ),
     (
-      icon: Icons.auto_awesome,
-      color: AppColors.purple,
+      art: Art.laneRecent,
       title: 'المراجعة المتباعدة',
-      body: 'قيّم كل جلسة؛ المجموعات الجيدة تعود على فترات أطول، والضعيفة تعود سريعًا. تُعدّ المجموعة محفوظة بعد ثلاث مراجعات جيدة متتالية.',
+      body: 'قيّم كل جلسة؛ المجموعات الجيدة تعود على فترات أطول، والضعيفة تعود سريعًا. تُعدّ المجموعة محفوظة بعد ثلاث مراجعات جيدة في أيام مختلفة.',
     ),
     (
-      icon: Icons.library_add_check_outlined,
-      color: AppColors.blue,
+      art: Art.quranCheck,
       title: 'ابدأ من حيث وصلت',
       body: 'تحفظ سورًا من قبل؟ أخبر التطبيق فيُحتسب لك ويُراجَع، ويبدأ الحفظ الجديد من أول ما لا تحفظه. واختر مقدارك اليومي بعدد الآيات أو بأرباع الحزب.',
     ),
     (
-      icon: Icons.local_fire_department,
-      color: AppColors.amber,
+      art: Art.flame,
       title: 'الاستمرارية اليومية',
       body: 'حافظ على تتابعك اليومي، وتابع إحصائياتك وإنجازاتك، وفعّل التذكير اليومي حتى لا يفوتك ورد.',
     ),
@@ -101,12 +97,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 140,
-                            height: 140,
-                            decoration: BoxDecoration(color: colors.tint(p.color), shape: BoxShape.circle),
-                            child: Icon(p.icon, size: 64, color: context.kColors.ink(p.color)),
-                          ),
+                          ArtIcon(p.art, size: 168),
                           const SizedBox(height: 32),
                           Text(p.title,
                               textAlign: TextAlign.center,

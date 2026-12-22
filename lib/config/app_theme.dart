@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:kottab/config/app_colors.dart';
 
 /// Light and dark themes. The UI font is the bundled Cairo family
@@ -35,17 +36,18 @@ class AppTheme {
       scaffoldBackgroundColor: k.background,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: k.card,
-        foregroundColor: k.textPrimary,
+        backgroundColor: AppColors.header.last,
+        foregroundColor: AppColors.onHeader,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: textTheme.titleLarge,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        titleTextStyle: textTheme.titleLarge?.copyWith(color: AppColors.onHeader, fontWeight: FontWeight.bold),
       ),
       cardTheme: CardTheme(
         color: k.card,
         elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
       ),
       dialogTheme: DialogTheme(
         backgroundColor: k.card,

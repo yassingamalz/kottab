@@ -51,11 +51,16 @@ class DailyPlan {
   final List<PlannedTask> recentTasks;
   final List<PlannedTask> oldTasks;
 
+  /// Overdue ayat left for the following days by the day's review cap
+  /// (`Scheduler.oldReviewCap`).
+  final int deferredVerses;
+
   const DailyPlan({
     required this.date,
     this.newTasks = const [],
     this.recentTasks = const [],
     this.oldTasks = const [],
+    this.deferredVerses = 0,
   });
 
   List<PlannedTask> get allTasks => [...newTasks, ...recentTasks, ...oldTasks];

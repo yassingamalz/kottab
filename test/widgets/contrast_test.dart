@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/config/app_icons.dart';
 
 import '../support/app_harness.dart';
 import '../support/walkthrough.dart';
@@ -54,7 +55,7 @@ Future<List<String>> lowContrast(WidgetTester tester) async {
       final text = span is TextSpan ? (span.text ?? '') : '';
       final color = style?.color;
       if (color == null || text.trim().isEmpty) return true;
-      final icon = style!.fontFamily == 'MaterialIcons';
+      final icon = style!.fontFamily == 'MaterialIcons' || style.fontFamily == AppIcons.fontFamily;
       final ratio = contrast(Color.alphaBlend(color, background), background);
       if (ratio < (icon ? 3 : 4.5)) {
         final name = icon ? 'icon ${text.codeUnits.map((c) => c.toRadixString(16)).join()}' : '«$text»';
@@ -76,6 +77,7 @@ void main() {
     'tertiary': AppColors.tertiary,
     'blue': AppColors.blue,
     'purple': AppColors.purple,
+    'danger': AppColors.danger,
   };
 
   for (final (name, k) in [('light', KottabColors.light), ('dark', KottabColors.dark)]) {
@@ -94,6 +96,10 @@ void main() {
           check('${a.key} on ${s.key}', k.ink(a.value), s.value);
           check('${a.key} on its tint over ${s.key}', k.ink(a.value), Color.alphaBlend(k.tint(a.value), s.value));
         }
+      }
+      for (final ground in [...AppColors.header, ...AppColors.headerDark]) {
+        check('title on the emerald', AppColors.onHeader, ground);
+        check('soft text on the emerald', AppColors.onHeaderSoft, ground);
       }
       for (final a in accents.entries) {
         check('white on ${a.key}', Colors.white, AppColors.fill(a.value));

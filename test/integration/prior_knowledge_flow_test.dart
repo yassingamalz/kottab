@@ -54,7 +54,7 @@ void main() {
 
     // Step 2: Al-Baqarah is partial (the move button is the drag-and-drop alternative).
     expect(find.text('أي هذه السور لا تحفظها كاملة؟'), findsOneWidget);
-    await tester.tap(find.text('تحويل لجزئي').at(1));
+    await tester.tap(find.text('تحويل لجزئي').first);
     await h.settle();
     expect(find.text('إرجاع لكاملة'), findsOneWidget, reason: 'Al-Baqarah sits under «جزئيًا»');
     await tester.tap(find.text('متابعة'));
@@ -162,7 +162,7 @@ void main() {
     await h.settle();
     await h.openDrawerItem('الإعدادات');
     expect(find.text('ما أحفظه بالفعل'), findsOneWidget);
-    expect(find.textContaining('٢٠٩ آية'), findsOneWidget);
+    expect(find.textContaining('٢٠٩ آيات'), findsOneWidget);
     await tester.tap(find.text('ما أحفظه بالفعل'));
     await h.settle();
     expect(find.byType(PriorKnowledgeWizard), findsOneWidget);

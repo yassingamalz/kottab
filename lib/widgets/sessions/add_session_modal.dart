@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
-import 'package:kottab/config/lane_styles.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/session_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
@@ -94,7 +94,7 @@ class _AddSessionModalState extends State<AddSessionModal> {
                     Expanded(
                       child: Text(
                         'تسجيل جلسة',
-                        style: Theme.of(context).textTheme.headlineSmall,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -116,7 +116,7 @@ class _AddSessionModalState extends State<AddSessionModal> {
                           suggested: suggested,
                           onSelected: provider.updateType,
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 14),
                         VerseRangeSelector(
                           surahs: provider.surahs,
                           selectedSurahId: draft.surahId,
@@ -125,20 +125,21 @@ class _AddSessionModalState extends State<AddSessionModal> {
                           onSurahChanged: provider.updateSurah,
                           onRangeChanged: provider.updateRange,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         _CoveredSetsSummary(covered: covered),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 14),
                         SessionQualitySelector(
                           quality: draft.quality,
                           onQualityChanged: provider.updateQuality,
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 14),
                         Text('ملاحظات (اختياري)',
                             style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _notesController,
                           onChanged: provider.updateNotes,
+                          minLines: 1,
                           maxLines: 3,
                           maxLength: 300,
                           textInputAction: TextInputAction.done,
@@ -180,7 +181,7 @@ class _AddSessionModalState extends State<AddSessionModal> {
                             ? null
                             : () => _save(provider),
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.fill(draft.type.color),
+                          backgroundColor: AppColors.fill(AppColors.primary),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
@@ -192,7 +193,7 @@ class _AddSessionModalState extends State<AddSessionModal> {
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2, color: Colors.white),
                               )
-                            : const Icon(Icons.check),
+                            : const Icon(AppIcons.check),
                         label: const Text('حفظ'),
                       ),
                     ),
@@ -216,7 +217,7 @@ class _CoveredSetsSummary extends StatelessWidget {
     final colors = context.kColors;
     final verses = covered.fold<int>(0, (s, set) => s + (set.verseCount as int));
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: colors.subtleFill,
         borderRadius: BorderRadius.circular(12),

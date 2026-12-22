@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/user_model.dart';
 import 'package:kottab/providers/app_store.dart';
@@ -7,6 +8,7 @@ import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/shared/circle_progress.dart';
 import 'package:kottab/widgets/stats/stats_widgets.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:provider/provider.dart';
 
 /// Day-by-day completion for the last two weeks.
@@ -18,7 +20,7 @@ class WeeklyDetailScreen extends StatelessWidget {
   static String _describe(DailyProgress day) {
     if (day.tasksTotal == 0 && day.versesCovered == 0) return 'لا نشاط';
     final tasks =
-        '${ArabicNumbers.toArabicDigits(day.tasksDone)} من ${ArabicNumbers.toArabicDigits(day.tasksTotal)} مهام';
+        '${ArabicNumbers.toArabicDigits(day.tasksDone)} من ${ArabicNumbers.formatTaskCount(day.tasksTotal, genitive: true)}';
     if (day.versesCovered == 0) return '$tasks · لم تُسجَّل جلسة';
     return '$tasks · ${ArabicNumbers.formatVerseCount(day.versesCovered)}';
   }
@@ -39,7 +41,7 @@ class WeeklyDetailScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('تقدم الأسبوع')),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('تقدم الأسبوع')),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -53,8 +55,7 @@ class WeeklyDetailScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: MilestoneCard(
-                        icon: Icons.menu_book,
-                        color: AppColors.primary,
+                        art: Art.quran,
                         title: 'آيات تمت تلاوتها',
                         value: ArabicNumbers.toArabicDigits(weekVerses),
                       ),
@@ -62,8 +63,7 @@ class WeeklyDetailScreen extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: MilestoneCard(
-                        icon: Icons.task_alt,
-                        color: AppColors.secondary,
+                        art: Art.check,
                         title: 'مهام مكتملة',
                         value:
                             '${ArabicNumbers.toArabicDigits(weekDone)}/${ArabicNumbers.toArabicDigits(weekTotal)}',
@@ -72,8 +72,7 @@ class WeeklyDetailScreen extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: MilestoneCard(
-                        icon: Icons.calendar_today,
-                        color: AppColors.amber,
+                        art: Art.calendar,
                         title: 'أيام نشطة',
                         value: '${ArabicNumbers.toArabicDigits(activeDays)}/٧',
                       ),
@@ -84,7 +83,6 @@ class WeeklyDetailScreen extends StatelessWidget {
             ),
             StatsSection(
               title: 'آخر ١٤ يومًا',
-              color: AppColors.secondary,
               child: Column(
                 children: [
                   for (var i = 0; i < days.length; i++)
@@ -100,9 +98,9 @@ class WeeklyDetailScreen extends StatelessWidget {
                           CircleProgress(
                             progress: days[i].progress,
                             color: days[i].progress >= 1 ? AppColors.primary : AppColors.secondary,
-                            backgroundColor: colors.subtleFill,
+                            backgroundColor: colors.track,
                             size: 36,
-                            strokeWidth: 4,
+                            strokeWidth: 3,
                           ),
                           const SizedBox(width: 12),
                           Expanded(

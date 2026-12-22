@@ -19,6 +19,12 @@ void main() {
     testWidgets('the + button never covers a day of the week, ${size.width}×${size.height} at $scale×', (tester) async {
       final h = AppHarness(tester, start: Walkthrough.start)..device(size: size, textScale: scale);
       await Walkthrough(h).fastForward(4);
+      await h.scrollTo(find.byType(WeeklyProgress));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+      await h.settle();
+      expect(find.byType(FloatingActionButton), findsNothing, reason: 'out of the way while scrolling down');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 40));
+      await h.settle();
       final fab = tester.getRect(find.byType(FloatingActionButton));
       final days = find.descendant(of: find.byType(WeeklyProgress), matching: find.byType(CircleProgress));
       expect(days, findsNWidgets(7));

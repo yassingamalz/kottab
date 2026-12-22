@@ -8,11 +8,14 @@ import 'package:kottab/utils/haptics.dart';
 /// Labelled integer stepper used for the algorithm settings.
 class SettingsItem extends StatelessWidget {
   final String title;
-  final String description;
+  final String? description;
   final int value;
   final int minValue;
   final int maxValue;
   final ValueChanged<int> onChanged;
+
+  /// An extra line that stands out from the description.
+  final String? note;
 
   /// Shows a word instead of the number («ربع», «نصف» …); the value box
   /// grows to fit it.
@@ -21,12 +24,13 @@ class SettingsItem extends StatelessWidget {
   const SettingsItem({
     super.key,
     required this.title,
-    required this.description,
+    this.description,
     required this.value,
     required this.onChanged,
     this.minValue = 1,
     this.maxValue = 50,
     this.formatValue,
+    this.note,
   });
 
   @override
@@ -34,49 +38,61 @@ class SettingsItem extends StatelessWidget {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: colors.divider))),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text(description, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          _StepButton(
-            icon: Icons.remove,
-            enabled: value > minValue,
-            onTap: () => onChanged(value - 1),
-          ),
-          Container(
-            width: formatValue == null ? 44 : null,
-            height: 36,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            padding: formatValue == null ? null : const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: colors.subtleFill,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: colors.border),
-            ),
-            child: Center(
-              child: Text(
-                formatValue?.call(value) ?? ArabicNumbers.toArabicDigits(value),
-                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                    if (description != null)
+                      Text(description!, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
+              _StepButton(
+                icon: Icons.remove,
+                enabled: value > minValue,
+                onTap: () => onChanged(value - 1),
+              ),
+              Container(
+                width: formatValue == null ? 44 : null,
+                height: 36,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                padding: formatValue == null ? null : const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: colors.subtleFill,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: colors.border),
+                ),
+                child: Center(
+                  child: Text(
+                    formatValue?.call(value) ?? ArabicNumbers.toArabicDigits(value),
+                    style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              _StepButton(
+                icon: Icons.add,
+                enabled: value < maxValue,
+                primary: true,
+                onTap: () => onChanged(value + 1),
+              ),
+            ],
+          ),
+          if (note != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              note!,
+              style: text.bodySmall?.copyWith(color: colors.ink(AppColors.amber), fontWeight: FontWeight.w600),
             ),
-          ),
-          _StepButton(
-            icon: Icons.add,
-            enabled: value < maxValue,
-            primary: true,
-            onTap: () => onChanged(value + 1),
-          ),
+          ],
         ],
       ),
     );
@@ -86,7 +102,7 @@ class SettingsItem extends StatelessWidget {
 /// Labelled segmented choice used for the algorithm settings.
 class SettingsChoice<T> extends StatelessWidget {
   final String title;
-  final String description;
+  final String? description;
   final T value;
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
@@ -94,7 +110,7 @@ class SettingsChoice<T> extends StatelessWidget {
   const SettingsChoice({
     super.key,
     required this.title,
-    required this.description,
+    this.description,
     required this.value,
     required this.options,
     required this.onChanged,
@@ -105,15 +121,15 @@ class SettingsChoice<T> extends StatelessWidget {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: colors.divider))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 2),
-          Text(description, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
-          const SizedBox(height: 10),
+          if (description != null)
+            Text(description!, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             child: SegmentedButton<T>(
@@ -126,6 +142,13 @@ class SettingsChoice<T> extends StatelessWidget {
               style: ButtonStyle(
                 visualDensity: VisualDensity.compact,
                 textStyle: WidgetStatePropertyAll(text.labelLarge),
+                side: WidgetStatePropertyAll(BorderSide(color: colors.border)),
+                backgroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected) ? AppColors.fill(AppColors.primary) : colors.card,
+                ),
+                foregroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected) ? Colors.white : colors.textPrimary,
+                ),
               ),
               onSelectionChanged: (s) {
                 if (s.first != value) Haptics.selection();
@@ -142,14 +165,14 @@ class SettingsChoice<T> extends StatelessWidget {
 /// Labelled weekday toggles (Saturday first) used for the memorization days.
 class SettingsWeekdays extends StatelessWidget {
   final String title;
-  final String description;
+  final String? description;
   final Set<int> value;
   final ValueChanged<Set<int>> onChanged;
 
   const SettingsWeekdays({
     super.key,
     required this.title,
-    required this.description,
+    this.description,
     required this.value,
     required this.onChanged,
   });
@@ -170,15 +193,15 @@ class SettingsWeekdays extends StatelessWidget {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: colors.divider))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 2),
-          Text(description, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
-          const SizedBox(height: 10),
+          if (description != null)
+            Text(description!, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -231,8 +254,8 @@ class _DayToggle extends StatelessWidget {
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: SizedBox(
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               child: Center(
                 child: Text(
                   DateFormatter.getArabicDayShortName(weekday),
@@ -278,11 +301,11 @@ class _StepButton extends StatelessWidget {
             : colors.textSecondary;
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         onTap: enabled ? onTap : null,
-        child: SizedBox(width: 36, height: 36, child: Icon(icon, size: 18, color: fg)),
+        child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 20, color: fg)),
       ),
     );
   }

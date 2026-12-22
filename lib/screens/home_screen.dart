@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/schedule_provider.dart';
@@ -44,18 +45,18 @@ class HomeScreen extends StatelessWidget {
               today: now,
             ),
             const SizedBox(height: 8),
+            TodayFocus(
+              plan: plan,
+              tomorrow: schedule.tomorrowPlan,
+              onTaskTap: (task) => startSessionForTask(context, task),
+            ),
+            const SizedBox(height: 8),
             WeeklyProgress(
               days: stats.lastDays(7),
               today: now,
               onViewAll: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const WeeklyDetailScreen()),
               ),
-            ),
-            const SizedBox(height: 8),
-            TodayFocus(
-              plan: plan,
-              tomorrow: schedule.tomorrowPlan,
-              onTaskTap: (task) => startSessionForTask(context, task),
             ),
             const SizedBox(height: 8),
             Padding(
@@ -66,11 +67,11 @@ class HomeScreen extends StatelessWidget {
                     child: StatCard(
                       title: 'محفوظ',
                       value: ArabicNumbers.toArabicDigits(s.memorizedVerses),
-                      suffix: 'آية',
+                      suffix: ArabicNumbers.verseUnit(s.memorizedVerses),
                       description: s.inProgressVerses > 0
                           ? '+${ArabicNumbers.toArabicDigits(s.inProgressVerses)} قيد الحفظ'
                           : '${ArabicNumbers.formatPercentage(s.quranPercentage)} من القرآن',
-                      icon: Icons.menu_book,
+                      art: Art.quran,
                       color: AppColors.primary,
                       progress: s.quranPercentage,
                     ),
@@ -80,11 +81,11 @@ class HomeScreen extends StatelessWidget {
                     child: StatCard(
                       title: 'التتابع',
                       value: ArabicNumbers.toArabicDigits(s.currentStreak),
-                      suffix: s.currentStreak == 1 ? 'يوم' : 'أيام',
+                      suffix: ArabicNumbers.dayUnit(s.currentStreak),
                       description: s.longestStreak > s.currentStreak
                           ? 'الأطول: ${ArabicNumbers.formatDayCount(s.longestStreak)}'
                           : 'استمر في العمل!',
-                      icon: Icons.local_fire_department,
+                      art: Art.flame,
                       color: AppColors.amber,
                       progress: (s.currentStreak / 30).clamp(0.0, 1.0),
                     ),

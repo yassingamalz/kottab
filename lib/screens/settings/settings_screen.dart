@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/settings_provider.dart';
@@ -10,6 +11,7 @@ import 'package:kottab/services/prior_knowledge_service.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -24,8 +26,7 @@ class SettingsScreen extends StatelessWidget {
     final knownVerses = PriorKnowledgeService.knownVerseCount(prior.knownUpTo);
 
     Widget tile({
-      required IconData icon,
-      required Color color,
+      required String art,
       required String title,
       required String subtitle,
       required VoidCallback onTap,
@@ -36,12 +37,7 @@ class SettingsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16.0),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-                child: Icon(icon, color: context.kColors.ink(color), size: 22),
-              ),
+              ArtIcon(art, size: 50),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -70,16 +66,7 @@ class SettingsScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: colors.card,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          centerTitle: true,
-          title: Text(
-            'الإعدادات',
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('الإعدادات')),
         body: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           children: [
@@ -94,16 +81,14 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     tile(
-                      icon: Icons.person,
-                      color: AppColors.primary,
+                      art: Art.person,
                       title: 'الاسم',
                       subtitle: settings.user.name.isEmpty ? 'لم يُحدَّد بعد' : settings.user.name,
                       onTap: () => showEditNameDialog(context),
                     ),
                     Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
                     tile(
-                      icon: Icons.library_add_check,
-                      color: AppColors.secondary,
+                      art: Art.quranCheck,
                       title: 'ما أحفظه بالفعل',
                       subtitle: prior.isEmpty
                           ? 'أدخل ما تحفظه من قبل ليُحتسب ويُراجَع'
@@ -132,8 +117,7 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     tile(
-                      icon: Icons.palette,
-                      color: AppColors.purple,
+                      art: Art.palette,
                       title: 'المظهر',
                       subtitle: 'الوضع الفاتح والداكن والتفاعل',
                       onTap: () => Navigator.of(context).push(
@@ -142,8 +126,7 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
                     tile(
-                      icon: Icons.notifications,
-                      color: AppColors.amber,
+                      art: Art.bell,
                       title: 'الإشعارات',
                       subtitle: 'التذكير اليومي وإشعارات الإنجازات',
                       onTap: () => Navigator.of(context).push(
@@ -152,8 +135,7 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
                     tile(
-                      icon: Icons.storage,
-                      color: AppColors.blue,
+                      art: Art.backup,
                       title: 'البيانات والنسخ الاحتياطي',
                       subtitle: 'تصدير، استيراد، إعادة تعيين',
                       onTap: () => Navigator.of(context).push(
@@ -166,7 +148,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             Text(
-              'إعدادات خوارزمية الحفظ موجودة في تبويب الجدول.',
+              'إعدادات خطة الحفظ موجودة في تبويب الجدول.',
               textAlign: TextAlign.center,
               style: text.bodySmall?.copyWith(color: colors.textTertiary),
             ),

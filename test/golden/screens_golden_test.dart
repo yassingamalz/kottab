@@ -129,7 +129,7 @@ void main() {
     await h.golden('screens/prior_wizard_pick');
     await tester.tap(find.text('متابعة'));
     await h.settle();
-    await tester.tap(find.text('تحويل لجزئي').at(1));
+    await tester.tap(find.text('تحويل لجزئي').first);
     await h.settle();
     await h.golden('screens/prior_wizard_partial');
     await tester.tap(find.text('متابعة'));
@@ -171,6 +171,7 @@ void main() {
     await h.openDrawerItem('سجل النشاط');
     await h.golden('screens/activity_detail');
     await back(tester, h);
+    await h.scrollTo(find.text('تقدم الأسبوع'));
     await tester.tap(find.text('مشاهدة الكل').first); // weekly progress
     await h.settle();
     await h.golden('screens/weekly_detail');

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/providers/app_store.dart';
@@ -97,7 +98,7 @@ class _LoadErrorScreenState extends State<LoadErrorScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.error_outline, size: 56, color: colors.ink(AppColors.amber)),
+                  const Center(child: ArtIcon(Art.warning, size: 88)),
                   const SizedBox(height: 16),
                   Text('تعذّرت قراءة بياناتك', style: text.headlineSmall, textAlign: TextAlign.center),
                   gap,

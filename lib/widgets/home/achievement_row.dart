@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/achievement.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/circle_progress.dart';
 import 'package:kottab/widgets/shared/see_all_button.dart';
+import 'package:kottab/widgets/shared/surface.dart';
 
 /// Horizontal strip: unlocked achievements first, then the closest locked ones.
 class AchievementRow extends StatelessWidget {
@@ -14,35 +16,18 @@ class AchievementRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.kColors;
     final sorted = [...achievements]
       ..sort((a, b) {
         if (a.isUnlocked != b.isUnlocked) return a.isUnlocked ? -1 : 1;
         return b.progress.compareTo(a.progress);
       });
     final shown = sorted.take(6).toList();
-    return Container(
-      width: double.infinity,
-      color: colors.card,
-      padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'الإنجازات',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold, fontSize: 18),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              SeeAllButton(onPressed: onViewAll),
-            ],
-          ),
+          SectionTitle('الإنجازات', trailing: SeeAllButton(onPressed: onViewAll)),
           const SizedBox(height: 12),
           // A plain row takes the height of its tallest badge, so two-line
           // titles and larger system font sizes never overflow a fixed height.
@@ -67,28 +52,18 @@ class AchievementRow extends StatelessWidget {
 /// Icon in a ring showing progress toward the achievement.
 class AchievementBadge extends StatelessWidget {
   final Achievement achievement;
-  final double size;
-
-  const AchievementBadge({super.key, required this.achievement, this.size = 56});
+  const AchievementBadge({super.key, required this.achievement});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.kColors;
     final unlocked = achievement.isUnlocked;
-    final color = unlocked ? AppColors.amber : colors.textTertiary;
     return SizedBox(
       width: 84,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleProgress(
-            progress: achievement.progress,
-            color: color,
-            backgroundColor: colors.subtleFill,
-            size: size,
-            strokeWidth: 4,
-            child: Icon(achievement.icon, color: context.kColors.ink(color), size: size * 0.4),
-          ),
+          AchievementMedal(achievement: achievement),
           const SizedBox(height: 6),
           Text(
             achievement.title,
@@ -107,6 +82,27 @@ class AchievementBadge extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The achievement's medal, with its progress until it is earned.
+class AchievementMedal extends StatelessWidget {
+  final Achievement achievement;
+  const AchievementMedal({super.key, required this.achievement});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.kColors;
+    // Earned: the medal in full. On the way: a pale one inside its progress.
+    if (achievement.isUnlocked) return ArtIcon(achievement.art, size: 60);
+    return CircleProgress(
+      progress: achievement.progress,
+      color: AppColors.gold,
+      backgroundColor: colors.track,
+      size: 60,
+      strokeWidth: 3,
+      child: Opacity(opacity: 0.45, child: ArtIcon(achievement.art, size: 48)),
     );
   }
 }
