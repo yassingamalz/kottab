@@ -34,9 +34,10 @@ jobs:
           java-version: '17'
       - run: flutter build apk --debug
 
-  # Same OS family as the machine the images were generated on. Marked
-  # informational until a run has confirmed the runner's font rasteriser
-  # matches the owner's PC; failure diffs are uploaded for inspection.
+  # Same OS family as the machine the images were generated on, and the same
+  # result: the job passes on main. Informational, because an intended UI change
+  # fails it until its images are reviewed. A failure uploads the differences
+  # and the whole set of new images, ready to be committed after the review.
   goldens:
     runs-on: windows-latest
     continue-on-error: true
@@ -54,3 +55,11 @@ jobs:
           name: golden-failures
           path: test/**/failures/
           if-no-files-found: ignore
+      - name: Draw the new images
+        if: failure()
+        run: flutter test --update-goldens test/golden
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-new
+          path: test/golden/goldens/

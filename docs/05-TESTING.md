@@ -80,7 +80,8 @@ Goldens live in `test/golden/goldens/**.png` (≈2.8 MB). A failed comparison wr
 `_maskedDiff.png` (git-ignored) — open the diff to see what moved. Text rasterisation differs
 between operating systems, so **generate and compare goldens on the same OS** (Windows for this
 project). CI (`.github/workflows/ci.yml`) runs analyze + all non-golden tests + the debug APK on
-Ubuntu, and the goldens in a separate, informational Windows job that uploads failure diffs.
+Ubuntu, and the goldens in a separate, informational Windows job that uploads failure diffs
+and the new images (`golden-new`): review them, then copy them into `test/golden/goldens/`.
 
 ## 5.3 The walkthrough (`test/support/walkthrough.dart`)
 
@@ -141,7 +142,6 @@ whether it is right.
 | `NotificationService` internals, `BackupService` file I/O | Platform plugins; only exercised on a device | Manual checklist (below); optionally unit-test `_nextInstance` with an injected clock |
 | `LoadErrorScreen` golden | Added on Linux, where goldens cannot be made | Add `screens/load_error` on Windows |
 | Real device run | Notifications, share sheet, file picker, external links, real font rendering | `integration_test/` on a phone (the harness is reusable) + the manual checklist |
-| Goldens on Linux CI | Rasteriser differences | Confirm the Windows CI job matches; otherwise keep goldens local |
 
 ## 5.6 Manual device checklist (before a release)
 

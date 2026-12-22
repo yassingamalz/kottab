@@ -39,7 +39,7 @@ flutter build apk --debug               # owner builds; see Gradle note under Go
 ```
 
 CI: `.github/workflows/ci.yml` — Ubuntu job (analyze, non-golden tests, `test/engine` again under `TZ=Europe/Rome` and `Africa/Cairo`, debug APK) + informational
-Windows golden job that uploads `test/**/failures/`.
+Windows golden job that uploads `test/**/failures/` and the new images (`golden-new`); it draws like the owner's PC.
 
 ## Repo map (`lib/`, ~11.6k lines; `test/`, ~3.1k)
 
@@ -238,7 +238,7 @@ returns as an old review (docs/05 § 5.3 has the table). Reuse these instead of 
 
 Golden rules: after **any** UI change run `flutter test`, open `test/golden/failures/*_maskedDiff.png`
 (git-ignored), fix or — only if the change is intended — `flutter test --update-goldens test/golden`.
-Goldens are rasterised on **Windows**; never regenerate them elsewhere. Tag `golden` has a 4× timeout.
+Goldens are rasterised on **Windows** (the owner's PC or the CI job); never regenerate them elsewhere, never commit them unreviewed. Tag `golden` has a 4× timeout.
 
 ## Gotchas on this machine / workflow
 
@@ -292,7 +292,7 @@ numbers change (tests, goldens, achievements), update README § Status/Structure
 the Commands/Tests sections here. `design/stitch-reference/` is the owner's Stitch UI reference set
 (commit `00d9e9f`) — a design reference, not part of the build.
 
-Backlog (docs/04 § "Still open"): device verification of plugins (notifications, share sheet,
+Next steps, in order: docs/04 § "Steps to finish". Backlog (docs/04 § "Still open"): device verification of plugins (notifications, share sheet,
 file picker, links); release signing (`android/app/upload.jks` + `android/key.properties`, owner
 only); Play listing (privacy URL, screenshots); iOS; a teacher's check of the mistake kinds and pages; Phase-3 product ideas (audio,
 custom sets, goals, i18n, widget). New features go into docs/08-style spec → decisions → tasks first.

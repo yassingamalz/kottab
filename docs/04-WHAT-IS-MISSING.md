@@ -84,6 +84,19 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 | Real fonts in tests (Cairo + Material icons) | ✅ `test/flutter_test_config.dart` |
 | Device test of the plugins (notifications, share, file picker) | ⬜ manual checklist in 05 § 5.6 |
 
+## Steps to finish (2026-12-22)
+
+The app is built; the project is followed here from now on. In this order:
+
+- [ ] **Golden images**: the Windows job of the pull request uploads `golden-new`. Look at each image next to
+      the old one (`golden-failures` has the differences), and only then copy them into `test/golden/goldens/`.
+- [ ] **Merge** pull request #2 into `main`.
+- [ ] **On the phone** (docs/05 § 5.6). Export a backup first and do not uninstall the app: it holds real
+      progress. Then: marking with the thumb, yesterday's mistakes asked about the next day, the daily
+      reminder, share and import of a backup, the links.
+- [ ] **Content check**: sample pages against a printed muṣḥaf; a teacher reads the list of mistake kinds.
+- [ ] **Release**, if it is to be published: signing key, Play listing (items 3 and 4 below).
+
 ## Still open (maintained list)
 
 1. ~~**Build & install on a device**~~ — done by the owner on 2026-09-12 (debug build, Android); an
@@ -99,11 +112,11 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 4. **Play Store listing** — public privacy-policy URL, screenshots, feature graphic, store description.
 5. **iOS** — not configured or built.
 6. ~~**Golden tests and provider unit tests**~~ — done 2026-09-12; they found and fixed six UI defects
-   (05 § 5.4). Open: confirm the Windows CI golden job matches the owner's PC (it is informational
-   until then). The goldens changed by the 2026-12-22 fixes must be regenerated on Windows.
+   (05 § 5.4). The Windows CI job matches the owner's PC: it passes on `main`. The goldens changed on
+   2026-12-22 must be reviewed and replaced (steps above).
 7. **Mistakes (docs/08 § 8.9), before a release:** someone who knows the Quran compares sample pages with a
    printed muṣḥaf; a teacher reads the list of kinds and the suggestions per letter.
 8. **More than 5 000 sessions** (years of use): the oldest ones are not stored, so the totals shrink at the
    next start (`AppRepository.maxStoredSessions`).
 9. **Phase 3 features** (muṣḥaf pages, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
-8. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).
+10. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).
