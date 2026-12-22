@@ -506,7 +506,7 @@ class QuranData {
       const Surah(
         id: 82,
         name: "Al-Infitar",
-        arabicName: "الإنفطار",
+        arabicName: "الانفطار",
         verseCount: 19,
       ),
       const Surah(
@@ -518,7 +518,7 @@ class QuranData {
       const Surah(
         id: 84,
         name: "Al-Inshiqaq",
-        arabicName: "الإنشقاق",
+        arabicName: "الانشقاق",
         verseCount: 25,
       ),
       const Surah(

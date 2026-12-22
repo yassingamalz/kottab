@@ -50,6 +50,14 @@ class ArabicNumbers {
     return '${toArabicDigits(count)} مجموعة';
   }
 
+  /// "إنجاز واحد", "إنجازان", "٣ إنجازات", "١٣ إنجازًا".
+  static String formatAchievementCount(int count) {
+    if (count == 1) return 'إنجاز واحد';
+    if (count == 2) return 'إنجازان';
+    if (count <= 10) return '${toArabicDigits(count)} إنجازات';
+    return '${toArabicDigits(count)} إنجازًا';
+  }
+
   /// Planned tasks: "مهمة واحدة", "مهمتان", "٣ مهام", "١١ مهمة".
   static String formatTaskCount(int count) {
     if (count == 1) return 'مهمة واحدة';

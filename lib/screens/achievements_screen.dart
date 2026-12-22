@@ -40,7 +40,7 @@ class AchievementsScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'فتحت ${ArabicNumbers.toArabicDigits(unlocked.length)} من ${ArabicNumbers.toArabicDigits(provider.achievements.length)} إنجازات',
+                      'فتحت ${ArabicNumbers.toArabicDigits(unlocked.length)} من ${ArabicNumbers.formatAchievementCount(provider.achievements.length)}',
                       style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ),
