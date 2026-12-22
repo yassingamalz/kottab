@@ -73,6 +73,10 @@ class VerseSet {
   /// again in the app after a lapse.
   final bool priorKnowledge;
 
+  /// The progress the set had in the app when it was marked as prior
+  /// knowledge; unmarking it brings this back.
+  final VerseSet? beforePrior;
+
   const VerseSet({
     required this.id,
     required this.surahId,
@@ -94,6 +98,7 @@ class VerseSet {
     this.nextReviewAt,
     this.dueBeforeReview,
     this.priorKnowledge = false,
+    this.beforePrior,
   });
 
   /// A set that has never been touched.
@@ -171,6 +176,7 @@ class VerseSet {
         nextReviewAt: nextReviewAt,
         dueBeforeReview: dueBeforeReview,
         priorKnowledge: priorKnowledge,
+        beforePrior: beforePrior?.withIdentityOf(other),
       );
 
   VerseSet copyWith({
@@ -192,6 +198,7 @@ class VerseSet {
     bool clearNextReviewAt = false,
     DateTime? dueBeforeReview,
     bool? priorKnowledge,
+    VerseSet? beforePrior,
   }) {
     return VerseSet(
       id: id,
@@ -215,6 +222,7 @@ class VerseSet {
           clearNextReviewAt ? null : (nextReviewAt ?? this.nextReviewAt),
       dueBeforeReview: dueBeforeReview ?? this.dueBeforeReview,
       priorKnowledge: priorKnowledge ?? this.priorKnowledge,
+      beforePrior: beforePrior ?? this.beforePrior,
     );
   }
 
@@ -239,6 +247,7 @@ class VerseSet {
         'nextReviewAt': nextReviewAt?.toIso8601String(),
         if (dueBeforeReview != null) 'dueBefore': dueBeforeReview!.toIso8601String(),
         if (priorKnowledge) 'prior': true,
+        if (priorKnowledge && beforePrior != null) 'beforePrior': beforePrior!.toJson(),
       };
 
   factory VerseSet.fromJson(Map<String, dynamic> json) {
@@ -268,6 +277,9 @@ class VerseSet {
       nextReviewAt: date('nextReviewAt'),
       dueBeforeReview: date('dueBefore'),
       priorKnowledge: json['prior'] as bool? ?? false,
+      beforePrior: json['beforePrior'] == null
+          ? null
+          : VerseSet.fromJson(json['beforePrior'] as Map<String, dynamic>),
     );
   }
 

@@ -184,4 +184,37 @@ void main() {
     expect(await record(), contains('prior_start'));
     expect(await record(), isEmpty);
   });
+
+  test('prior knowledge confirmed again leaves a forgotten set forgotten', () async {
+    final s = await open();
+    await s.applyPriorKnowledge({1: 7, 2: 286});
+    await next(s);
+    final old = s.todayPlan.oldTasks.first;
+    await rec(s, old, q: 0.2); // forgotten
+    expect(s.setById(old.sets.first.id).isMemorized, isFalse);
+    await next(s);
+    await s.applyPriorKnowledge({1: 7, 2: 286, 112: 4});
+    expect(s.setById(old.sets.first.id).isMemorized, isFalse, reason: 'the lapse is silently erased');
+  });
+
+  test('a surah marked by mistake and unmarked gets its progress back, also after a restart', () async {
+    var s = await open();
+    await all(s);
+    await next(s);
+    await all(s);
+    final before = s.setById('1:1-7').toJson();
+    expect(before['sessionCount'], 2);
+    await s.applyPriorKnowledge({1: 7});
+    expect(s.setById('1:1-7').isMemorized, isTrue);
+    s = await open();
+    await s.applyPriorKnowledge({});
+    expect(s.setById('1:1-7').toJson(), before);
+  });
+
+  test('a surah never touched in the app goes back to not started', () async {
+    final s = await open();
+    await s.applyPriorKnowledge({112: 4});
+    await s.applyPriorKnowledge({});
+    expect(s.setById('112:1-4').isStarted, isFalse);
+  });
 }

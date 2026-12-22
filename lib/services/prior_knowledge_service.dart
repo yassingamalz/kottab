@@ -81,9 +81,10 @@ class PriorKnowledgeService {
   ///
   /// * a known set that is not memorized yet becomes memorized with the
   ///   `priorKnowledge` marker (a set the app already graduated is left as
-  ///   it is);
-  /// * a set carrying the marker that is no longer known goes back to *not
-  ///   started* — the user's correction wins;
+  ///   it is, and so is a set forgotten since then, in a surah whose answer
+  ///   is the same as in [previousKnownUpTo]);
+  /// * a set carrying the marker that is no longer known goes back to what it
+  ///   was before it was marked: its progress in the app, else *not started*;
   /// * the review group before the starting point — the last
   ///   `reviewWindowVerses` ayat, or the last `reviewWindowRubs` quarters —
   ///   is seeded into the rolling window (started "yesterday", newest
@@ -107,6 +108,7 @@ class PriorKnowledgeService {
     int? firstPassDays,
     bool respread = false,
     Set<int> decidedSurahs = const {},
+    Map<int, int> previousKnownUpTo = const {},
   }) {
     final known = knownSetIds(knownUpTo);
     final today = MemorizationRules.dateOnly(now);
@@ -116,11 +118,12 @@ class PriorKnowledgeService {
     final sets = <VerseSet>[
       for (final s in allSets)
         if (known.contains(s.id))
-          s.isMemorized
+          s.isMemorized || (s.isStarted && previousKnownUpTo[s.surahId] == knownUpTo[s.surahId])
               ? s
               : s.copyWith(
                   status: MemorizationStatus.memorized,
                   priorKnowledge: true,
+                  beforePrior: !s.priorKnowledge && s.isStarted ? s : null,
                   memorizedAt: now,
                   successStreak: MemorizationRules.reviewsToGraduate,
                   easinessFactor: MemorizationRules.initialEasiness,
@@ -129,7 +132,7 @@ class PriorKnowledgeService {
                   clearNextReviewAt: true,
                 )
         else if (s.priorKnowledge)
-          s.reset()
+          s.beforePrior ?? s.reset()
         else
           s,
     ];

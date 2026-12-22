@@ -467,6 +467,7 @@ class AppStore extends ChangeNotifier {
       now: now,
       firstPassDays: days,
       respread: true,
+      previousKnownUpTo: _prior.knownUpTo,
     );
     return (days: result.firstPassDays, dailyVerses: result.firstPassDailyVerses);
   }
@@ -475,8 +476,8 @@ class AppStore extends ChangeNotifier {
   int realDailyVerses(int targetVerses) => Scheduler.realDailyVerses(_allSets, targetVerses);
 
   /// Applies the wizard's answers (surah id → last known ayah): known sets
-  /// become memorized prior knowledge, un-marked ones go back to *not
-  /// started*, the known tail before the starting point seeds the rolling
+  /// become memorized prior knowledge, un-marked ones go back to what they
+  /// were before, the known tail before the starting point seeds the rolling
   /// window and the rest is spread over the old lane. Safe to call again
   /// with corrected answers. [firstPassDays]: how long the first review of
   /// that rest takes (null = one review group a day).
@@ -492,6 +493,7 @@ class AppStore extends ChangeNotifier {
       now: at,
       firstPassDays: firstPassDays,
       respread: respread,
+      previousKnownUpTo: _prior.knownUpTo,
       decidedSurahs: PriorKnowledgeService.decidedSurahs(
         decisions: _prior.reachDecisions,
         previousKnownUpTo: _prior.knownUpTo,
