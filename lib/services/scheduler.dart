@@ -174,25 +174,29 @@ class Scheduler {
     return cap.ceil();
   }
 
-  /// The ḥizb-pace portion: every not-started set that ends before the
-  /// [rubs]-th rubʿ marker after [from] (see [newVerseTarget]). Sets already
-  /// started in between — today's, or known from before — are simply left
-  /// out, so the portion never runs past the marker.
+  /// The ḥizb-pace portion: every not-started set from [from] on that ends
+  /// before the [rubs]-th rubʿ marker after it (see [newVerseTarget]). Sets
+  /// already started in between — today's, or known from before — are simply
+  /// left out, so the portion never runs past the marker.
   static List<VerseSet> nextNewSetsToMarker(List<VerseSet> allSets, VerseSet from, int rubs) {
-    final markerAt = QuranDivisions.globalIndex(from.surahId, from.startVerse) +
+    final start = QuranDivisions.globalIndex(from.surahId, from.startVerse);
+    final markerAt = start +
         QuranDivisions.versesToRubEnd(from.surahId, from.startVerse, rubs);
     return [
       for (final s in allSets)
-        if (!s.isStarted && QuranDivisions.globalIndex(s.surahId, s.endVerse) < markerAt) s,
+        if (!s.isStarted &&
+            QuranDivisions.globalIndex(s.surahId, s.startVerse) >= start &&
+            QuranDivisions.globalIndex(s.surahId, s.endVerse) < markerAt)
+          s,
     ];
   }
 
-  /// The set the day's new portion is measured from: the first set started
-  /// today (mushaf order) when there is one, else the next not-started set.
-  static VerseSet? _newPortionStart(List<VerseSet> allSets, List<VerseSet> startedToday) {
-    if (startedToday.isNotEmpty) return startedToday.first;
+  /// The set the day's new portion is measured from: the first one that was
+  /// not started when [today] began. What is recorded during the day, in
+  /// whatever order or surah, does not move it.
+  static VerseSet? _newPortionStart(List<VerseSet> allSets, DateTime today) {
     for (final s in allSets) {
-      if (!s.isStarted) return s;
+      if (!s.isStarted || MemorizationRules.isSameDay(s.startedAt, today)) return s;
     }
     return null;
   }
@@ -323,7 +327,7 @@ class Scheduler {
       ..sort(_mushafCompare);
     final startedTodayVerses =
         startedToday.fold<int>(0, (sum, s) => sum + s.verseCount);
-    final portionStart = _newPortionStart(allSets, startedToday);
+    final portionStart = _newPortionStart(allSets, today);
     final List<VerseSet> pendingNew;
     if (portionStart == null || repeating.isNotEmpty || !settings.memorizesOn(today)) {
       pendingNew = const [];
@@ -354,7 +358,8 @@ class Scheduler {
     );
 
     // Old lane: due sets most overdue first, up to the day's cap, then those
-    // reviewed today.
+    // reviewed today. A set reviewed today keeps the place in the queue it had
+    // this morning, so the cap falls in the same spot all day.
     // Ayat-pace ranges close at the review-group size so a late catch-up
     // is served in review-group-sized tasks.
     final due = <VerseSet>[];
@@ -376,19 +381,26 @@ class Scheduler {
       waitingOrDone.add(s);
       if (!dueDate(s).isAfter(today)) due.add(s);
     }
-    due.sort((a, b) {
-      final c = dueDate(a).compareTo(dueDate(b));
-      return c != 0 ? c : _mushafCompare(a, b);
-    });
     final cap = oldReviewCap(waitingOrDone, settings, today, firstPassDailyVerses: firstPassDailyVerses);
-    var planned = finished.fold<int>(0, (sum, s) => sum + s.verseCount);
+    DateTime dueThisMorning(VerseSet s) =>
+        isToday(s.lastReviewAt) ? s.dueBeforeReview ?? today : dueDate(s);
+    final queue = [
+      ...due,
+      for (final s in finished)
+        if (!dueThisMorning(s).isAfter(today)) s,
+    ]..sort((a, b) {
+        final c = dueThisMorning(a).compareTo(dueThisMorning(b));
+        return c != 0 ? c : _mushafCompare(a, b);
+      });
+    var planned = 0;
     final pending = <VerseSet>[];
     var deferred = 0;
-    for (final s in due) {
+    for (final s in queue) {
+      final done = isToday(s.lastReviewAt);
       if (planned < cap) {
-        pending.add(s);
+        if (!done) pending.add(s);
         planned += s.verseCount;
-      } else {
+      } else if (!done) {
         deferred += s.verseCount;
       }
     }

@@ -95,7 +95,10 @@ class PriorKnowledgeService {
   ///
   /// Re-running the wizard keeps the schedule of prior sets that were
   /// already scheduled, unless [respread] asks to schedule again those that
-  /// were never reviewed (the user changed the length of the first pass).
+  /// were never reviewed (the user changed the length of the first pass). A
+  /// review already recorded today stays done, and a starting point inside
+  /// one of the [decidedSurahs] seeds no window: that surah was reached in the
+  /// app and the user already answered how to go on.
   static PriorKnowledgeResult apply({
     required List<VerseSet> allSets,
     required Map<int, int> knownUpTo,
@@ -103,6 +106,7 @@ class PriorKnowledgeService {
     required DateTime now,
     int? firstPassDays,
     bool respread = false,
+    Set<int> decidedSurahs = const {},
   }) {
     final known = knownSetIds(knownUpTo);
     final today = MemorizationRules.dateOnly(now);
@@ -136,7 +140,7 @@ class PriorKnowledgeService {
     // 3. Window seed: walk back over the contiguous prior tail until the
     // review group is full.
     final seedIndexes = <int>[];
-    if (startIndex > 0) {
+    if (startIndex > 0 && !decidedSurahs.contains(sets[startIndex].surahId)) {
       final counter = _ReviewGroups(settings);
       for (var i = startIndex - 1; i >= 0; i--) {
         final s = sets[i];
@@ -151,7 +155,7 @@ class PriorKnowledgeService {
       final at = yesterday.add(Duration(hours: 12, minutes: -k));
       sets[i] = sets[i].copyWith(
         startedAt: at,
-        lastReviewAt: at,
+        lastReviewAt: MemorizationRules.isSameDay(sets[i].lastReviewAt, today) ? null : at,
         repetitionCount: 0,
         intervalDays: 0,
         clearNextReviewAt: true,
@@ -205,25 +209,37 @@ class PriorKnowledgeService {
           if (s.surahId == surahId && s.priorKnowledge && s.isMemorized) s.id,
       ];
 
+  /// The surahs whose answer to the reach prompt still stands: their known
+  /// range did not change.
+  static Set<int> decidedSurahs({
+    required Map<int, ReachDecision> decisions,
+    required Map<int, int> previousKnownUpTo,
+    required Map<int, int> knownUpTo,
+  }) => {
+        for (final e in decisions.entries)
+          if (e.value != ReachDecision.windowSeed &&
+              knownUpTo.containsKey(e.key) &&
+              previousKnownUpTo[e.key] == knownUpTo[e.key])
+            e.key,
+      };
+
   /// Reach decisions after the answers changed: a surah whose known range
-  /// changed is asked again; the starting surah is never asked.
+  /// changed is asked again; the starting surah is not asked.
   static Map<int, ReachDecision> reconcileDecisions({
     required Map<int, ReachDecision> previous,
     required Map<int, int> previousKnownUpTo,
     required Map<int, int> knownUpTo,
     required int? startingSurahId,
   }) {
-    final next = <int, ReachDecision>{};
-    for (final surah in knownUpTo.keys) {
-      if (surah == startingSurahId) {
-        next[surah] = ReachDecision.windowSeed;
-        continue;
-      }
-      final unchanged = previousKnownUpTo[surah] == knownUpTo[surah];
-      final kept = previous[surah];
-      if (unchanged && kept != null && kept != ReachDecision.windowSeed) next[surah] = kept;
-    }
-    return next;
+    final decided = decidedSurahs(
+        decisions: previous, previousKnownUpTo: previousKnownUpTo, knownUpTo: knownUpTo);
+    return {
+      for (final surah in decided) surah: previous[surah]!,
+      if (startingSurahId != null &&
+          knownUpTo.containsKey(startingSurahId) &&
+          !decided.contains(startingSurahId))
+        startingSurahId: ReachDecision.windowSeed,
+    };
   }
 }
 

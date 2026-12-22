@@ -102,6 +102,11 @@ class AppStore extends ChangeNotifier {
   Statistics get statistics => _stats;
   List<Achievement> get achievements => _achievements;
 
+  /// Goes up when everything was replaced (reset, import), for what keeps
+  /// its own copy of a document.
+  int get replacedCount => _replacedCount;
+  int _replacedCount = 0;
+
   bool get isFirstTime => _sessions.isEmpty;
 
   /// Sessions newest first.
@@ -202,11 +207,47 @@ class AppStore extends ChangeNotifier {
   /// sets from the repeat queue, and recomputes today's plan.
   Future<void> _startDay(DateTime today) async {
     _recomputeDerived();
+    await _keepUnlocks();
     if (_recordMissedDays(today)) await repository.saveUser(_user);
     if (_pruneRepeatQueue(today)) {
       await repository.savePriorKnowledge(_prior);
       _recomputeDerived();
     }
+  }
+
+  /// For a change that may come after midnight with the app still open: the
+  /// days that went by are closed with the settings they had.
+  Future<void> _closePastDays() async {
+    if (_isLoaded && !MemorizationRules.isSameDay(_derivedFor, now)) await _startDay(now);
+  }
+
+  /// Unlocked outside a session (by prior knowledge): the date is kept now,
+  /// the next session announces them.
+  final Set<String> _toAnnounce = {};
+
+  Future<void> _keepUnlocks() async {
+    final added = _achievements.where((a) => a.isUnlocked && !_unlockedAt.containsKey(a.id)).toList();
+    if (added.isEmpty) return;
+    for (final a in added) {
+      _unlockedAt[a.id] = a.unlockedAt!;
+      _toAnnounce.add(a.id);
+    }
+    await repository.saveAchievements(_unlockedAt);
+  }
+
+  /// Today's entry in the history follows a plan that changed without a
+  /// session. A day with nothing recorded has no entry yet.
+  Future<void> _syncToday() async {
+    final entry = _user.progressOn(MemorizationRules.dateOnly(now));
+    if (entry == null) return;
+    if (entry.tasksDone == _todayPlan.doneTasks && entry.tasksTotal == _todayPlan.totalTasks) return;
+    _user = _user.withDailyProgress(DailyProgress(
+      date: entry.date,
+      tasksDone: _todayPlan.doneTasks,
+      tasksTotal: _todayPlan.totalTasks,
+      versesCovered: entry.versesCovered,
+    ));
+    await repository.saveUser(_user);
   }
 
   /// Removes from the repeat queue every set reviewed on an earlier day
@@ -250,6 +291,10 @@ class AppStore extends ChangeNotifier {
           day: day,
           allSets: _allSets,
           settings: _settings,
+          repeatQueue: [
+            for (final id in _prior.repeatQueue)
+              if (!_prior.repeatDone(_sets[id]?.lastReviewAt, day)) id,
+          ],
           firstPassDailyVerses: _prior.firstPassDailyVerses,
         );
         if (plan.totalTasks > 0) {
@@ -373,8 +418,11 @@ class AppStore extends ChangeNotifier {
       if (a.isUnlocked && !previouslyUnlocked.contains(a.id)) {
         _unlockedAt[a.id] = a.unlockedAt!;
         newlyUnlocked.add(a);
+      } else if (_toAnnounce.contains(a.id)) {
+        newlyUnlocked.add(a);
       }
     }
+    _toAnnounce.clear();
 
     final today = MemorizationRules.dateOnly(at);
     final previous = _user.progressOn(today);
@@ -433,6 +481,7 @@ class AppStore extends ChangeNotifier {
   /// with corrected answers. [firstPassDays]: how long the first review of
   /// that rest takes (null = one review group a day).
   Future<void> applyPriorKnowledge(Map<int, int> knownUpTo, {int? firstPassDays}) async {
+    await _closePastDays();
     final at = now;
     final answers = _snapped(knownUpTo);
     final respread = firstPassDays != _prior.firstPassDays;
@@ -443,17 +492,30 @@ class AppStore extends ChangeNotifier {
       now: at,
       firstPassDays: firstPassDays,
       respread: respread,
+      decidedSurahs: PriorKnowledgeService.decidedSurahs(
+        decisions: _prior.reachDecisions,
+        previousKnownUpTo: _prior.knownUpTo,
+        knownUpTo: answers,
+      ),
     );
     _sets = {for (final s in result.sets) if (s.isStarted) s.id: s};
+    final decisions = PriorKnowledgeService.reconcileDecisions(
+      previous: _prior.reachDecisions,
+      previousKnownUpTo: _prior.knownUpTo,
+      knownUpTo: answers,
+      startingSurahId: result.startingSet?.surahId,
+    );
+    // A repeat that is running goes on, unless its surah was changed.
+    final queue = [
+      for (final id in _prior.repeatQueue)
+        if (_sets[id] != null && decisions[_sets[id]!.surahId] == ReachDecision.repeatFirst) id,
+    ];
     _prior = PriorKnowledge(
       knownUpTo: answers,
       updatedAt: at,
-      reachDecisions: PriorKnowledgeService.reconcileDecisions(
-        previous: _prior.reachDecisions,
-        previousKnownUpTo: _prior.knownUpTo,
-        knownUpTo: answers,
-        startingSurahId: result.startingSet?.surahId,
-      ),
+      reachDecisions: decisions,
+      repeatQueue: queue,
+      repeatQueuedAt: queue.isEmpty ? null : _prior.repeatQueuedAt,
       firstPassDays: firstPassDays,
       // An edit that schedules only a few more sets keeps the pace it had.
       firstPassDailyVerses: respread
@@ -463,6 +525,8 @@ class AppStore extends ChangeNotifier {
     _recomputeDerived();
     await repository.saveSets(_sets);
     await repository.savePriorKnowledge(_prior);
+    await _keepUnlocks();
+    await _syncToday();
     notifyListeners();
   }
 
@@ -486,6 +550,7 @@ class AppStore extends ChangeNotifier {
   /// sets of the surah are queued as recent reviews at the review-window
   /// pace and new material pauses until the queue is done.
   Future<void> answerReachPrompt(int surahId, {required bool repeatFirst}) async {
+    await _closePastDays();
     final decisions = Map<int, ReachDecision>.from(_prior.reachDecisions)
       ..[surahId] = repeatFirst ? ReachDecision.repeatFirst : ReachDecision.continueNew;
     final queue = repeatFirst ? PriorKnowledgeService.repeatQueueFor(surahId, _allSets) : const <String>[];
@@ -497,6 +562,7 @@ class AppStore extends ChangeNotifier {
     );
     _recomputeDerived();
     await repository.savePriorKnowledge(_prior);
+    await _syncToday();
     notifyListeners();
   }
 
@@ -560,10 +626,12 @@ class AppStore extends ChangeNotifier {
   // ------------------------------------------------------------ settings
 
   Future<void> updateSettings(AppSettings Function(AppSettings current) update) async {
+    await _closePastDays();
     _settings = update(_settings);
     Haptics.enabled = _settings.hapticsEnabled;
     await repository.saveSettings(_settings);
     _recomputeDerived();
+    await _syncToday();
     notifyListeners();
   }
 
@@ -578,6 +646,8 @@ class AppStore extends ChangeNotifier {
   /// Deletes all progress and settings; keeps the onboarding flag.
   Future<void> resetAll() async {
     await repository.clearAll();
+    _toAnnounce.clear();
+    _replacedCount++;
     _apply(AppSnapshot(
       user: User.create(now: now),
       settings: const AppSettings(),
@@ -599,7 +669,10 @@ class AppStore extends ChangeNotifier {
   Future<void> importJson(Map<String, dynamic> json) async {
     final incoming = AppRepository.fromExportJson(json);
     await repository.replaceAll(incoming, previous: _isLoaded ? snapshot : null, now: now);
+    _toAnnounce.clear();
     _apply(incoming);
+    await _startDay(now);
+    _replacedCount++;
     _isLoaded = true;
     _loadError = null;
     await _refreshUnreadable();

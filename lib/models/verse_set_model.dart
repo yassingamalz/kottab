@@ -64,6 +64,10 @@ class VerseSet {
   final int intervalDays;
   final DateTime? nextReviewAt;
 
+  /// When the set was due before its latest old review, so the plan of that
+  /// day can still place it.
+  final DateTime? dueBeforeReview;
+
   /// Memorized before using the app (entered in the prior-knowledge
   /// wizard) rather than through sessions. Cleared when the set is earned
   /// again in the app after a lapse.
@@ -88,6 +92,7 @@ class VerseSet {
     this.repetitionCount = 0,
     this.intervalDays = 0,
     this.nextReviewAt,
+    this.dueBeforeReview,
     this.priorKnowledge = false,
   });
 
@@ -164,6 +169,7 @@ class VerseSet {
         repetitionCount: repetitionCount,
         intervalDays: intervalDays,
         nextReviewAt: nextReviewAt,
+        dueBeforeReview: dueBeforeReview,
         priorKnowledge: priorKnowledge,
       );
 
@@ -184,6 +190,7 @@ class VerseSet {
     int? intervalDays,
     DateTime? nextReviewAt,
     bool clearNextReviewAt = false,
+    DateTime? dueBeforeReview,
     bool? priorKnowledge,
   }) {
     return VerseSet(
@@ -206,6 +213,7 @@ class VerseSet {
       intervalDays: intervalDays ?? this.intervalDays,
       nextReviewAt:
           clearNextReviewAt ? null : (nextReviewAt ?? this.nextReviewAt),
+      dueBeforeReview: dueBeforeReview ?? this.dueBeforeReview,
       priorKnowledge: priorKnowledge ?? this.priorKnowledge,
     );
   }
@@ -229,6 +237,7 @@ class VerseSet {
         'repetitionCount': repetitionCount,
         'intervalDays': intervalDays,
         'nextReviewAt': nextReviewAt?.toIso8601String(),
+        if (dueBeforeReview != null) 'dueBefore': dueBeforeReview!.toIso8601String(),
         if (priorKnowledge) 'prior': true,
       };
 
@@ -257,6 +266,7 @@ class VerseSet {
       repetitionCount: json['repetitionCount'] as int? ?? 0,
       intervalDays: json['intervalDays'] as int? ?? 0,
       nextReviewAt: date('nextReviewAt'),
+      dueBeforeReview: date('dueBefore'),
       priorKnowledge: json['prior'] as bool? ?? false,
     );
   }

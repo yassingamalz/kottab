@@ -145,6 +145,7 @@ class MemorizationRules {
       repetitionCount: rep,
       intervalDays: interval,
       nextReviewAt: next,
+      dueBeforeReview: asOldReview && !repeated ? dueDate(set, oldReviewCycleDays) : null,
     );
   }
 
