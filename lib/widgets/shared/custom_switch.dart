@@ -22,7 +22,7 @@ class CustomSwitch extends StatelessWidget {
           borderRadius: BorderRadius.circular(100),
           color: enabled
               ? (value ? AppColors.primary : colors.border)
-              : (value ? AppColors.primary.withOpacity(0.5) : colors.border.withOpacity(0.5)),
+              : (value ? AppColors.primary.withValues(alpha: 0.5) : colors.border.withValues(alpha: 0.5)),
         ),
         child: AnimatedAlign(
           duration: const Duration(milliseconds: 200),
@@ -35,7 +35,7 @@ class CustomSwitch extends StatelessWidget {
               shape: BoxShape.circle,
               color: colors.card,
               boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 2, offset: const Offset(0, 1)),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 2, offset: const Offset(0, 1)),
               ],
             ),
             child: value ? const Icon(Icons.check, size: 14, color: AppColors.primary) : null,

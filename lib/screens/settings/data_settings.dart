@@ -155,7 +155,7 @@ class _DataSettingsState extends State<DataSettings> {
               _busy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : ForwardChevron(
-                      color: isDestructive ? Theme.of(context).colorScheme.error.withOpacity(0.7) : colors.textTertiary,
+                      color: isDestructive ? Theme.of(context).colorScheme.error.withValues(alpha: 0.7) : colors.textTertiary,
                     ),
             ],
           ),
@@ -182,9 +182,9 @@ class _DataSettingsState extends State<DataSettings> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: colors.tint(AppColors.primary).withOpacity(0.5),
+                color: colors.tint(AppColors.primary).withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,7 +250,7 @@ class _DataSettingsState extends State<DataSettings> {
                     actionRow(
                       icon: Icons.delete_sweep,
                       iconColor: Theme.of(context).colorScheme.error,
-                      bgColor: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                      bgColor: Theme.of(context).colorScheme.error.withValues(alpha: 0.1),
                       title: 'إعادة تعيين البيانات',
                       subtitle: 'حذف كل التقدم والجلسات والإعدادات',
                       onTap: _reset,

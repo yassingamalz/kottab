@@ -76,10 +76,10 @@ class NotificationSettings extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isEnabled ? colors.tint(AppColors.primary).withOpacity(0.5) : colors.subtleFill,
+                  color: isEnabled ? colors.tint(AppColors.primary).withValues(alpha: 0.5) : colors.subtleFill,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                      color: isEnabled ? AppColors.primary.withOpacity(0.1) : colors.border.withOpacity(0.5)),
+                      color: isEnabled ? AppColors.primary.withValues(alpha: 0.1) : colors.border.withValues(alpha: 0.5)),
                 ),
                 child: Text(
                   timeLabel,
@@ -91,7 +91,7 @@ class NotificationSettings extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              ForwardChevron(color: isEnabled ? colors.textTertiary : colors.textTertiary.withOpacity(0.5)),
+              ForwardChevron(color: isEnabled ? colors.textTertiary : colors.textTertiary.withValues(alpha: 0.5)),
             ],
           ),
         ),

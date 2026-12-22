@@ -197,7 +197,7 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
             onPressed: _saving ? null : _back,
             tooltip: 'الرجوع',
             style: IconButton.styleFrom(
-              backgroundColor: colors.subtleFill.withOpacity(0),
+              backgroundColor: colors.subtleFill.withValues(alpha: 0),
               hoverColor: colors.subtleFill,
               highlightColor: colors.subtleFill,
             ),
@@ -717,7 +717,7 @@ class _PartialStepState extends State<_PartialStep> {
               duration: const Duration(milliseconds: 150),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: hovering ? colors.tint(AppColors.secondary) : colors.tint(AppColors.secondary).withOpacity(0.05),
+                color: hovering ? colors.tint(AppColors.secondary) : colors.tint(AppColors.secondary).withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: hovering ? AppColors.secondary : colors.border),
               ),
@@ -732,7 +732,7 @@ class _PartialStepState extends State<_PartialStep> {
                             width: 28,
                             height: 28,
                             decoration: BoxDecoration(
-                              color: AppColors.secondary.withOpacity(0.15),
+                              color: AppColors.secondary.withValues(alpha: 0.15),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(Icons.hourglass_top, size: 16, color: AppColors.secondary),
@@ -755,7 +755,7 @@ class _PartialStepState extends State<_PartialStep> {
                           border: Border.all(color: colors.border),
                         ),
                         child: Text(
-                          ArabicNumbers.toArabicDigits(part.length) + (part.length == 1 ? ' سورة' : ' سور'),
+                          '${ArabicNumbers.toArabicDigits(part.length)} ${part.length == 1 ? 'سورة' : 'سور'}',
                           style: text.labelMedium?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -824,7 +824,7 @@ class _PartialStepState extends State<_PartialStep> {
                           border: Border.all(color: colors.border),
                         ),
                         child: Text(
-                          ArabicNumbers.toArabicDigits(full.length) + ' سورة',
+                          '${ArabicNumbers.toArabicDigits(full.length)} سورة',
                           style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -906,7 +906,7 @@ class _SurahMoveCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: isPartial ? AppColors.secondary.withOpacity(0.15) : colors.subtleFill,
+              color: isPartial ? AppColors.secondary.withValues(alpha: 0.15) : colors.subtleFill,
               shape: BoxShape.circle,
               border: isPartial ? null : Border.all(color: colors.border),
             ),
@@ -1116,7 +1116,7 @@ class _AmountCardState extends State<_AmountCard> {
     } else if (snapped == 0) {
       hint = 'لم تكتمل أي مجموعة بعد — أدخل رقمًا أكبر أو انقل السورة إلى «كاملة»';
       hintColor = AppColors.amber;
-      hintBgColor = AppColors.amberLight.withOpacity(0.5);
+      hintBgColor = AppColors.amberLight.withValues(alpha: 0.5);
       hintIcon = Icons.warning_amber_rounded;
     } else if (snapped == surah.verseCount) {
       hint = 'هذه السورة كاملة — ستُحتسب محفوظة كلها';
@@ -1362,9 +1362,9 @@ class _SummaryStep extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: colors.tint(AppColors.primary).withOpacity(0.05),
+            color: colors.tint(AppColors.primary).withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
           ),
           child: Row(
             children: [
@@ -1376,7 +1376,7 @@ class _SummaryStep extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.3),
+                      color: AppColors.primary.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -1478,7 +1478,7 @@ class _SummaryStep extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.secondary.withOpacity(0.15),
+                      color: AppColors.secondary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     child: Center(

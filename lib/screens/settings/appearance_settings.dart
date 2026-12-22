@@ -23,7 +23,7 @@ class AppearanceSettings extends StatelessWidget {
       return InkWell(
         onTap: () => settings.setThemeMode(mode),
         child: Container(
-          color: selected ? colors.tint(AppColors.primary).withOpacity(0.25) : Colors.transparent,
+          color: selected ? colors.tint(AppColors.primary).withValues(alpha: 0.25) : Colors.transparent,
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
