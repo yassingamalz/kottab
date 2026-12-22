@@ -495,11 +495,11 @@ class AppStore extends ChangeNotifier {
   Map<String, dynamic> exportJson() =>
       AppRepository.toExportJson(snapshot, now: now);
 
-  /// Replaces all data with the content of a backup document.
+  /// Replaces all data with the content of a backup document. On an error
+  /// the current data stays.
   Future<void> importJson(Map<String, dynamic> json) async {
     final incoming = AppRepository.fromExportJson(json);
-    await repository.clearAll();
-    await repository.saveAll(incoming);
+    await repository.replaceAll(incoming, previous: _isLoaded ? snapshot : null, now: now);
     _apply(incoming);
     _isLoaded = true;
     _loadError = null;

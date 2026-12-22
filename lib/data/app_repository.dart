@@ -86,6 +86,10 @@ class AppRepository {
   static const int maxStoredSessions = 5000;
   static const int exportFormatVersion = 1;
 
+  /// A backup that is being restored: the whole document, there from before
+  /// the first change until after the last.
+  static const String keyPendingImport = 'kottab.v1.pending_import';
+
   // Legacy (pre-1.0) keys — migrated once, then removed.
   static const String _legacyUser = 'user_data';
   static const String _legacyStats = 'statistics_data';
@@ -107,6 +111,7 @@ class AppRepository {
   Future<AppSnapshot> load({required DateTime now, bool acceptUnreadable = false}) async {
     final prefs = await _p;
     final damaged = <String>{};
+    await _finishPendingImport(prefs, now);
     final hasLegacyUser = !prefs.containsKey(keyUser) && prefs.containsKey(_legacyUser);
     if (hasLegacyUser ||
         prefs.containsKey(_legacyMemorized) ||
@@ -198,45 +203,88 @@ class AppRepository {
 
   // ---------------------------------------------------------------- save
 
-  Future<void> saveUser(User user) async =>
+  Future<bool> saveUser(User user) async =>
       (await _p).setString(keyUser, jsonEncode(user.toJson()));
 
-  Future<void> saveSettings(AppSettings settings) async =>
+  Future<bool> saveSettings(AppSettings settings) async =>
       (await _p).setString(keySettings, jsonEncode(settings.toJson()));
 
-  Future<void> saveSets(Map<String, VerseSet> sets) async {
+  Future<bool> saveSets(Map<String, VerseSet> sets) async {
     final json = {
       for (final e in sets.entries)
         if (e.value.isStarted) e.key: e.value.toJson(),
     };
-    await (await _p).setString(keySets, jsonEncode(json));
+    return (await _p).setString(keySets, jsonEncode(json));
   }
 
-  Future<void> saveSessions(List<MemorizationSession> sessions) async {
+  Future<bool> saveSessions(List<MemorizationSession> sessions) async {
     final kept = sessions.length > maxStoredSessions
         ? sessions.sublist(sessions.length - maxStoredSessions)
         : sessions;
-    await (await _p)
+    return (await _p)
         .setString(keySessions, jsonEncode(kept.map((s) => s.toJson()).toList()));
   }
 
-  Future<void> saveAchievements(Map<String, DateTime> unlockedAt) async {
-    await (await _p).setString(
+  Future<bool> saveAchievements(Map<String, DateTime> unlockedAt) async {
+    return (await _p).setString(
       keyAchievements,
       jsonEncode({for (final e in unlockedAt.entries) e.key: e.value.toIso8601String()}),
     );
   }
 
-  Future<void> savePriorKnowledge(PriorKnowledge prior) async =>
+  Future<bool> savePriorKnowledge(PriorKnowledge prior) async =>
       (await _p).setString(keyPriorKnowledge, jsonEncode(prior.toJson()));
 
+  /// Writes every document; throws when the device refuses one.
   Future<void> saveAll(AppSnapshot s) async {
-    await saveUser(s.user);
-    await saveSettings(s.settings);
-    await saveSets(s.sets);
-    await saveSessions(s.sessions);
-    await saveAchievements(s.achievementsUnlockedAt);
-    await savePriorKnowledge(s.priorKnowledge);
+    _check(await saveUser(s.user));
+    _check(await saveSettings(s.settings));
+    _check(await saveSets(s.sets));
+    _check(await saveSessions(s.sessions));
+    _check(await saveAchievements(s.achievementsUnlockedAt));
+    _check(await savePriorKnowledge(s.priorKnowledge));
+  }
+
+  static void _check(bool written) {
+    if (!written) throw StateError('The device did not store the data');
+  }
+
+  /// Replaces all data with [incoming] so that an interruption loses neither:
+  /// the backup is first stored whole, in one write, next to the current
+  /// data. Killed after that, the next [load] finishes the job; when a write
+  /// fails, [previous] is put back and the error rethrown. (Without a
+  /// readable [previous] the backup stays pending for the next [load].)
+  Future<void> replaceAll(AppSnapshot incoming, {required AppSnapshot? previous, required DateTime now}) async {
+    final prefs = await _p;
+    try {
+      _check(await prefs.setString(keyPendingImport, jsonEncode(toExportJson(incoming, now: now))));
+      await saveAll(incoming);
+    } catch (_) {
+      if (previous != null) {
+        await saveAll(previous);
+        await prefs.remove(keyPendingImport);
+      }
+      rethrow;
+    }
+    await prefs.remove(keySearchHistory);
+    await prefs.remove(keyPendingImport);
+  }
+
+  Future<void> _finishPendingImport(SharedPreferences prefs, DateTime now) async {
+    final raw = prefs.getString(keyPendingImport);
+    if (raw == null) return;
+    AppLogger.d('Finishing an interrupted import', tag: 'repository');
+    final AppSnapshot incoming;
+    try {
+      incoming = fromExportJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (e) {
+      AppLogger.e('Pending import unreadable, keeping the current data', error: e);
+      await _keepUnreadable(prefs, keyPendingImport);
+      await prefs.remove(keyPendingImport);
+      return;
+    }
+    await saveAll(incoming);
+    await prefs.remove(keyPendingImport);
   }
 
   /// Removes every piece of user data (settings and onboarding flag included).

@@ -93,6 +93,13 @@ void main() {
     expect(find.byType(MainScreen), findsOneWidget);
     expect(h.store.sessions.length, sessions);
     expect(h.store.setById('1:1-7').isStarted, isTrue);
+
+    // The damaged document can still be shared from the data settings.
+    await h.openDrawerItem('النسخ الاحتياطي');
+    await h.scrollTo(find.text('مشاركة البيانات التالفة'));
+    await tester.tap(find.text('مشاركة البيانات التالفة'));
+    await h.settle();
+    expect(FakeBackup.shared, isNotEmpty);
   });
 
   testWidgets('the copy can be shared', (tester) async {
