@@ -4,60 +4,11 @@ import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/settings_provider.dart';
-import 'package:kottab/services/backup_service.dart';
-import 'package:kottab/services/notification_service.dart';
 import 'package:kottab/utils/haptics.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Records every call instead of talking to the notification plugin.
-class FakeNotifications extends NotificationService {
-  bool available = true;
-  bool permissionGranted = true;
-  final List<String> calls = [];
-
-  @override
-  bool get isAvailable => available;
-
-  @override
-  Future<void> init() async => calls.add('init');
-
-  @override
-  Future<bool> requestPermission() async {
-    calls.add('permission');
-    return permissionGranted;
-  }
-
-  @override
-  Future<void> scheduleDailyReminder(TimeOfDay time) async =>
-      calls.add('schedule ${time.hour}:${time.minute.toString().padLeft(2, '0')}');
-
-  @override
-  Future<void> cancelDailyReminder() async => calls.add('cancel');
-
-  @override
-  Future<void> showAchievement(String title, String body) async => calls.add('toast $title');
-}
-
-/// Stands in for the share sheet and the file picker.
-class FakeBackup extends BackupService {
-  const FakeBackup(this.picked, {this.shared = true});
-
-  final Map<String, dynamic>? picked;
-  final bool shared;
-
-  static final List<Map<String, dynamic>> exported = [];
-  static final List<String> exportedNames = [];
-
-  @override
-  Future<bool> exportToShareSheet(Map<String, dynamic> document, DateTime now) async {
-    exported.add(document);
-    exportedNames.add(fileNameFor(now));
-    return shared;
-  }
-
-  @override
-  Future<Map<String, dynamic>?> pickBackupDocument() async => picked;
-}
+import '../support/fake_backup.dart';
+import '../support/fake_notifications.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -66,11 +17,11 @@ void main() {
   late AppStore store;
   late FakeNotifications notifications;
 
-  Future<SettingsProvider> provider({Map<String, dynamic>? picked, bool shared = true}) async {
+  Future<SettingsProvider> provider({Map<String, dynamic>? picked, bool available = true}) async {
     store = AppStore(repository: AppRepository(), clock: () => now);
     await store.load();
     notifications = FakeNotifications();
-    return SettingsProvider(store, notifications: notifications, backup: FakeBackup(picked, shared: shared));
+    return SettingsProvider(store, notifications: notifications, backup: FakeBackup(picked, available: available));
   }
 
   setUp(() {
@@ -106,6 +57,35 @@ void main() {
       expect(await p.setNotificationsEnabled(true), isTrue);
       expect(p.notificationsEnabled, isTrue);
       expect(notifications.calls.last, 'schedule 20:00');
+    });
+
+    test('the switch shows what the system allows, not only what was asked for', () async {
+      final p = await provider();
+      notifications.permissionGranted = false; // Android 13+, never asked
+      await p.initNotifications();
+      expect(p.notificationsBlocked, isTrue);
+      expect(p.notificationsEnabled, isFalse);
+
+      // Allowed later from the system settings, back to the app.
+      notifications.permissionGranted = true;
+      await p.refreshPermission();
+      expect(p.notificationsBlocked, isFalse);
+      expect(p.notificationsEnabled, isTrue);
+
+      // Turned off in the app: off, but not blocked.
+      await p.setNotificationsEnabled(false);
+      expect(p.notificationsEnabled, isFalse);
+      expect(p.notificationsBlocked, isFalse);
+    });
+
+    test('the first permission request waits for the plugin and respects the setting', () async {
+      final p = await provider();
+      await p.askPermission();
+      expect(notifications.calls, ['init', 'schedule 20:00', 'permission']);
+      await p.setNotificationsEnabled(false);
+      notifications.calls.clear();
+      await p.askPermission();
+      expect(notifications.calls, isEmpty);
     });
 
     test('changing the time reschedules and persists', () async {
@@ -168,7 +148,7 @@ void main() {
     });
 
     test('export reports failure when the share sheet is unavailable', () async {
-      final p = await provider(shared: false);
+      final p = await provider(available: false);
       expect(await p.exportData(), isFalse);
     });
 

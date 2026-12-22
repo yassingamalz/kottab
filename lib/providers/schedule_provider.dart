@@ -33,6 +33,7 @@ class ScheduleProvider extends ChangeNotifier {
       _store.answerReachPrompt(surahId, repeatFirst: repeatFirst);
 
   int get dailyVerseTarget => _store.settings.dailyVerseTarget;
+  int get realDailyVerses => _store.realDailyVerses(dailyVerseTarget);
   PaceUnit get paceUnit => _store.settings.paceUnit;
   int get rubPerDay => _store.settings.rubPerDay;
   Set<int> get memorizationDays => _store.settings.memorizationDays;

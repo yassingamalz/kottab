@@ -1,47 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/widgets/shared/surface.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 
-/// Card with a coloured title bar.
+/// Card with a title.
 class StatsSection extends StatelessWidget {
   final String title;
-  final Color color;
   final Widget child;
 
-  const StatsSection({
-    super.key,
-    required this.title,
-    required this.child,
-    this.color = AppColors.primary,
-  });
+  const StatsSection({super.key, required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.kColors;
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: cardDecoration(context, radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: colors.tint(color),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            ),
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color, fontWeight: FontWeight.bold),
-            ),
-          ),
-          Padding(padding: const EdgeInsets.all(16), child: child),
+          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Divider(),
+          const SizedBox(height: 14),
+          child,
         ],
       ),
     );
@@ -50,15 +34,13 @@ class StatsSection extends StatelessWidget {
 
 /// Icon + label + value tile.
 class MilestoneCard extends StatelessWidget {
-  final IconData icon;
-  final Color color;
+  final String art;
   final String title;
   final String value;
 
   const MilestoneCard({
     super.key,
-    required this.icon,
-    required this.color,
+    required this.art,
     required this.title,
     required this.value,
   });
@@ -67,20 +49,9 @@ class MilestoneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-      decoration: BoxDecoration(
-        color: colors.subtleFill,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
+    return Column(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-            child: Icon(icon, color: color, size: 20),
-          ),
+          ArtIcon(art, size: 50),
           const SizedBox(height: 8),
           Text(value,
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
@@ -92,8 +63,7 @@ class MilestoneCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis),
         ],
-      ),
-    );
+      );
   }
 }
 
@@ -103,7 +73,10 @@ class StatRow extends StatelessWidget {
   final String value;
   final bool last;
 
-  const StatRow({super.key, required this.label, required this.value, this.last = false});
+  /// Small second line under the label.
+  final String? note;
+
+  const StatRow({super.key, required this.label, required this.value, this.last = false, this.note});
 
   @override
   Widget build(BuildContext context) {
@@ -116,13 +89,21 @@ class StatRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: text.bodyMedium?.copyWith(color: colors.textSecondary))),
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: text.bodyMedium?.copyWith(color: colors.textSecondary)),
+                if (note != null) Text(note!, style: text.labelSmall?.copyWith(color: colors.textTertiary)),
+              ],
+            ),
+          ),
           const SizedBox(width: 8),
-          Flexible(
+          Expanded(
             child: Text(value,
-                style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                textAlign: TextAlign.left,
-                overflow: TextOverflow.ellipsis),
+                style: text.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                textAlign: TextAlign.left),
           ),
         ],
       ),

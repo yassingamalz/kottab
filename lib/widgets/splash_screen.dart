@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -36,11 +37,7 @@ class SplashScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: Icon(
-                        Icons.menu_book,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                      child: const Center(child: ArtIcon(Art.quran, size: 72)),
                     ),
                   );
                 },

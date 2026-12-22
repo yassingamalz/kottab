@@ -4,6 +4,8 @@ import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
 import 'package:kottab/widgets/shared/custom_switch.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:provider/provider.dart';
 
 class NotificationSettings extends StatelessWidget {
@@ -27,7 +29,9 @@ class NotificationSettings extends StatelessWidget {
     }) {
       final isEnabled = onChanged != null;
       return Container(
-        padding: const EdgeInsets.all(16),
+        // 6 instead of 16: the switch brings its own 48 px touch height.
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        constraints: const BoxConstraints(minHeight: 72),
         child: Row(
           children: [
             Expanded(
@@ -47,7 +51,7 @@ class NotificationSettings extends StatelessWidget {
                 ],
               ),
             ),
-            CustomSwitch(value: value, onChanged: onChanged),
+            CustomSwitch(value: value, onChanged: onChanged, label: title),
           ],
         ),
       );
@@ -75,22 +79,22 @@ class NotificationSettings extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isEnabled ? colors.tint(AppColors.primary).withOpacity(0.5) : colors.subtleFill,
+                  color: isEnabled ? colors.tint(AppColors.primary) : colors.subtleFill,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                      color: isEnabled ? AppColors.primary.withOpacity(0.1) : colors.border.withOpacity(0.5)),
+                      color: isEnabled ? AppColors.primary.withValues(alpha: 0.1) : colors.border.withValues(alpha: 0.5)),
                 ),
                 child: Text(
                   timeLabel,
                   style: text.bodyLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: isEnabled ? AppColors.primary : colors.textSecondary,
+                    color: isEnabled ? colors.ink(AppColors.primary) : colors.textSecondary,
                     letterSpacing: 0.5,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_left, color: isEnabled ? colors.textTertiary : colors.textTertiary.withOpacity(0.5)),
+              ForwardChevron(color: isEnabled ? colors.textTertiary : colors.textTertiary.withValues(alpha: 0.5)),
             ],
           ),
         ),
@@ -100,20 +104,11 @@ class NotificationSettings extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: colors.card,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          centerTitle: true,
-          title: Text(
-            'الإشعارات',
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('الإشعارات')),
         body: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           children: [
-            if (!settings.notificationsAvailable)
+            if (!settings.notificationsAvailable || settings.notificationsBlocked)
               Container(
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.all(12),
@@ -122,8 +117,10 @@ class NotificationSettings extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'الإشعارات غير متاحة على هذا الجهاز.',
-                  style: text.bodySmall?.copyWith(color: AppColors.amber),
+                  settings.notificationsBlocked
+                      ? 'النظام لا يسمح بإشعارات كتّاب، فلن يصلك التذكير. فعّلها من هنا، فإن لم يظهر السؤال فمن إعدادات النظام: التطبيقات، ثم كتّاب، ثم الإشعارات.'
+                      : 'الإشعارات غير متاحة على هذا الجهاز.',
+                  style: text.bodySmall?.copyWith(color: context.kColors.ink(AppColors.amber)),
                 ),
               ),
             Container(
@@ -185,7 +182,7 @@ class NotificationSettings extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             Text(
-              'إعدادات خوارزمية الحفظ موجودة في تبويب الجدول.',
+              'إعدادات خطة الحفظ موجودة في تبويب الجدول.',
               style: text.bodySmall?.copyWith(color: colors.textTertiary),
               textAlign: TextAlign.center,
             ),

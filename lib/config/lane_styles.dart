@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/session_type.dart';
 
@@ -15,14 +16,15 @@ extension SessionTypeStyle on SessionType {
     }
   }
 
-  IconData get icon {
+  /// The lane's illustrated icon.
+  String get art {
     switch (this) {
       case SessionType.newMemorization:
-        return Icons.bolt;
+        return Art.laneNew;
       case SessionType.recentReview:
-        return Icons.refresh;
+        return Art.laneRecent;
       case SessionType.oldReview:
-        return Icons.history;
+        return Art.laneOld;
     }
   }
 }

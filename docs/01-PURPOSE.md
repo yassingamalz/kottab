@@ -31,8 +31,8 @@ as the portion becomes solid. Doing this by hand across 6,236 ayat is error-pron
 
 ## What it is *not*
 
-- **Not a mushaf reader.** The app contains surah names and ayah counts only — **no Quran text**,
-  no audio, no tafsir, no translation. The user is expected to memorize from a physical mushaf or
+- **Not a mushaf reader.** Since 2026-12-22 the app shows the ayat of a session as text, but
+  only to mark recitation mistakes (docs/08 § 8.9); there are no pages, no audio, no tafsir, no translation. The user is expected to memorize from a physical mushaf or
   another app and use Kottab purely as the planner/tracker.
 - **Not a social or cloud product.** Everything is stored locally on the device; there are no
   accounts, no sync, no teacher/student mode.

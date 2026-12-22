@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
@@ -41,7 +41,7 @@ class _ReachPromptHostState extends State<ReachPromptHost> {
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          icon: const Icon(Icons.auto_stories, color: AppColors.primary, size: 36),
+          icon: const ArtIcon(Art.quran, size: 64),
           title: Text('وصلت إلى سورة ${surah.arabicName}'),
           content: Text(
             'ذكرت أنك تحفظ منها ${ArabicNumbers.formatVerseCount(known)}. '

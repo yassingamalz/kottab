@@ -17,10 +17,21 @@ class PriorKnowledgeResult {
   /// Ids seeded into the rolling window (the known tail before the start).
   final List<String> windowSeedIds;
 
+  /// The first pass over the old lane: ayat scheduled by this call, and the
+  /// days they are spread over (0 when there is nothing to spread).
+  final int firstPassVerses;
+  final int firstPassDays;
+
+  /// Ayat of old review an average day of the first pass brings.
+  int get firstPassDailyVerses =>
+      firstPassDays == 0 ? 0 : (firstPassVerses / firstPassDays).ceil();
+
   const PriorKnowledgeResult({
     required this.sets,
     required this.startingSet,
     required this.windowSeedIds,
+    this.firstPassVerses = 0,
+    this.firstPassDays = 0,
   });
 }
 
@@ -70,23 +81,34 @@ class PriorKnowledgeService {
   ///
   /// * a known set that is not memorized yet becomes memorized with the
   ///   `priorKnowledge` marker (a set the app already graduated is left as
-  ///   it is);
-  /// * a set carrying the marker that is no longer known goes back to *not
-  ///   started* — the user's correction wins;
+  ///   it is, and so is a set forgotten since then, in a surah whose answer
+  ///   is the same as in [previousKnownUpTo]);
+  /// * a set carrying the marker that is no longer known goes back to what it
+  ///   was before it was marked: its progress in the app, else *not started*;
   /// * the review group before the starting point — the last
   ///   `reviewWindowVerses` ayat, or the last `reviewWindowRubs` quarters —
   ///   is seeded into the rolling window (started "yesterday", newest
   ///   closest to the start) so day one repeats it as recent reviews;
   /// * every other prior set is scheduled into the old lane, spread one
-  ///   review group a day from tomorrow, with a well-known SM-2 seed.
+  ///   review group a day from tomorrow — or evenly over [firstPassDays]
+  ///   when the user chose how long the first pass takes — with a
+  ///   well-known SM-2 seed.
   ///
   /// Re-running the wizard keeps the schedule of prior sets that were
-  /// already scheduled.
+  /// already scheduled, unless [respread] asks to schedule again those that
+  /// were never reviewed (the user changed the length of the first pass). A
+  /// review already recorded today stays done, and a starting point inside
+  /// one of the [decidedSurahs] seeds no window: that surah was reached in the
+  /// app and the user already answered how to go on.
   static PriorKnowledgeResult apply({
     required List<VerseSet> allSets,
     required Map<int, int> knownUpTo,
     required AppSettings settings,
     required DateTime now,
+    int? firstPassDays,
+    bool respread = false,
+    Set<int> decidedSurahs = const {},
+    Map<int, int> previousKnownUpTo = const {},
   }) {
     final known = knownSetIds(knownUpTo);
     final today = MemorizationRules.dateOnly(now);
@@ -96,11 +118,12 @@ class PriorKnowledgeService {
     final sets = <VerseSet>[
       for (final s in allSets)
         if (known.contains(s.id))
-          s.isMemorized
+          s.isMemorized || (s.isStarted && previousKnownUpTo[s.surahId] == knownUpTo[s.surahId])
               ? s
               : s.copyWith(
                   status: MemorizationStatus.memorized,
                   priorKnowledge: true,
+                  beforePrior: !s.priorKnowledge && s.isStarted ? s : null,
                   memorizedAt: now,
                   successStreak: MemorizationRules.reviewsToGraduate,
                   easinessFactor: MemorizationRules.initialEasiness,
@@ -109,7 +132,7 @@ class PriorKnowledgeService {
                   clearNextReviewAt: true,
                 )
         else if (s.priorKnowledge)
-          s.reset()
+          s.beforePrior ?? s.reset()
         else
           s,
     ];
@@ -120,7 +143,7 @@ class PriorKnowledgeService {
     // 3. Window seed: walk back over the contiguous prior tail until the
     // review group is full.
     final seedIndexes = <int>[];
-    if (startIndex > 0) {
+    if (startIndex > 0 && !decidedSurahs.contains(sets[startIndex].surahId)) {
       final counter = _ReviewGroups(settings);
       for (var i = startIndex - 1; i >= 0; i--) {
         final s = sets[i];
@@ -135,7 +158,7 @@ class PriorKnowledgeService {
       final at = yesterday.add(Duration(hours: 12, minutes: -k));
       sets[i] = sets[i].copyWith(
         startedAt: at,
-        lastReviewAt: at,
+        lastReviewAt: MemorizationRules.isSameDay(sets[i].lastReviewAt, today) ? null : at,
         repetitionCount: 0,
         intervalDays: 0,
         clearNextReviewAt: true,
@@ -146,11 +169,25 @@ class PriorKnowledgeService {
     // review group a day.
     final seeded = seedIndexes.toSet();
     final spread = _ReviewGroups(settings);
-    for (var i = 0; i < sets.length; i++) {
+    final toSpread = [
+      for (var i = 0; i < sets.length; i++)
+        if (sets[i].priorKnowledge && sets[i].isMemorized && !seeded.contains(i))
+          if (sets[i].nextReviewAt == null ||
+              !sets[i].nextReviewAt!.isAfter(today) ||
+              (respread && sets[i].sessionCount == 0))
+            i,
+    ];
+    final spreadVerses = toSpread.fold<int>(0, (sum, i) => sum + sets[i].verseCount);
+    var versesBefore = 0;
+    var lastDay = 0;
+    for (final i in toSpread) {
       final s = sets[i];
-      if (!s.priorKnowledge || !s.isMemorized || seeded.contains(i)) continue;
-      if (s.nextReviewAt != null && s.nextReviewAt!.isAfter(today)) continue;
-      final dayOffset = 1 + spread.groupsFilledBefore(s);
+      final dayOffset = 1 +
+          (firstPassDays == null
+              ? spread.groupsFilledBefore(s)
+              : versesBefore * firstPassDays ~/ spreadVerses);
+      versesBefore += s.verseCount;
+      lastDay = dayOffset;
       sets[i] = s.copyWith(
         nextReviewAt: MemorizationRules.addDays(today, dayOffset),
         repetitionCount: seededRepetitions,
@@ -163,6 +200,8 @@ class PriorKnowledgeService {
       sets: sets,
       startingSet: startIndex < 0 ? null : sets[startIndex],
       windowSeedIds: [for (final i in seedIndexes) sets[i].id],
+      firstPassVerses: spreadVerses,
+      firstPassDays: lastDay,
     );
   }
 
@@ -173,25 +212,37 @@ class PriorKnowledgeService {
           if (s.surahId == surahId && s.priorKnowledge && s.isMemorized) s.id,
       ];
 
+  /// The surahs whose answer to the reach prompt still stands: their known
+  /// range did not change.
+  static Set<int> decidedSurahs({
+    required Map<int, ReachDecision> decisions,
+    required Map<int, int> previousKnownUpTo,
+    required Map<int, int> knownUpTo,
+  }) => {
+        for (final e in decisions.entries)
+          if (e.value != ReachDecision.windowSeed &&
+              knownUpTo.containsKey(e.key) &&
+              previousKnownUpTo[e.key] == knownUpTo[e.key])
+            e.key,
+      };
+
   /// Reach decisions after the answers changed: a surah whose known range
-  /// changed is asked again; the starting surah is never asked.
+  /// changed is asked again; the starting surah is not asked.
   static Map<int, ReachDecision> reconcileDecisions({
     required Map<int, ReachDecision> previous,
     required Map<int, int> previousKnownUpTo,
     required Map<int, int> knownUpTo,
     required int? startingSurahId,
   }) {
-    final next = <int, ReachDecision>{};
-    for (final surah in knownUpTo.keys) {
-      if (surah == startingSurahId) {
-        next[surah] = ReachDecision.windowSeed;
-        continue;
-      }
-      final unchanged = previousKnownUpTo[surah] == knownUpTo[surah];
-      final kept = previous[surah];
-      if (unchanged && kept != null && kept != ReachDecision.windowSeed) next[surah] = kept;
-    }
-    return next;
+    final decided = decidedSurahs(
+        decisions: previous, previousKnownUpTo: previousKnownUpTo, knownUpTo: knownUpTo);
+    return {
+      for (final surah in decided) surah: previous[surah]!,
+      if (startingSurahId != null &&
+          knownUpTo.containsKey(startingSurahId) &&
+          !decided.contains(startingSurahId))
+        startingSurahId: ReachDecision.windowSeed,
+    };
   }
 }
 

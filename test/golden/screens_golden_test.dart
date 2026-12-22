@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kottab/models/mistake.dart';
 import 'package:kottab/widgets/sessions/add_session_modal.dart';
 
 import '../support/app_harness.dart';
 import '../support/golden.dart';
+import '../support/mistakes.dart';
 import '../support/walkthrough.dart';
 
 /// Every screen of the app in a representative state, at the phone size
@@ -84,6 +86,51 @@ void main() {
     h.expectClean('full pages');
   }, tags: ['golden']);
 
+  for (final (suffix, scale, theme) in [('', 1.0, ThemeMode.light), ('_1.3x', 1.3, ThemeMode.light), ('_dark', 1.0, ThemeMode.dark)]) {
+    testWidgets('recitation mistakes$suffix', (tester) async {
+      final h = AppHarness(tester, start: Walkthrough.start)..device(textScale: scale);
+      await Walkthrough(h).install();
+      const letter = MistakeSpot(1, 7, 3, 5);
+      await h.store.markMistake(letter, MistakeKind.damma);
+      await h.store.markMistake(letter, MistakeKind.sifa);
+      await h.store.markMistake(const MistakeSpot(1, 5, 3), MistakeKind.hesitated);
+      h.nextDay();
+      await h.store.answerMistake(h.store.mistakes.last, false);
+      await h.store.markMistake(letter, MistakeKind.sifa);
+      await h.store.markMistake(MistakeSpot.part(1, (6, 1), (6, 3)), MistakeKind.forgot);
+      await h.store.markMistake(const MistakeSpot(1, 7, 6), MistakeKind.replaced, note: 'الضالين');
+      await h.launch(theme: theme);
+      await h.golden('screens/mistakes_home$suffix');
+      await h.tapText('السور');
+      await h.tapText('الفاتحة');
+      await h.tapText('الآيات ١-٧');
+      await h.golden('screens/mistakes_session$suffix');
+      await h.openAyat();
+      await h.golden('screens/mistakes_ayat$suffix');
+      await h.tapWord(7, 6);
+      await h.golden('screens/mistakes_word$suffix');
+      await h.tapText('تم');
+      await h.tapWord(7, 3);
+      await h.tapLetter(5);
+      await h.golden('screens/mistakes_letter$suffix');
+      await h.tapText('تم');
+      await h.tapText('إنهاء');
+      await h.golden('screens/mistakes_earlier$suffix');
+      await tester.tap(find.byType(BackButton));
+      await h.settle();
+      await h.tapText('أخفِ النص');
+      await h.tapWord(2, 1);
+      await h.golden('screens/mistakes_covered$suffix');
+      await h.relaunch();
+      await h.openTab('الإحصائيات');
+      await h.scrollTo(find.text('مواضع الضعف'));
+      await h.golden('screens/mistakes_stats$suffix');
+      await h.tapText('مواضع الضعف');
+      await h.golden('screens/mistakes_weak_spots$suffix');
+      h.expectClean('mistakes$suffix');
+    }, tags: ['golden']);
+  }
+
   testWidgets('home once the day is complete', (tester) async {
     final h = AppHarness(tester, start: Walkthrough.start)..device();
     final w = Walkthrough(h);
@@ -129,7 +176,7 @@ void main() {
     await h.golden('screens/prior_wizard_pick');
     await tester.tap(find.text('متابعة'));
     await h.settle();
-    await tester.tap(find.text('تحويل لجزئي').at(1));
+    await tester.tap(find.text('تحويل لجزئي').first);
     await h.settle();
     await h.golden('screens/prior_wizard_partial');
     await tester.tap(find.text('متابعة'));
@@ -171,6 +218,7 @@ void main() {
     await h.openDrawerItem('سجل النشاط');
     await h.golden('screens/activity_detail');
     await back(tester, h);
+    await h.scrollTo(find.text('تقدم الأسبوع'));
     await tester.tap(find.text('مشاهدة الكل').first); // weekly progress
     await h.settle();
     await h.golden('screens/weekly_detail');

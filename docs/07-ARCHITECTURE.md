@@ -8,14 +8,17 @@ describes the app as it is *now*; documents 03 and 06 record the state it was re
 | Question | Decision |
 |----------|----------|
 | Daily review scheduling | **Rolling window + SM-2.** New material fills the day's target in mushaf order; everything inside the rolling window of the last *N* memorized ayat (or the last *N* quarters with the ḥizb pace) is reviewed **every day**; sets that leave the window come due on SM-2 dates whose base interval is the "old-review cycle" and which grow with good quality and shrink on failure. |
-| When is a set "memorized"? | **Three consecutive good reviews** (≥ 70 %). A review < 50 % resets the count; a memorized set that scores < 50 % lapses back to *in progress*. |
+| When is a set "memorized"? | **Three consecutive good reviews** (≥ 70 %). Only the first session of a day counts in full; a good repeat on the same day is worth a quarter of a review (docs/08 § 8.8). A review < 50 % resets the count; a memorized set that scores < 50 % lapses back to *in progress*. |
 | Progression through the Quran | **Mushaf order only** for the automatic plan (الفاتحة → البقرة …). Any set can still be recorded manually from the Surahs tab and enters the review cycle. |
 | Recording a session | **Range snaps to verse-set boundaries**; one session may cover several whole sets and every covered set is updated. The engine suggests the lane (new / recent / old); the label stays editable and is stored on the session. |
 | Which days bring new material? | **The user's memorization days** (`memorizationDays`, default every day). Reviews run every day; the new lane plans only on those days; an empty set means "review only". |
 | The unit shown and recorded | **A task is a continuous range**, not a set: contiguous sets of one surah in one lane and state (one rubʿ at most with the ḥizb pace; old-lane ranges close at the review-group size in the ayat pace). One tap records one session over the whole range. Sets remain the unit of state. |
 | Set boundaries | **Cut at the rubʿ al-ḥizb starts**, then into equal pieces no longer than the surah's set size (887 sets). A rubʿ is always a union of whole sets, so the ḥizb pace ends exactly at the muṣḥaf's marker and the review group in quarters never splits one. |
+| After a break | **A daily cap on the old lane**; the rest of the backlog moves to the following days, most overdue first (docs/08 § 8.8). |
+| First pass over prior knowledge | **The user chooses how long it takes** (30/60/90/180 days, or the usual one review group a day). |
+| Daily target smaller than a set | **Sets are never split**; the app shows the real daily amount next to the target. |
 
-Fixed constants (deliberately not user settings): good = 0.7, fail = 0.5, reviews to graduate = 3,
+Fixed constants (deliberately not user settings): good = 0.7, fail = 0.5, reviews to graduate = 3, same-day repeat = 1/4,
 SM-2 minimum EF = 1.3, maximum interval = 60 days. Quality is chosen in 10 % steps.
 
 ## 7.2 Layers
@@ -25,16 +28,19 @@ lib/
 ├── data/
 │   ├── quran_data.dart        114 surahs, Hafs ayah counts, rubʿ-aligned verse-set division (887 sets), range
 │   │                          snapping, remap of stored ids from an older division
+│   ├── quran_text.dart        the Tanzil text, read on first use; words, letters (§ 7.8)
 │   ├── quran_divisions.dart   240 rubʿ al-ḥizb starts (Tanzil metadata, CC-BY): juz/ḥizb/rubʿ lookups
-│   └── app_repository.dart    SharedPreferences JSON documents, legacy migration, export/import document
+│   └── app_repository.dart    SharedPreferences JSON documents, damaged-document copies, recoverable import,
+│                              legacy migration, export/import document
 ├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationSession (log), AppSettings
-│                              (pace unit, haptics), PriorKnowledge, User + DailyProgress, DailyPlan/PlannedTask,
+│                              (pace unit, haptics), PriorKnowledge, Mistake (spot, kind, history), User + DailyProgress, DailyPlan/PlannedTask,
 │                              Statistics (derived), Achievement, SessionType
 ├── services/
 │   ├── memorization_rules.dart  pure state transitions for one set (graduation streak, lapse, SM-2)
 │   ├── scheduler.dart           pure planning: window (ayat or quarters), memorization days, three lanes,
 │   │                            task ranges, pace target, repeat queue, 7-day projection
 │   ├── prior_knowledge_service.dart  wizard answers → set state (known sets, window seed, staggered old lane)
+│   ├── mistake_wording.dart     mistakes in words, suggested kinds per letter
 │   ├── statistics_service.dart  totals, streaks, days active, weekday pattern from the session log
 │   ├── achievement_service.dart 13 rule-based achievements with stable unlock dates
 │   ├── notification_service.dart daily reminder + achievement toasts (flutter_local_notifications)
@@ -122,7 +128,8 @@ mushaf order; the known tail before it — one review group: `reviewWindowVerses
 `reviewWindowRubs` quarters with the ḥizb pace — is seeded into the window (started "yesterday",
 newest closest to the start) so day one repeats it as recent reviews; every other prior set gets a
 `nextReviewAt` spread from tomorrow, one review group a day. Correcting the answers keeps future
-schedules, re-spreads overdue ones and resets un-marked prior sets to *not started*. When the new
+schedules, re-spreads overdue ones and takes un-marked prior sets back to the progress they had before (`beforePrior`), else *not started*; a
+set forgotten since then stays forgotten while its surah's answer is unchanged. When the new
 lane first plans a set of a surah with prior sets, the home tab asks once («راجع ما أحفظه أولًا» /
 «تابع الحفظ الجديد»); the repeat answer queues the surah's prior sets as recent reviews, one review
 group a day (`Scheduler.repeatChunk`), pauses new material, and the queue is pruned on each day
@@ -137,12 +144,15 @@ quality and re-plan.
 | Key | Content |
 |-----|---------|
 | `kottab.v1.user` | `User`: id, name, createdAt, `dailyProgress[]` snapshots (tasksDone/tasksTotal/versesCovered per day); a day skipped after the last activity gets a `0/N` snapshot on the next day change (`AppStore._recordMissedDays`, last 14 days), so the weekly summary counts its planned tasks |
-| `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, paceUnit (`ayat` \| `rub`), rubPerDay, memorizationDays (weekday list; missing = every day), reviewWindowVerses, reviewWindowRubs, oldReviewCycleDays, themeMode, notification toggles, reminder time, hapticsEnabled |
+| `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, paceUnit (`ayat` \| `rub`), rubPerDay, memorizationDays (weekday list; missing = every day), reviewWindowVerses, reviewWindowRubs, oldReviewCycleDays, themeMode, notification toggles, reminder time, hapticsEnabled, ayatHidden |
 | `kottab.v1.sets` | map id → `VerseSet` JSON, **started sets only** (`prior: true` on prior-knowledge sets); ids of an older division are remapped on load |
 | `kottab.v1.prior_knowledge` | `PriorKnowledge`: surah → last known ayah, updatedAt, reach decisions per surah, repeat queue + queuedAt |
 | `kottab.v1.sessions` | append-only `MemorizationSession[]`, capped at 5 000 |
 | `kottab.v1.achievements` | id → unlock date |
+| `kottab.v1.mistakes` | `{version, text, items[]}`: `Mistake` = surah, ayah, word?, letter?, endAyah?, endWord?, kind, note?, history (`"2026-09-13x"` happened, `"…v"` correct); `text` names the version of the Quran text whose words are counted |
 | `kottab.v1.search_history` | last 10 queries |
+| `kottab.v1.pending_import` | a backup being restored, whole; only there while an import is running |
+| `kottab.unreadable.<key>` | raw text of each damaged document found under `<key>` (list); removed by «إعادة تعيين البيانات» |
 | `app_initialized` | onboarding done (legacy key kept) |
 
 Legacy pre-1.0 keys (`user_data`, `memorized_sets`, `in_progress_sets`, `progress_*`,
@@ -150,8 +160,20 @@ Legacy pre-1.0 keys (`user_data`, `memorized_sets`, `in_progress_sets`, `progres
 in progress with a proportional streak, settings mapped; sessions cannot be reconstructed.
 
 Backup document: `{app: "kottab", format: 1, exportedAt, user, settings, sets, sessions, achievements,
-priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Import validates
+priorKnowledge, mistakes}` (older backups without `priorKnowledge` or `mistakes` import as "none"). Import validates
 `app`/`format`, replaces everything, and re-syncs the reminder.
+
+**Unreadable data.** When a document, or one set, session or unlock date in it, cannot be read,
+`AppRepository.load` copies the raw text to `kottab.unreadable.*`, writes nothing else and throws
+`UnreadableDataException`. `AppStore.loadError` is then set and `KottabApp` shows `LoadErrorScreen`
+instead of the app: import a backup, retry, share the damaged data, or continue with what was
+readable (`load(acceptUnreadable: true)`). Never read a damaged document as empty: the next save
+would overwrite it.
+
+**Import** (`AppRepository.replaceAll`): the backup is stored under `pending_import` in one write,
+then the documents are overwritten one by one, then the key is removed. Killed in between, the next
+load finishes the import; if a write is refused, the previous data is put back. Every `save*` returns
+whether the device stored it; `saveAll` throws when one did not.
 
 ## 7.5 Platform
 
@@ -161,10 +183,27 @@ priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Impo
   `https` query for url_launcher. Release signing reads `android/key.properties` (git-ignored);
   without it release builds use the debug key.
 - Notifications: daily reminder uses `inexactAllowWhileIdle` (no exact-alarm permission; delivery
-  may drift a few minutes on Android 12+). Permission is requested when the master toggle is turned on.
+  may drift a few minutes on Android 12+). Permission is requested once at the end of onboarding
+  and when the master toggle is turned on. `SettingsProvider.notificationsEnabled` is the setting *and*
+  the system permission; the permission is re-read on every resume.
 - Fonts: Cairo 400–700 and Amiri bundled; no network access anywhere in the app.
 - Haptics: Flutter's `HapticFeedback` through `Haptics` (selection ticks, save impact, double tap
   on milestones, heavy tap before destructive confirms), gated by `hapticsEnabled`.
+- Look (docs/08 § 8.8): `HeaderBackground` paints the emerald ground of every app bar; the tabs and the
+  achievements continue it under their first card with `HeaderScroll`, onboarding with its own header.
+  Cards use `cardDecoration`.
+- Pictures: `Art` (`lib/config/art.dart`) names the illustrated icons, the achievement medals, the open
+  book and the header lattice in `assets/art/`; `ArtIcon` shows one. They were generated with ChatGPT for
+  this app, on eight-pointed star badges, and serve light and dark alike. Never a six-pointed star.
+  An earned medal is shown in full, a coming one pale inside its progress ring.
+- Small marks that follow the text colour (navigation bar, chips, hints): `AppIcons`, 22 glyphs of Lucide
+  300 in `assets/fonts/KottabIcons.ttf`. Material icons remain for the arrows, search, menu, close and +/−.
+- The notification icon is `res/drawable/ic_stat_kottab.xml` (white shape), kept from the resource
+  shrinker by `res/raw/keep.xml`.
+- Contrast: text 4.5:1, icons 3:1. `AppColors` accents are for rings, borders and tints; as text or
+  icon use `context.kColors.ink(accent)`, under white text `AppColors.fill(accent)`.
+- Calendar arithmetic: `MemorizationRules.daysBetween` / `addDays`, never `difference().inDays`: a day
+  has 23 or 25 hours when the clocks change.
 - RTL glyphs: Material mirrors its directional icons with the text direction, so the back button is
   Flutter's own `BackButton` (renders →) and every "opens this" row affordance is the shared
   `ForwardChevron` (`Icons.chevron_right`, renders ‹) — never `arrow_forward` / `chevron_left`.
@@ -176,7 +215,7 @@ priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Impo
 ```bash
 flutter pub get
 flutter analyze            # 0 issues expected
-flutter test               # 138 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
+flutter test               # 208 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
 flutter test --update-goldens test/golden   # after an intended UI change (same OS: Windows)
 flutter build apk --debug
 ```
@@ -195,3 +234,28 @@ bump `version:` in `pubspec.yaml`, then `flutter build appbundle`.
 ## 7.7 Open items
 
 See [04-WHAT-IS-MISSING.md](04-WHAT-IS-MISSING.md) § "Still open" for the maintained list.
+
+## 7.8 Recitation mistakes (decisions in docs/08 § 8.9)
+
+**The text.** `assets/quran/quran-uthmani.txt` is the Tanzil file, untouched (`-text` in `.gitattributes`).
+Nobody edits it; `quran_text_test.dart` holds its checksum. `QuranText` splits it at the spaces into tokens
+(pause marks, ۞ and ۩ are not words), takes the basmala off ayah 1 of 112 surahs, and cuts words into
+letters with their marks. `Passage` paints it as one running paragraph per verse set, marks behind it.
+
+**A mistake** is a place plus a kind. The place is a whole ayah, a word, a letter, or a part from one word to
+another (a forgotten part is *one* mistake). Two kinds in one place are two mistakes.
+
+- One entry a day per mistake: it happened, or it was read correctly. The last answer of the day counts.
+- State, always computed: `fresh` (happened on one day) · `repeating` (on two or more) · `improving` (one or
+  two correct days since) · `corrected` (three correct days since it last happened). If it happens again it
+  reopens with its history.
+- `isDueOn(day)`: it was open when the day began. Those are asked about after «إنهاء». No answer, or a
+  session recorded without opening the ayat, writes nothing: silence is not a correct reading.
+- Marks are saved at once by `AppStore.markMistake`/`answerMistake`, not with the session: nothing is lost
+  when the app is killed or the sheet cancelled, and the ayat can be opened without recording.
+- They change neither the quality, the plan nor graduation. The session sheet only shows their number.
+- Never rename a `MistakeKind`: its name is what is stored. Unknown ones are kept and shown as «خطأ».
+
+**Ways in**: session sheet → «الآيات والأخطاء» → `RecitationScreen` → `MistakeSheet` / «إنهاء» →
+`EarlierMistakesScreen`; statistics → «مواضع الضعف» (`WeakSpotsScreen`); the disc on a task card counts
+its open mistakes. A word-level kind closes the sheet (two taps a mistake); for a letter it stays open.

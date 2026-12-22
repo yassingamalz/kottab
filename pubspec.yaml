@@ -43,6 +43,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.1
+  crypto: ^3.0.3
   flutter_launcher_icons: ^0.13.1
 
 flutter_launcher_icons:
@@ -58,9 +59,14 @@ flutter:
 
   # Assets
   assets:
-    - assets/images/
+    # Illustrations, icons and medals (lib/config/art.dart)
+    - assets/art/
+    - assets/art/icons/
+    - assets/art/medals/
     - assets/icons/
     - assets/fonts/
+    # Tanzil Uthmani text, verbatim (its own licence: see the end of the file)
+    - assets/quran/
 
   # Fonts
   fonts:
@@ -75,6 +81,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/Cairo-Bold.ttf
           weight: 700
+    # Thin-line icons (Lucide, ISC — assets/fonts/KottabIcons-LICENSE.txt)
+    - family: KottabIcons
+      fonts:
+        - asset: assets/fonts/KottabIcons.ttf
     # Quranic text font (SIL OFL 1.1 — assets/fonts/LICENSE-Amiri-OFL.txt)
     - family: Amiri
       fonts:

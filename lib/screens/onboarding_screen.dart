@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
+import 'package:flutter/services.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/providers/app_store.dart';
@@ -9,6 +13,8 @@ import 'package:kottab/screens/main_screen.dart';
 import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
 import 'package:kottab/widgets/schedule/pace_settings.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
+import 'package:kottab/widgets/shared/surface.dart';
 import 'package:provider/provider.dart';
 
 enum _Step { tutorial, name, pace, prior }
@@ -42,9 +48,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _saveName() async {
     final name = _name.text.trim();
-    if (name.isNotEmpty) {
-      await context.read<SettingsProvider>().setUserName(name);
-    }
+    final settings = context.read<SettingsProvider>();
+    if (name != settings.user.name) await settings.setUserName(name);
   }
 
   Future<void> _savePace() async {
@@ -88,12 +93,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await _next();
   }
 
+  void _back() {
+    if (_saving || _step == _Step.tutorial) return;
+    setState(() => _step = _Step.values[_step.index - 1]);
+  }
+
   /// Skips the remaining steps (what was entered so far is kept).
   Future<void> _skip() async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
       if (_step == _Step.name) await _saveName();
+      if (_step == _Step.pace) await _savePace();
       if (!mounted) return;
       await _finish();
     } finally {
@@ -102,44 +113,62 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _finish() async {
+    final settings = context.read<SettingsProvider>();
     await context.read<AppStore>().repository.setOnboardingDone(true);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const MainScreen()),
     );
+    unawaited(settings.askPermission());
   }
 
   @override
   Widget build(BuildContext context) {
+    // The phone's Back button goes to the previous step.
+    return PopScope(
+      canPop: _step == _Step.tutorial,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: _buildStep(),
+    );
+  }
+
+  Widget _buildStep() {
     switch (_step) {
       case _Step.tutorial:
         return TutorialScreen(onFinished: _next);
       case _Step.name:
         return _page(
-          icon: Icons.person_outline,
+          art: Art.person,
           title: 'ما اسمك؟',
           subtitle: 'اختياري — يُستخدم للترحيب بك فقط ولا يغادر جهازك.',
-          body: TextField(
-            controller: _name,
-            maxLength: 30,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _next(),
-            decoration: InputDecoration(
-              hintText: 'الاسم',
-              counterText: '',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          body: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: cardDecoration(context, radius: 24),
+            child: TextField(
+              controller: _name,
+              maxLength: 30,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _next(),
+              decoration: InputDecoration(
+                hintText: 'الاسم',
+                counterText: '',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
             ),
           ),
           action: 'متابعة',
         );
       case _Step.pace:
         return _page(
-          icon: Icons.speed,
+          art: Art.gauge,
           title: 'كيف تريد أن تحفظ؟',
-          subtitle: 'حدد مقدار الحفظ الجديد وأيامه. يمكنك تغييرهما لاحقًا من تبويب الجدول.',
+          subtitle: 'يمكنك تغيير المقدار والأيام لاحقًا من تبويب الجدول.',
           body: _PaceCard(
             unit: _unit,
             dailyVerseTarget: _dailyVerseTarget,
+            realDailyVerses: context.read<AppStore>().realDailyVerses(_dailyVerseTarget),
             rubPerDay: _rubPerDay,
             memorizationDays: _memorizationDays,
             onUnitChanged: (u) => setState(() => _unit = u),
@@ -151,76 +180,147 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         );
       case _Step.prior:
         return _page(
-          icon: Icons.library_add_check_outlined,
+          image: Art.openBook,
           title: 'هل تحفظ شيئًا من القرآن؟',
           subtitle: 'إن كنت تحفظ سورًا أو أجزاءً من سور، أخبرنا لتُحتسب وتُراجَع، وليبدأ الحفظ الجديد من حيث وصلت.',
-          body: _ChoiceCard(
-            icon: Icons.menu_book,
-            title: 'نعم، أحفظ بعض السور',
-            subtitle: 'اختر السور وما وصلت إليه فيها',
-            onTap: _enterPriorKnowledge,
+          body: Column(
+            children: [
+              _ChoiceCard(
+                art: Art.quran,
+                title: 'نعم، أحفظ بعض السور',
+                subtitle: 'اختر السور وما وصلت إليه فيها',
+                onTap: _saving ? null : _enterPriorKnowledge,
+              ),
+              const SizedBox(height: 12),
+              _ChoiceCard(
+                art: Art.sprout,
+                title: 'لا، أبدأ من الفاتحة',
+                subtitle: 'حفظ جديد بترتيب المصحف من أوله',
+                onTap: _saving ? null : _next,
+              ),
+            ],
           ),
-          action: 'لا، أبدأ من الفاتحة',
         );
     }
   }
 
+  /// Emerald header, content overlapping its lower edge, and (unless the
+  /// content itself holds the choices) the buttons at the bottom.
   Widget _page({
-    required IconData icon,
+    String? art,
+    String? image,
     required String title,
     required String subtitle,
     required Widget body,
-    required String action,
+    String? action,
   }) {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
+
+    List<Widget> heading(Color main, Color soft) => [
+          Text(title,
+              textAlign: TextAlign.center,
+              style: text.headlineSmall?.copyWith(color: main, fontWeight: FontWeight.bold, height: 1.4)),
+          const SizedBox(height: 4),
+          Text(subtitle, textAlign: TextAlign.center, style: text.bodyMedium?.copyWith(color: soft)),
+        ];
+
+    final header = Stack(
+      children: [
+        const Positioned.fill(child: HeaderBackground.aboveSeam()),
+        SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: BackButton(color: AppColors.onHeader, onPressed: _saving ? null : _back),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                child: Column(
+                  children: [
+                    if (image != null)
+                      Image.asset(image, height: 170, excludeFromSemantics: true)
+                    else ...[
+                      Transform.translate(
+                        offset: const Offset(0, -16),
+                        child: ArtIcon(art!, size: 72),
+                      ),
+                      ...heading(AppColors.onHeader, AppColors.onHeaderSoft),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      header,
+                      Stack(
+                        children: [
+                          const Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 40,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                              child: HeaderBackground.belowSeam(),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(16, image != null ? 56 : 0, 16, 12),
+                            child: Column(
+                              children: [
+                                if (image != null) ...[
+                                  ...heading(colors.textPrimary, colors.textSecondary),
+                                  const SizedBox(height: 24),
+                                ],
+                                body,
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (action != null)
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                     child: Column(
                       children: [
-                        const SizedBox(height: 8),
-                        Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
-                          child: Icon(icon, size: 40, color: AppColors.primary),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _saving ? null : _next,
+                            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                            child: Text(action),
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                        Text(title,
-                            textAlign: TextAlign.center,
-                            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 8),
-                        Text(
-                          subtitle,
-                          textAlign: TextAlign.center,
-                          style: text.bodyMedium?.copyWith(color: colors.textSecondary),
-                        ),
-                        const SizedBox(height: 24),
-                        body,
+                        TextButton(onPressed: _saving ? null : _skip, child: const Text('تخطي')),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _saving ? null : _next,
-                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                    child: Text(action),
-                  ),
-                ),
-                TextButton(onPressed: _saving ? null : _skip, child: const Text('تخطي')),
-              ],
-            ),
+            ],
           ),
         ),
       ),
@@ -230,49 +330,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
 /// A tappable option on the prior-knowledge question.
 class _ChoiceCard extends StatelessWidget {
-  final IconData icon;
+  final String art;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
-  const _ChoiceCard({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  const _ChoiceCard({required this.art, required this.title, required this.subtitle, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
-    return Material(
-      color: colors.card,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.5), width: 2),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
-                child: Icon(icon, color: AppColors.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                    Text(subtitle, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
-                  ],
+    return DecoratedBox(
+      decoration: cardDecoration(context),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                ArtIcon(art, size: 56),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                      Text(subtitle, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+                    ],
+                  ),
                 ),
-              ),
-              const ForwardChevron(),
-            ],
+                const ForwardChevron(),
+              ],
+            ),
           ),
         ),
       ),
@@ -284,6 +377,7 @@ class _ChoiceCard extends StatelessWidget {
 class _PaceCard extends StatelessWidget {
   final PaceUnit unit;
   final int dailyVerseTarget;
+  final int realDailyVerses;
   final int rubPerDay;
   final Set<int> memorizationDays;
   final ValueChanged<PaceUnit> onUnitChanged;
@@ -294,6 +388,7 @@ class _PaceCard extends StatelessWidget {
   const _PaceCard({
     required this.unit,
     required this.dailyVerseTarget,
+    required this.realDailyVerses,
     required this.rubPerDay,
     required this.memorizationDays,
     required this.onUnitChanged,
@@ -304,7 +399,6 @@ class _PaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     final preview = AppSettings(
       paceUnit: unit,
@@ -313,16 +407,14 @@ class _PaceCard extends StatelessWidget {
       memorizationDays: memorizationDays,
     );
     return Container(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
+      decoration: cardDecoration(context, radius: 24),
       child: Column(
         children: [
           PaceSettings(
             unit: unit,
             dailyVerseTarget: dailyVerseTarget,
+            realDailyVerses: realDailyVerses,
+            compact: true,
             rubPerDay: rubPerDay,
             memorizationDays: memorizationDays,
             onUnitChanged: onUnitChanged,
@@ -331,10 +423,10 @@ class _PaceCard extends StatelessWidget {
             onMemorizationDaysChanged: onMemorizationDaysChanged,
           ),
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(10),
             child: Text(
-              memorizationDays.isEmpty ? preview.paceLabel : 'ستحفظ ${preview.paceLabel}',
-              style: text.titleSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+              memorizationDays.isEmpty ? preview.paceLabel : 'هدفك: ${preview.paceLabel}',
+              style: text.titleSmall?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
             ),
           ),
         ],

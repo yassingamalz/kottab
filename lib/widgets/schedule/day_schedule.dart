@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/session_type.dart';
+import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/home/today_focus.dart';
+import 'package:kottab/widgets/shared/surface.dart';
 
 /// One day of the week plan. Today's tasks are tappable; future days are a
 /// projection that assumes every task gets done.
@@ -28,17 +30,13 @@ class DaySchedule extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final label = isToday
         ? 'اليوم'
-        : plan.date.difference(today).inDays == 1
+        : MemorizationRules.daysBetween(today, plan.date) == 1
             ? 'غدًا'
             : DateFormatter.getArabicDayName(plan.date.weekday);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isToday ? AppColors.primary.withValues(alpha: 0.5) : colors.border),
-      ),
+      decoration: cardDecoration(context, radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -49,7 +47,7 @@ class DaySchedule extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isToday ? AppColors.primary : colors.subtleFill,
+                    color: isToday ? AppColors.fill(AppColors.primary) : colors.subtleFill,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -87,19 +85,19 @@ class DaySchedule extends StatelessWidget {
             )
           else
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
               child: Column(
                 children: [
                   for (final lane in SessionType.values)
-                    for (final task in plan.tasksFor(lane))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: TaskCard(
+                    for (final task in plan.tasksFor(lane)) ...[
+                      const Divider(),
+                      TaskCard(
                           task: task,
+                          flat: true,
                           today: isToday ? today : null,
                           onTap: isToday && onTaskTap != null ? () => onTaskTap!(task) : null,
-                        ),
                       ),
+                    ],
                 ],
               ),
             ),

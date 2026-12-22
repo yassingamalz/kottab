@@ -1,0 +1,2 @@
+# The Quran text is a verbatim copy: git must not touch its line endings.
+assets/quran/quran-uthmani.txt -text

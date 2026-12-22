@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/data/quran_divisions.dart';
 import 'package:kottab/models/achievement.dart';
 import 'package:kottab/models/statistics_model.dart';
@@ -17,80 +17,80 @@ class AchievementService {
       id: 'first_session',
       title: 'البداية',
       description: 'سجّلت أول جلسة حفظ',
-      icon: Icons.flag,
+      art: Art.medalFlag,
     ),
     AchievementDefinition(
       id: 'fatiha',
       title: 'الفاتحة',
       description: 'حفظت سورة الفاتحة كاملة',
-      icon: Icons.auto_awesome,
+      art: Art.medalSparkle,
     ),
     AchievementDefinition(
       id: 'streak_7',
       title: '٧ أيام متتالية',
       description: 'واظبت على الحفظ أسبوعًا كاملًا',
-      icon: Icons.local_fire_department,
+      art: Art.medalFlame,
     ),
     AchievementDefinition(
       id: 'streak_30',
       title: '٣٠ يومًا متتاليًا',
       description: 'شهر كامل دون انقطاع',
-      icon: Icons.emoji_events,
+      art: Art.medalTrophy,
     ),
     AchievementDefinition(
       id: 'reviews_50',
       title: '٥٠ مراجعة',
       description: 'أتممت خمسين جلسة مراجعة',
-      icon: Icons.refresh,
+      art: Art.medalReview,
     ),
     AchievementDefinition(
       id: 'reviews_100',
       title: '١٠٠ مراجعة',
       description: 'أتممت مئة جلسة مراجعة',
-      icon: Icons.autorenew,
+      art: Art.medalReviews,
     ),
     AchievementDefinition(
       id: 'verses_100',
       title: '١٠٠ آية محفوظة',
       description: 'حفظت مئة آية',
-      icon: Icons.bookmark,
+      art: Art.medalBookmark,
     ),
     AchievementDefinition(
       id: 'verses_500',
       title: '٥٠٠ آية محفوظة',
       description: 'حفظت خمسمئة آية',
-      icon: Icons.bookmarks,
+      art: Art.medalLibrary,
     ),
     AchievementDefinition(
       id: 'surahs_5',
       title: 'حفظ ٥ سور',
       description: 'خمس سور كاملة في صدرك',
-      icon: Icons.menu_book,
+      art: Art.medalQuran,
     ),
     AchievementDefinition(
       id: 'juz_amma',
       title: 'جزء عمّ',
       description: 'حفظت جزء عمّ كاملًا',
-      icon: Icons.star,
+      art: Art.medalStar,
     ),
     // Badges that recognise what the user brought with them.
     AchievementDefinition(
       id: 'prior_start',
       title: 'بداية من رصيد',
       description: 'بدأت بما تحفظه من قبل، فحُسب لك وصار يُراجَع',
-      icon: Icons.library_add_check,
+      art: Art.medalQuranCheck,
     ),
     AchievementDefinition(
       id: 'juz_5_any',
       title: 'خمسة أجزاء',
       description: 'خمسة أجزاء كاملة في صدرك، بحفظك السابق أو في التطبيق',
-      icon: Icons.layers,
+      art: Art.medalBooks,
     ),
     AchievementDefinition(
       id: 'juz_15_any',
       title: 'نصف القرآن',
       description: 'خمسة عشر جزءًا كاملة في صدرك',
-      icon: Icons.workspace_premium,
+      art: Art.medalLaurel,
     ),
   ];
 

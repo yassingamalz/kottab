@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
+import 'package:flutter/services.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/config/lane_styles.dart';
 import 'package:kottab/models/verse_set_model.dart';
@@ -75,7 +78,11 @@ class _SearchScreenState extends State<SearchScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        // The field needs the page's own colours, not the emerald.
         appBar: AppBar(
+          backgroundColor: colors.card,
+          foregroundColor: colors.textPrimary,
+          systemOverlayStyle: context.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
           titleSpacing: 0,
           title: TextField(
             controller: _controller,
@@ -133,27 +140,19 @@ class _ResultTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
-    final IconData icon;
-    final Color color;
+    final String art;
     final String subtitle;
     switch (result.type) {
       case SearchResultType.surah:
-        icon = Icons.menu_book;
-        color = AppColors.primary;
+        art = Art.quran;
         subtitle = 'سورة · اضغط لعرض المجموعات';
         break;
       case SearchResultType.verseSet:
-        icon = Icons.bookmark;
-        color = result.status == MemorizationStatus.memorized
-            ? AppColors.primary
-            : result.status == MemorizationStatus.inProgress
-                ? AppColors.amber
-                : colors.textTertiary;
+        art = Art.bookmark;
         subtitle = 'مجموعة آيات · ${result.status?.label ?? ''} · اضغط لتسجيل جلسة';
         break;
       case SearchResultType.activity:
-        icon = result.session!.type.icon;
-        color = result.session!.type.color;
+        art = result.session!.type.art;
         subtitle = result.session!.notes.isEmpty ? 'جلسة مسجلة' : result.session!.notes;
         break;
     }
@@ -171,12 +170,7 @@ class _ResultTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-                child: Icon(icon, color: color, size: 20),
-              ),
+              ArtIcon(art, size: 46),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -247,7 +241,7 @@ class _History extends StatelessWidget {
         for (final q in history)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.history, color: colors.textTertiary),
+            leading: Icon(AppIcons.history, color: colors.textTertiary),
             title: Text(q),
             trailing: IconButton(
               icon: const Icon(Icons.close, size: 18),

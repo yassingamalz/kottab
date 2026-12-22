@@ -14,10 +14,11 @@ class SeeAllButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = context.kColors.ink(color ?? AppColors.primary);
     return TextButton(
       onPressed: onPressed ?? () {},
       style: TextButton.styleFrom(
-        foregroundColor: color ?? AppColors.primary,
+        foregroundColor: ink,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -30,11 +31,11 @@ class SeeAllButton extends StatelessWidget {
             style: TextStyle(
               fontSize: 14, // Increased font size
               fontWeight: FontWeight.w500,
-              color: color ?? AppColors.primary,
+              color: ink,
             ),
           ),
           const SizedBox(width: 4),
-          ForwardChevron(size: 18, color: color ?? AppColors.primary),
+          ForwardChevron(size: 18, color: ink),
         ],
       ),
     );
