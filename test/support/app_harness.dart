@@ -102,8 +102,7 @@ class AppHarness {
 
   /// Moves the clock to [hour] o'clock on the next calendar day.
   void nextDay({int hour = 9}) {
-    final d = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
-    now = DateTime(d.year, d.month, d.day, hour);
+    now = DateTime(now.year, now.month, now.day + 1, hour);
   }
 
   /// Moves the clock forward inside the same day (sessions get distinct ids

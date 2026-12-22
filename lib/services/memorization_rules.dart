@@ -29,6 +29,14 @@ class MemorizationRules {
   static DateTime addDays(DateTime d, int days) =>
       DateTime(d.year, d.month, d.day + days);
 
+  /// Calendar days from [from] to [to] (negative when [to] is earlier),
+  /// whatever the time of day. Counted in UTC, where every day has 24 hours:
+  /// `difference().inDays` loses a day when the clocks go forward.
+  static int daysBetween(DateTime from, DateTime to) =>
+      DateTime.utc(to.year, to.month, to.day)
+          .difference(DateTime.utc(from.year, from.month, from.day))
+          .inDays;
+
   static bool isSameDay(DateTime? a, DateTime? b) =>
       a != null &&
       b != null &&

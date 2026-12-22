@@ -1,3 +1,4 @@
+import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 
 /// Arabic date/time formatting helpers (Arabic-Indic digits throughout).
@@ -56,9 +57,7 @@ class DateFormatter {
   /// "اليوم" / "أمس" / "قبل ٣ أيام" / "غدًا" / "بعد ٣ أيام" / "٤ مايو"
   static String getRelativeDateString(DateTime date, {DateTime? now}) {
     final n = now ?? DateTime.now();
-    final today = DateTime(n.year, n.month, n.day);
-    final day = DateTime(date.year, date.month, date.day);
-    final diff = today.difference(day).inDays;
+    final diff = MemorizationRules.daysBetween(date, n);
     if (diff == 0) return 'اليوم';
     if (diff == 1) return 'أمس';
     if (diff == 2) return 'قبل يومين';

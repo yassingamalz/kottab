@@ -58,7 +58,7 @@ class StatisticsProvider extends ChangeNotifier {
     return [
       for (var i = days - 1; i >= 0; i--)
         () {
-          final day = today.subtract(Duration(days: i));
+          final day = MemorizationRules.addDays(today, -i);
           return _store.user.progressOn(day) ??
               DailyProgress(date: day, tasksDone: 0, tasksTotal: 0, versesCovered: 0);
         }(),

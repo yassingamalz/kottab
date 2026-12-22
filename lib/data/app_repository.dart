@@ -305,7 +305,7 @@ class AppRepository {
     // Legacy ids follow the old 5/10-ayah division; they are parsed as
     // ranges and remapped onto the current sets below.
     final legacy = <VerseSet>[];
-    final anchor = now.subtract(const Duration(days: 1));
+    final anchor = MemorizationRules.addDays(now, -1);
     for (final id in prefs.getStringList(_legacyMemorized) ?? const []) {
       final fresh = _parseLegacyId(id);
       if (fresh == null) continue;

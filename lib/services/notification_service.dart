@@ -139,7 +139,8 @@ class NotificationService {
       time.minute,
     );
     if (!scheduled.isAfter(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
+      // The same wall-clock time tomorrow, also when the clocks change.
+      scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day + 1, time.hour, time.minute);
     }
     return scheduled;
   }
