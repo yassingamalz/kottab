@@ -206,15 +206,21 @@ class SettingsWeekdays extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               for (final day in AppSettings.weekOrder)
-                _DayToggle(
-                  weekday: day,
-                  selected: value.contains(day),
-                  onTap: () {
-                    Haptics.selection();
-                    final next = Set<int>.from(value);
-                    if (!next.remove(day)) next.add(day);
-                    onChanged(next);
-                  },
+                // A narrow screen makes them smaller instead of cutting one off.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _DayToggle(
+                      weekday: day,
+                      selected: value.contains(day),
+                      onTap: () {
+                        Haptics.selection();
+                        final next = Set<int>.from(value);
+                        if (!next.remove(day)) next.add(day);
+                        onChanged(next);
+                      },
+                    ),
+                  ),
                 ),
             ],
           ),

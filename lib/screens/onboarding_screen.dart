@@ -48,9 +48,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _saveName() async {
     final name = _name.text.trim();
-    if (name.isNotEmpty) {
-      await context.read<SettingsProvider>().setUserName(name);
-    }
+    final settings = context.read<SettingsProvider>();
+    if (name != settings.user.name) await settings.setUserName(name);
   }
 
   Future<void> _savePace() async {
@@ -105,6 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() => _saving = true);
     try {
       if (_step == _Step.name) await _saveName();
+      if (_step == _Step.pace) await _savePace();
       if (!mounted) return;
       await _finish();
     } finally {

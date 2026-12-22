@@ -92,7 +92,7 @@ class SettingsScreen extends StatelessWidget {
                       title: 'ما أحفظه بالفعل',
                       subtitle: prior.isEmpty
                           ? 'أدخل ما تحفظه من قبل ليُحتسب ويُراجَع'
-                          : '${ArabicNumbers.formatVerseCount(knownVerses)} في ${ArabicNumbers.toArabicDigits(prior.knownUpTo.length)} ${prior.knownUpTo.length <= 10 ? 'سور' : 'سورة'}',
+                          : '${ArabicNumbers.formatVerseCount(knownVerses)} في ${ArabicNumbers.formatSurahCount(prior.knownUpTo.length, genitive: true)}',
                       onTap: () async {
                         final applied = await PriorKnowledgeWizard.open(context);
                         if (applied && context.mounted) {

@@ -63,6 +63,9 @@ class _AddSessionModalState extends State<AddSessionModal> {
         if (draft == null) return const SizedBox.shrink();
         final covered = provider.coveredSets;
         final suggested = provider.suggestedType;
+        // Split screen with the keyboard open: only the form and its buttons.
+        final short =
+            MediaQuery.sizeOf(context).height * 0.9 - MediaQuery.viewInsetsOf(context).bottom < 240;
 
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -83,32 +86,34 @@ class _AddSessionModalState extends State<AddSessionModal> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: colors.border,
-                    borderRadius: BorderRadius.circular(2),
+                if (!short) ...[
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'تسجيل جلسة',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                        overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'تسجيل جلسة',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'إغلاق',
-                      onPressed: provider.isSaving ? null : () => _cancel(provider),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-                const Divider(),
+                      IconButton(
+                        tooltip: 'إغلاق',
+                        onPressed: provider.isSaving ? null : () => _cancel(provider),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                ],
                 Flexible(
                   child: SingleChildScrollView(
                     child: Column(

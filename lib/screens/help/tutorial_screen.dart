@@ -92,11 +92,11 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   onPageChanged: (i) => setState(() => _page = i),
                   itemBuilder: (context, i) {
                     final p = _pages[i];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
+                    // Centred; scrolls where the page is taller than the screen.
+                    return Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Column(children: [
                           ArtIcon(p.art, size: 168),
                           const SizedBox(height: 32),
                           Text(p.title,
@@ -106,7 +106,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           Text(p.body,
                               textAlign: TextAlign.center,
                               style: text.bodyLarge?.copyWith(color: colors.textSecondary, height: 1.6)),
-                        ],
+                        ]),
                       ),
                     );
                   },

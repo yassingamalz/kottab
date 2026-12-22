@@ -4,6 +4,7 @@ import 'package:kottab/models/memorization_session.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/utils/arabic_search.dart';
 
 enum SearchResultType { surah, verseSet, activity }
 
@@ -44,7 +45,8 @@ class SearchResult {
 /// history of queries.
 class SearchProvider extends ChangeNotifier {
   SearchProvider(this._store, {AppRepository? repository})
-      : _repository = repository ?? _store.repository {
+      : _repository = repository ?? _store.repository,
+        _replacedCount = _store.replacedCount {
     _store.addListener(_onStoreChanged);
     _loadHistory();
   }
@@ -58,6 +60,7 @@ class SearchProvider extends ChangeNotifier {
   List<String> _history = [];
   List<SearchResult> _results = [];
   String _query = '';
+  int _replacedCount;
 
   List<String> get searchHistory => List.unmodifiable(_history);
   List<SearchResult> get searchResults => _results;
@@ -70,6 +73,10 @@ class SearchProvider extends ChangeNotifier {
   }
 
   void _onStoreChanged() {
+    if (_store.replacedCount != _replacedCount) {
+      _replacedCount = _store.replacedCount;
+      _loadHistory();
+    }
     if (_query.isNotEmpty) _results = _compute(_query);
     notifyListeners();
   }
@@ -110,11 +117,11 @@ class SearchProvider extends ChangeNotifier {
   }
 
   List<SearchResult> _compute(String query) {
-    final q = _normalize(query);
+    final q = normalizeForSearch(query);
     final results = <SearchResult>[];
 
     for (final surah in _store.surahs) {
-      final nameMatch = _normalize(surah.arabicName).contains(q) ||
+      final nameMatch = normalizeForSearch(surah.arabicName).contains(q) ||
           surah.name.toLowerCase().contains(q) ||
           surah.id.toString() == q;
       if (nameMatch) {
@@ -126,7 +133,7 @@ class SearchProvider extends ChangeNotifier {
       }
       for (final set in surah.verseSets) {
         final rangeMatch = q.contains('-') && set.rangeText == q;
-        final statusMatch = q.length >= 3 && _normalize(set.status.label).contains(q) && set.isStarted;
+        final statusMatch = q.length >= 3 && normalizeForSearch(set.status.label).contains(q) && set.isStarted;
         if (rangeMatch || statusMatch) {
           results.add(SearchResult(
             type: SearchResultType.verseSet,
@@ -143,9 +150,9 @@ class SearchProvider extends ChangeNotifier {
 
     for (final session in _store.recentSessions) {
       final surahName = _store.surahById(session.surahId).arabicName;
-      if (_normalize(session.notes).contains(q) ||
-          _normalize(session.type.label).contains(q) ||
-          (_normalize(surahName).contains(q) && q.length >= 3)) {
+      if (normalizeForSearch(session.notes).contains(q) ||
+          normalizeForSearch(session.type.label).contains(q) ||
+          (normalizeForSearch(surahName).contains(q) && q.length >= 3)) {
         results.add(SearchResult(
           type: SearchResultType.activity,
           surahId: session.surahId,
@@ -157,22 +164,6 @@ class SearchProvider extends ChangeNotifier {
     }
 
     return results.take(maxResults).toList();
-  }
-
-  /// Lower-cases, strips tashkeel and unifies alef/taa-marbuta variants so
-  /// "الفاتحه" finds "الفاتحة".
-  static String _normalize(String s) {
-    return s
-        .toLowerCase()
-        .replaceAll(RegExp('[ً-ْٰ]'), '')
-        .replaceAll(RegExp('[أإآ]'), 'ا')
-        .replaceAll('ة', 'ه')
-        .replaceAll('ى', 'ي')
-        .replaceAllMapped(
-          RegExp('[٠-٩]'),
-          (m) => (m[0]!.codeUnitAt(0) - 0x0660).toString(),
-        )
-        .trim();
   }
 
   @override
