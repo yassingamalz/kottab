@@ -36,7 +36,7 @@ class NotificationService {
         AppLogger.d('Local timezone unavailable, using UTC ($e)', tag: 'notifications');
       }
       const settings = InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_kottab'),
         iOS: DarwinInitializationSettings(),
       );
       _available = await _plugin.initialize(settings) ?? false;
