@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/session_provider.dart';
+import 'package:kottab/screens/mistakes/recitation_screen.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/sessions/session_quality_selector.dart';
 import 'package:kottab/widgets/sessions/session_type_selector.dart';
 import 'package:kottab/widgets/sessions/verse_range_selector.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:provider/provider.dart';
 
 /// Bottom sheet that edits [SessionProvider.draft] and saves it.
@@ -127,6 +130,8 @@ class _AddSessionModalState extends State<AddSessionModal> {
                         ),
                         const SizedBox(height: 10),
                         _CoveredSetsSummary(covered: covered),
+                        const SizedBox(height: 10),
+                        _MistakesRow(surahId: draft.surahId, startVerse: draft.startVerse, endVerse: draft.endVerse),
                         const SizedBox(height: 14),
                         SessionQualitySelector(
                           quality: draft.quality,
@@ -204,6 +209,64 @@ class _AddSessionModalState extends State<AddSessionModal> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Opens the ayat of the session to mark mistakes in them. Optional: a
+/// session can be saved without it, and then says nothing about them.
+class _MistakesRow extends StatelessWidget {
+  final int surahId;
+  final int startVerse;
+  final int endVerse;
+  const _MistakesRow({required this.surahId, required this.startVerse, required this.endVerse});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<AppStore>();
+    final colors = context.kColors;
+    final text = Theme.of(context).textTheme;
+    final mistakes = store.mistakesIn(surahId, startVerse, endVerse);
+    final today = mistakes.where((m) => m.on(store.now) == true).length;
+    final waiting = mistakes.where((m) => m.isDueOn(store.now) && m.on(store.now) == null).length;
+    final detail = [
+      if (today > 0) '${ArabicNumbers.formatMistakeCount(today)} اليوم',
+      if (waiting > 0) 'من قبل: ${ArabicNumbers.formatMistakeCount(waiting)}',
+    ].join(' · ');
+    return Material(
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => RecitationScreen(surahId: surahId, startVerse: startVerse, endVerse: endVerse),
+        )),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
+            children: [
+              const ArtIcon(Art.quran, size: 40),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('الآيات والأخطاء', style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      detail.isEmpty ? 'حدّد أين أخطأت (اختياري)' : detail,
+                      style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const ForwardChevron(),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/models/memorization_session.dart';
+import 'package:kottab/models/mistake.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/models/user_model.dart';
 import 'package:kottab/models/verse_set_model.dart';
@@ -78,7 +79,7 @@ void main() {
   });
 }
 
-enum _Step { user, sets, sessions }
+enum _Step { user, sets, sessions, mistakes }
 
 /// Storage that stops working once, at [step] of an import.
 class _Stops extends AppRepository {
@@ -100,4 +101,7 @@ class _Stops extends AppRepository {
   @override
   Future<bool> saveSessions(List<MemorizationSession> sessions) =>
       _write(_Step.sessions, () => super.saveSessions(sessions));
+  @override
+  Future<bool> saveMistakes(List<Mistake> mistakes) =>
+      _write(_Step.mistakes, () => super.saveMistakes(mistakes));
 }

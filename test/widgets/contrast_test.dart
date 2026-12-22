@@ -6,8 +6,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/config/app_icons.dart';
+import 'package:kottab/models/mistake.dart';
 
 import '../support/app_harness.dart';
+import '../support/mistakes.dart';
 import '../support/walkthrough.dart';
 
 double contrast(Color a, Color b) {
@@ -175,6 +177,34 @@ void main() {
       await h.openTab('السور');
       await tester.tap(find.text('البقرة').first);
       await check('surah details');
+      const letter = MistakeSpot(1, 7, 3, 5);
+      await h.store.markMistake(letter, MistakeKind.damma);
+      await h.store.markMistake(const MistakeSpot(1, 5, 3), MistakeKind.hesitated);
+      h.nextDay();
+      await h.store.markMistake(letter, MistakeKind.damma);
+      await h.store.markMistake(const MistakeSpot(1, 6, 1), MistakeKind.forgot);
+      await h.relaunch();
+      await h.openTab('السور');
+      await h.tapText('الفاتحة');
+      await h.tapText('الآيات ١-٧');
+      await h.openAyat();
+      await check('ayat');
+      await h.tapWord(7, 3);
+      await check('mistake sheet, word');
+      await h.tapLetter(5);
+      await h.tapText(MistakeGroup.tajweed.label);
+      await check('mistake sheet, letter');
+      await h.tapText('تم');
+      await h.tapText('إنهاء');
+      await check('earlier mistakes');
+      await h.tapText('الباقي صحيح');
+      await check('earlier mistakes, answered');
+      await h.relaunch();
+      await h.openTab('الإحصائيات');
+      await h.tapText('مواضع الضعف');
+      await check('weak spots');
+      await h.tapText('الفاتحة، الآية ٧ · مرتين');
+      await check('weak spot');
       expect(low, isEmpty, reason: low.join('\n'));
     });
 

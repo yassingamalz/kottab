@@ -35,7 +35,7 @@ class _AboutScreenState extends State<AboutScreen> {
           content: const SingleChildScrollView(
             child: Text(
               'كتّاب لا يجمع أي بيانات شخصية ولا يرسلها إلى أي خادم.\n\n'
-              '• كل ما تسجله (الجلسات، التقدم، الإعدادات، الاسم) يُحفظ محليًا على جهازك فقط.\n'
+              '• كل ما تسجله (الجلسات، الأخطاء، التقدم، الإعدادات، الاسم) يُحفظ محليًا على جهازك فقط.\n'
               '• لا يوجد حساب، ولا تتبع، ولا إعلانات، ولا أدوات تحليل.\n'
               '• التطبيق لا يحتاج إلى الإنترنت.\n'
               '• النسخة الاحتياطية ملف تنشئه أنت وتقرر أين تحفظه أو تشاركه.\n'
@@ -102,6 +102,9 @@ class _AboutScreenState extends State<AboutScreen> {
             tile(Art.shield, 'سياسة الخصوصية', 'بياناتك على جهازك فقط. اضغط للتفاصيل.', onTap: _showPrivacy),
             tile(Art.quranCheck, 'بيانات المصحف',
                 'علامات الأجزاء والأحزاب والأرباع من بيانات Tanzil.net الوصفية (رخصة CC-BY). الخطان "القاهرة" و"أميري" مرخصان بـ SIL OFL.'),
+            tile(Art.bookmark, 'نص الآيات',
+                'النص العثماني برواية حفص من مشروع تنزيل، الإصدار 1.1 (Tanzil Project، رخصة CC BY 3.0)، منقول كما هو دون تغيير. اضغط لزيارة tanzil.net.',
+                onTap: () => openExternal(context, Uri.parse('https://tanzil.net'))),
             tile(Art.scroll, 'صفحة المشروع', kProjectUrl,
                 onTap: () => openExternal(context, Uri.parse(kProjectUrl))),
             tile(Art.mail, 'الإبلاغ عن مشكلة', 'صفحة المشكلات على GitHub',

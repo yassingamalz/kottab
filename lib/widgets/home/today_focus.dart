@@ -5,9 +5,12 @@ import 'package:kottab/config/lane_styles.dart';
 import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/session_type.dart';
+import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/widgets/mistakes/mistake_parts.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:kottab/widgets/shared/surface.dart';
+import 'package:provider/provider.dart';
 
 /// Today's tasks grouped by lane, or the congratulation card with a
 /// preview of tomorrow once everything is done.
@@ -60,7 +63,14 @@ class TodayFocus extends StatelessWidget {
               for (final task in plan.tasksFor(lane))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: TaskCard(task: task, today: plan.date, onTap: () => onTaskTap(task)),
+                  child: TaskCard(
+                    task: task,
+                    today: plan.date,
+                    mistakes: task.done
+                        ? 0
+                        : context.watch<AppStore>().openMistakesIn(task.surahId, task.startVerse, task.endVerse),
+                    onTap: () => onTaskTap(task),
+                  ),
                 ),
             if (plan.deferredVerses > 0)
               Text(
@@ -84,7 +94,10 @@ class TaskCard extends StatelessWidget {
   /// A plain row, for lists that already sit on a card.
   final bool flat;
 
-  const TaskCard({super.key, required this.task, this.onTap, this.today, this.flat = false});
+  /// Recitation mistakes in its ayat that are not corrected yet.
+  final int mistakes;
+
+  const TaskCard({super.key, required this.task, this.onTap, this.today, this.flat = false, this.mistakes = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +151,12 @@ class TaskCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
+                if (mistakes > 0)
+                  Semantics(
+                    label: ArabicNumbers.formatMistakeCount(mistakes),
+                    excludeSemantics: true,
+                    child: MistakeBadge(ArabicNumbers.toArabicDigits(mistakes), color: AppColors.amber),
+                  ),
                 if (task.done)
                   Text('تم', style: text.labelLarge?.copyWith(color: context.kColors.ink(color), fontWeight: FontWeight.bold))
                 else

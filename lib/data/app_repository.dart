@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:kottab/data/quran_data.dart';
+import 'package:kottab/data/quran_text.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/memorization_session.dart';
+import 'package:kottab/models/mistake.dart';
 import 'package:kottab/models/prior_knowledge.dart';
 import 'package:kottab/models/user_model.dart';
 import 'package:kottab/models/verse_set_model.dart';
@@ -20,6 +22,7 @@ class AppSnapshot {
   final List<MemorizationSession> sessions;
   final Map<String, DateTime> achievementsUnlockedAt;
   final PriorKnowledge priorKnowledge;
+  final List<Mistake> mistakes;
 
   const AppSnapshot({
     required this.user,
@@ -28,6 +31,7 @@ class AppSnapshot {
     required this.sessions,
     required this.achievementsUnlockedAt,
     this.priorKnowledge = PriorKnowledge.none,
+    this.mistakes = const [],
   });
 
   AppSnapshot copyWith({
@@ -37,6 +41,7 @@ class AppSnapshot {
     List<MemorizationSession>? sessions,
     Map<String, DateTime>? achievementsUnlockedAt,
     PriorKnowledge? priorKnowledge,
+    List<Mistake>? mistakes,
   }) {
     return AppSnapshot(
       user: user ?? this.user,
@@ -45,6 +50,7 @@ class AppSnapshot {
       sessions: sessions ?? this.sessions,
       achievementsUnlockedAt: achievementsUnlockedAt ?? this.achievementsUnlockedAt,
       priorKnowledge: priorKnowledge ?? this.priorKnowledge,
+      mistakes: mistakes ?? this.mistakes,
     );
   }
 }
@@ -75,6 +81,7 @@ class AppRepository {
   static const String keySessions = 'kottab.v1.sessions';
   static const String keyAchievements = 'kottab.v1.achievements';
   static const String keyPriorKnowledge = 'kottab.v1.prior_knowledge';
+  static const String keyMistakes = 'kottab.v1.mistakes';
   static const String keySearchHistory = 'kottab.v1.search_history';
 
   /// Kept under its legacy name so existing installs skip onboarding.
@@ -163,6 +170,17 @@ class AppRepository {
 
     final prior = _readJson(prefs, keyPriorKnowledge, PriorKnowledge.fromJson, damaged) ?? PriorKnowledge.none;
 
+    final mistakes = <Mistake>[];
+    final mistakesRaw = _readJson<List<dynamic>>(prefs, keyMistakes, (j) => j['items'] as List, damaged);
+    for (final item in mistakesRaw ?? const []) {
+      try {
+        mistakes.add(Mistake.fromJson(item as Map<String, dynamic>));
+      } catch (e) {
+        AppLogger.e('Corrupt mistake', error: e);
+        damaged.add(keyMistakes);
+      }
+    }
+
     final snapshot = AppSnapshot(
       user: user,
       settings: settings,
@@ -170,6 +188,7 @@ class AppRepository {
       sessions: sessions,
       achievementsUnlockedAt: unlocked,
       priorKnowledge: prior,
+      mistakes: mistakes,
     );
     if (damaged.isNotEmpty) {
       for (final key in damaged) {
@@ -235,6 +254,11 @@ class AppRepository {
   Future<bool> savePriorKnowledge(PriorKnowledge prior) async =>
       (await _p).setString(keyPriorKnowledge, jsonEncode(prior.toJson()));
 
+  Future<bool> saveMistakes(List<Mistake> mistakes) async => (await _p).setString(
+        keyMistakes,
+        jsonEncode({'version': 1, 'text': QuranText.version, 'items': [for (final m in mistakes) m.toJson()]}),
+      );
+
   /// Writes every document; throws when the device refuses one.
   Future<void> saveAll(AppSnapshot s) async {
     _check(await saveUser(s.user));
@@ -243,6 +267,7 @@ class AppRepository {
     _check(await saveSessions(s.sessions));
     _check(await saveAchievements(s.achievementsUnlockedAt));
     _check(await savePriorKnowledge(s.priorKnowledge));
+    _check(await saveMistakes(s.mistakes));
   }
 
   static void _check(bool written) {
@@ -331,6 +356,7 @@ class AppRepository {
             e.key: e.value.toIso8601String()
         },
         'priorKnowledge': s.priorKnowledge.toJson(),
+        'mistakes': [for (final m in s.mistakes) m.toJson()],
       };
 
   static AppSnapshot fromExportJson(Map<String, dynamic> json) {
@@ -362,6 +388,9 @@ class AppRepository {
         sessions: sessions,
         achievementsUnlockedAt: unlocked,
         priorKnowledge: priorRaw == null ? PriorKnowledge.none : PriorKnowledge.fromJson(priorRaw),
+        mistakes: [
+          for (final item in (json['mistakes'] as List? ?? const [])) Mistake.fromJson(item as Map<String, dynamic>),
+        ],
       );
     } catch (e) {
       throw ImportFormatException('تعذّر قراءة الملف: $e');

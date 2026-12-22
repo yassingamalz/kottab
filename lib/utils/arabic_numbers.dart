@@ -82,4 +82,16 @@ class ArabicNumbers {
 
   static String formatReviewCount(int n) =>
       _count(n, one: 'مراجعة واحدة', two: 'مراجعتان', few: 'مراجعات', many: 'مراجعة');
+
+  /// Recitation mistakes: "خطأ واحد", "خطآن", "٣ أخطاء", "١١ خطأً".
+  static String formatMistakeCount(int n) =>
+      _count(n, one: 'خطأ واحد', two: 'خطآن', few: 'أخطاء', many: 'خطأً', hundred: 'خطأ');
+
+  /// "كلمة واحدة", "كلمتان", "٣ كلمات", "١١ كلمة".
+  static String formatWordCount(int n) =>
+      _count(n, one: 'كلمة واحدة', two: 'كلمتان', few: 'كلمات', many: 'كلمة');
+
+  /// How often, after a verb: "مرة واحدة", "مرتين", "٣ مرات", "١١ مرة".
+  static String formatTimes(int n) =>
+      _count(n, one: 'مرة واحدة', two: 'مرتين', few: 'مرات', many: 'مرة');
 }

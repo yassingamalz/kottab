@@ -6,6 +6,7 @@ import 'package:kottab/models/achievement.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/memorization_session.dart';
+import 'package:kottab/models/mistake.dart';
 import 'package:kottab/models/prior_knowledge.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/models/statistics_model.dart';
@@ -76,6 +77,7 @@ class AppStore extends ChangeNotifier {
   List<MemorizationSession> _sessions = [];
   Map<String, DateTime> _unlockedAt = {};
   PriorKnowledge _prior = PriorKnowledge.none;
+  List<Mistake> _mistakes = const [];
 
   // Derived.
   List<VerseSet> _allSets = const [];
@@ -89,6 +91,7 @@ class AppStore extends ChangeNotifier {
   User get user => _user;
   AppSettings get settings => _settings;
   PriorKnowledge get priorKnowledge => _prior;
+  List<Mistake> get mistakes => _mistakes;
   List<MemorizationSession> get sessions => List.unmodifiable(_sessions);
 
   /// Every verse set of the Quran in mushaf order, with state applied.
@@ -169,6 +172,7 @@ class AppStore extends ChangeNotifier {
     _sessions = List.of(s.sessions);
     _unlockedAt = Map.of(s.achievementsUnlockedAt);
     _prior = s.priorKnowledge;
+    _mistakes = List.unmodifiable(s.mistakes);
     _recomputeDerived();
   }
 
@@ -179,6 +183,7 @@ class AppStore extends ChangeNotifier {
         sessions: List.unmodifiable(_sessions),
         achievementsUnlockedAt: Map.unmodifiable(_unlockedAt),
         priorKnowledge: _prior,
+        mistakes: _mistakes,
       );
 
   /// Days of history the UI shows (weekly rings, 14-day list).
@@ -493,6 +498,63 @@ class AppStore extends ChangeNotifier {
     _recomputeDerived();
     await repository.savePriorKnowledge(_prior);
     notifyListeners();
+  }
+
+  // ------------------------------------------------- recitation mistakes
+  //
+  // They are kept the moment they are marked, one entry a day, with or
+  // without a recorded session, and change neither quality nor plan.
+
+  /// The mistakes that touch these ayat, in muṣḥaf order.
+  List<Mistake> mistakesIn(int surahId, int startVerse, int endVerse) => [
+        for (final m in _mistakes)
+          if (m.spot.surahId == surahId && m.spot.ayah <= endVerse && m.spot.lastAyah >= startVerse) m,
+      ]..sort((a, b) {
+          final (x, y) = (a.spot, b.spot);
+          for (final d in [x.ayah - y.ayah, (x.word ?? 0) - (y.word ?? 0), (x.letter ?? 0) - (y.letter ?? 0)]) {
+            if (d != 0) return d;
+          }
+          return 0;
+        });
+
+  /// Those not corrected yet.
+  int openMistakesIn(int surahId, int startVerse, int endVerse) =>
+      mistakesIn(surahId, startVerse, endVerse).where((m) => m.isOpen).length;
+
+  /// Marks that [kind] happened at [spot] today, or takes today's mark back.
+  Future<void> markMistake(MistakeSpot spot, MistakeKind kind, {bool happened = true, String? note}) async {
+    final i = _mistakes.indexWhere((m) => m.isAt(spot, kind));
+    if (i < 0) {
+      if (!happened) return;
+      final today = MemorizationRules.dateOnly(now);
+      final added = Mistake(spot: spot, code: kind.name, note: note ?? '', history: {today: true});
+      return _saveMistakes([..._mistakes, added]);
+    }
+    final marked = _mistakes[i].withEntry(now, happened ? true : null);
+    await _replaceMistake(_mistakes[i], marked?.copyWith(note: note));
+  }
+
+  /// The answer for an earlier mistake today: true again, false correct,
+  /// null not answered.
+  Future<void> answerMistake(Mistake mistake, bool? again) =>
+      _replaceMistake(mistake, mistake.withEntry(now, again));
+
+  Future<void> answerMistakesCorrect(Iterable<Mistake> mistakes) {
+    final answered = mistakes.toSet();
+    return _saveMistakes([for (final m in _mistakes) answered.contains(m) ? m.withEntry(now, false)! : m]);
+  }
+
+  Future<void> deleteMistake(Mistake mistake) => _replaceMistake(mistake, null);
+
+  Future<void> _replaceMistake(Mistake old, Mistake? next) => _saveMistakes([
+        for (final m in _mistakes)
+          if (m.spot != old.spot || m.code != old.code) m else if (next != null) next,
+      ]);
+
+  Future<void> _saveMistakes(List<Mistake> next) async {
+    _mistakes = List.unmodifiable(next);
+    notifyListeners();
+    await repository.saveMistakes(_mistakes);
   }
 
   // ------------------------------------------------------------ settings

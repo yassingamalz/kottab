@@ -4,9 +4,11 @@ import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/statistics_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/statistics_provider.dart';
+import 'package:kottab/screens/mistakes/weak_spots_screen.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/shared/circle_progress.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:kottab/widgets/stats/stats_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -20,6 +22,8 @@ class StatsScreen extends StatelessWidget {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     final s = provider.statistics;
+    final mistakes = context.watch<AppStore>().mistakes;
+    final openMistakes = mistakes.where((m) => m.isOpen).length;
 
     if (provider.isLoading) return const Center(child: CircularProgressIndicator());
 
@@ -94,6 +98,35 @@ class StatsScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (mistakes.isNotEmpty)
+            StatsSection(
+              title: 'أخطاء التلاوة',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.of(context)
+                    .push<void>(MaterialPageRoute(builder: (_) => const WeakSpotsScreen())),
+                child: Row(
+                  children: [
+                    const ArtIcon(Art.target),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('مواضع الضعف', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                          Text(
+                            'لم تُصحَّح بعد: ${ArabicNumbers.toArabicDigits(openMistakes)}'
+                            ' · صُحِّحت: ${ArabicNumbers.toArabicDigits(mistakes.length - openMistakes)}',
+                            style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const ForwardChevron(),
+                  ],
+                ),
+              ),
+            ),
           StatsSection(
             title: 'إحصائيات المراجعة',
             child: Column(
