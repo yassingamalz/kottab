@@ -275,7 +275,7 @@ Branch `fix/qa-round` (on top of `feat/mistakes`): the bugs of a full test as a 
 Branch `feat/mistakes` (on top of `feat/redesign`): recitation mistakes, docs/08 § 8.9.
 
 Branch `feat/redesign` (on top of `fix/release-blockers`): the four rules, the fixes and the redesign of docs/08 § 8.8.
-Its UI changes every golden image: the owner reviews and regenerates them on Windows.
+Its UI changed every golden image; they were replaced on 2026-12-22 with the ones the Windows CI job drew.
 
 Branch `fix/release-blockers` (on top of `68627dc`): clock changes, «غدًا», wording, arrows, switch,
 contrast, + button, notification permission, unreadable data, recoverable import; one commit each. Its UI

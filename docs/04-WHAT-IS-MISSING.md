@@ -88,8 +88,7 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
 The app is built; the project is followed here from now on. In this order:
 
-- [ ] **Golden images**: the Windows job of the pull request uploads `golden-new`. Look at each image next to
-      the old one (`golden-failures` has the differences), and only then copy them into `test/golden/goldens/`.
+- [x] **Golden images**: drawn by the Windows job, compared one by one with the old ones and replaced (2026-12-22).
 - [ ] **Merge** pull request #2 into `main`.
 - [ ] **On the phone** (docs/05 § 5.6). Export a backup first and do not uninstall the app: it holds real
       progress. Then: marking with the thumb, yesterday's mistakes asked about the next day, the daily
@@ -112,8 +111,8 @@ The app is built; the project is followed here from now on. In this order:
 4. **Play Store listing** — public privacy-policy URL, screenshots, feature graphic, store description.
 5. **iOS** — not configured or built.
 6. ~~**Golden tests and provider unit tests**~~ — done 2026-09-12; they found and fixed six UI defects
-   (05 § 5.4). The Windows CI job matches the owner's PC: it passes on `main`. The goldens changed on
-   2026-12-22 must be reviewed and replaced (steps above).
+   (05 § 5.4). The Windows CI job matches the owner's PC: it passes on `main`. The goldens were
+   replaced on 2026-12-22 with the images that job drew.
 7. **Mistakes (docs/08 § 8.9), before a release:** someone who knows the Quran compares sample pages with a
    printed muṣḥaf; a teacher reads the list of kinds and the suggestions per letter.
 8. **More than 5 000 sessions** (years of use): the oldest ones are not stored, so the totals shrink at the
