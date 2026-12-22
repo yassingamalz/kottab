@@ -45,9 +45,10 @@ class WeeklyProgress extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               for (final day in days) Expanded(child: _DayRing(day: day, today: today)),
+              // The + button floats over this end of the row.
+              const SizedBox(width: 60),
             ],
           ),
         ],
@@ -75,7 +76,7 @@ class _DayRing extends StatelessWidget {
           progress: day.progress,
           color: isToday ? AppColors.primary : AppColors.secondary,
           backgroundColor: colors.subtleFill,
-          size: 40,
+          size: 34,
           strokeWidth: 4,
           child: hasActivity && day.progress >= 1.0
               ? Icon(Icons.check, size: 16, color: colors.ink(isToday ? AppColors.primary : AppColors.secondary))
