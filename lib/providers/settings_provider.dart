@@ -32,7 +32,14 @@ class SettingsProvider extends ChangeNotifier {
   User get user => _store.user;
 
   ThemeMode get themeMode => settings.themeMode;
-  bool get notificationsEnabled => settings.notificationsEnabled;
+
+  /// What the user gets: the setting is on and the system allows it.
+  bool get notificationsEnabled => settings.notificationsEnabled && !notificationsBlocked;
+
+  /// The system keeps this app's notifications back.
+  bool get notificationsBlocked => notificationsAvailable && !_permitted;
+  bool _permitted = true;
+
   bool get reminderEnabled => settings.reminderEnabled;
   bool get achievementNotificationsEnabled =>
       settings.achievementNotificationsEnabled;
@@ -41,9 +48,30 @@ class SettingsProvider extends ChangeNotifier {
 
   /// Initialises the notification plugin and aligns the OS schedule with
   /// the stored settings. Call once after the store has loaded.
-  Future<void> initNotifications() async {
+  Future<void> initNotifications() => _ready ??= _init();
+  Future<void>? _ready;
+
+  Future<void> _init() async {
     await _notifications.init();
+    await refreshPermission();
     await _syncReminder();
+  }
+
+  /// Re-reads the system permission, which can change outside the app.
+  Future<void> refreshPermission() async => _setPermitted(await _notifications.hasPermission());
+
+  void _setPermitted(bool permitted) {
+    if (permitted == _permitted || _disposed) return;
+    _permitted = permitted;
+    notifyListeners();
+  }
+
+  /// The system question, for the end of onboarding: reminders are on by
+  /// default, and Android 13+ shows none until the user agrees.
+  Future<void> askPermission() async {
+    await initNotifications();
+    if (!settings.notificationsEnabled) return;
+    _setPermitted(await _notifications.requestPermission());
   }
 
   Future<void> _syncReminder() async {
@@ -77,6 +105,7 @@ class SettingsProvider extends ChangeNotifier {
   Future<bool> setNotificationsEnabled(bool enabled) async {
     if (enabled) {
       final granted = await _notifications.requestPermission();
+      _setPermitted(granted);
       if (!granted) return false;
     }
     await _store.updateSettings((s) => s.copyWith(notificationsEnabled: enabled));
@@ -112,6 +141,13 @@ class SettingsProvider extends ChangeNotifier {
   Future<bool> exportData() =>
       _backup.exportToShareSheet(_store.exportJson(), _store.now);
 
+  /// Shares the kept copies of damaged documents, as they were found.
+  Future<bool> shareUnreadableData() => _backup.shareDocument(
+        {'app': 'kottab-unreadable', 'documents': _store.unreadableCopies},
+        fileName: 'kottab-unreadable.json',
+        subject: 'بيانات تالفة من كتّاب',
+      );
+
   /// Picks a backup file and replaces all data with it.
   Future<ImportOutcome> importData() async {
     _lastImportError = null;
@@ -132,8 +168,11 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     _store.removeListener(notifyListeners);
     super.dispose();
   }

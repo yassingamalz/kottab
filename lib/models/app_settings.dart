@@ -61,6 +61,9 @@ class AppSettings {
   /// الاهتزاز عند التفاعل — short vibrations on saves, selections, milestones.
   final bool hapticsEnabled;
 
+  /// أخفِ النص — the ayat open covered, for reciting alone from memory.
+  final bool ayatHidden;
+
   const AppSettings({
     this.dailyVerseTarget = 10,
     this.paceUnit = PaceUnit.ayat,
@@ -75,6 +78,7 @@ class AppSettings {
     this.achievementNotificationsEnabled = true,
     this.reminderTime = const TimeOfDay(hour: 20, minute: 0),
     this.hapticsEnabled = true,
+    this.ayatHidden = false,
   });
 
   static const int minDailyVerseTarget = 1;
@@ -151,6 +155,7 @@ class AppSettings {
     bool? achievementNotificationsEnabled,
     TimeOfDay? reminderTime,
     bool? hapticsEnabled,
+    bool? ayatHidden,
   }) {
     return AppSettings(
       dailyVerseTarget: (dailyVerseTarget ?? this.dailyVerseTarget)
@@ -173,6 +178,7 @@ class AppSettings {
           this.achievementNotificationsEnabled,
       reminderTime: reminderTime ?? this.reminderTime,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+      ayatHidden: ayatHidden ?? this.ayatHidden,
     );
   }
 
@@ -191,6 +197,7 @@ class AppSettings {
         'reminderHour': reminderTime.hour,
         'reminderMinute': reminderTime.minute,
         'hapticsEnabled': hapticsEnabled,
+        'ayatHidden': ayatHidden,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -218,6 +225,7 @@ class AppSettings {
         minute: json['reminderMinute'] as int? ?? defaults.reminderTime.minute,
       ),
       hapticsEnabled: json['hapticsEnabled'] as bool?,
+      ayatHidden: json['ayatHidden'] as bool?,
     );
   }
 

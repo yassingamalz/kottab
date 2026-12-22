@@ -49,7 +49,7 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
 | Feature | Status |
 |---------|:------:|
-| Quran text inside the app | ⬜ not started (needs a text source + Uthmani font; out of the agreed scope) |
+| Quran text inside the app | ✅ for marking mistakes only (Tanzil text in Amiri, docs/08 § 8.9); no muṣḥaf pages |
 | Audio recitation | ⬜ |
 | Custom set boundaries (merge/split) | ⬜ |
 | Khatmah goals / multiple plans | ⬜ |
@@ -84,6 +84,18 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 | Real fonts in tests (Cairo + Material icons) | ✅ `test/flutter_test_config.dart` |
 | Device test of the plugins (notifications, share, file picker) | ⬜ manual checklist in 05 § 5.6 |
 
+## Steps to finish (2026-12-22)
+
+The app is built; the project is followed here from now on. In this order:
+
+- [x] **Golden images**: drawn by the Windows job, compared one by one with the old ones and replaced (2026-12-22).
+- [ ] **Merge** pull request #2 into `main`.
+- [ ] **On the phone** (docs/05 § 5.6). Export a backup first and do not uninstall the app: it holds real
+      progress. Then: marking with the thumb, yesterday's mistakes asked about the next day, the daily
+      reminder, share and import of a backup, the links.
+- [ ] **Content check**: sample pages against a printed muṣḥaf; a teacher reads the list of mistake kinds.
+- [ ] **Release**, if it is to be published: signing key, Play listing (items 3 and 4 below).
+
 ## Still open (maintained list)
 
 1. ~~**Build & install on a device**~~ — done by the owner on 2026-09-12 (debug build, Android); an
@@ -92,13 +104,18 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
    round the same day asked for four corrections — RTL arrows, memorization days, one task per
    continuous range, rubʿ-aligned sets — shipped as docs/08 § 8.7; the next device pass should
    confirm them (the owner's stored test progress is remapped onto the new sets on first launch).
-2. **On-device verification** of: notification permission prompt + daily reminder delivery,
+2. **On-device verification** (a clean Android 13 emulator passed prompt, reminder, export and import on
+   2026-12-22; a real phone has not) of: notification permission prompt + daily reminder delivery,
    achievement toast, share-sheet export, file-picker import, external links.
 3. **Release signing** — generate `upload.jks` and `android/key.properties` (owner only).
 4. **Play Store listing** — public privacy-policy URL, screenshots, feature graphic, store description.
 5. **iOS** — not configured or built.
 6. ~~**Golden tests and provider unit tests**~~ — done 2026-09-12; they found and fixed six UI defects
-   (05 § 5.4). Open: confirm the Windows CI golden job matches the owner's PC (it is informational
-   until then).
-7. **Phase 3 features** (Quran text, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
-8. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).
+   (05 § 5.4). The Windows CI job matches the owner's PC: it passes on `main`. The goldens were
+   replaced on 2026-12-22 with the images that job drew.
+7. **Mistakes (docs/08 § 8.9), before a release:** someone who knows the Quran compares sample pages with a
+   printed muṣḥaf; a teacher reads the list of kinds and the suggestions per letter.
+8. **More than 5 000 sessions** (years of use): the oldest ones are not stored, so the totals shrink at the
+   next start (`AppRepository.maxStoredSessions`).
+9. **Phase 3 features** (muṣḥaf pages, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
+10. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).

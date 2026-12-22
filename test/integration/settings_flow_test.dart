@@ -59,7 +59,7 @@ void main() {
     expect(h.store.sessions.length, 3);
 
     await h.openDrawerItem('النسخ الاحتياطي');
-    expect(find.textContaining('٣ جلسة'), findsOneWidget);
+    expect(find.textContaining('٣ جلسات'), findsOneWidget);
     // While the confirm dialog is open the tiles behind it show a spinner,
     // so pump fixed durations instead of settling.
     await tester.tap(find.text('إعادة تعيين البيانات').last);
@@ -75,7 +75,7 @@ void main() {
     await h.settle();
     expect(find.text('تمت إعادة تعيين البيانات'), findsOneWidget);
     expect(h.store.sessions, isEmpty);
-    expect(find.textContaining('٠ جلسة'), findsOneWidget);
+    expect(find.textContaining('٠ جلسات'), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
     await h.settle();

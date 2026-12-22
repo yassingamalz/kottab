@@ -212,3 +212,86 @@ largest overlap wins), so no progress is lost.
 | U4 | `PlannedTask` groups, `Scheduler` grouping + closest-fit new lane, UI cards/preview/modal, harness | ☑ |
 | U5 | `reviewWindowRubs`: window, prior-knowledge seed/spread, repeat chunk, settings stepper, reach prompt text | ☑ |
 | U6 | Tests rewritten for the new division and groups; goldens re-recorded; docs 07/05, FAQ, tutorial, README | ☑ |
+
+## 8.8 Four engine rules and the redesign (decided and built 2026-12-22)
+
+The owner chose from side-by-side screens and answered four open engine questions.
+
+### Engine rules
+
+| # | Question | Decision | How |
+|---|----------|----------|-----|
+| E1 | Do several reviews on one day all count? | "Count, with a low value" | The first session of a day counts 1; each further good one 1/4 (`MemorizationRules.repeatsPerReview = 4`, `VerseSet.repeatCount`). The day a set is started already has its session. A failure clears both. SM-2 takes one step a day; a failed repeat still resets it. |
+| E2 | A target of 1–7 ayat when sets hold 5–10 | "Show the real minimum" | `Scheduler.realDailyVerses`: the average of the next ten portions, shown under the stepper when it differs from the target. Sets are unchanged. |
+| E3 | First pass over 30 known juz (about ten months) | "Let the user choose" | Wizard summary: 30/60/90/180 days when shorter than the usual pace, with the ayat a day. Stored as `priorKnowledge.firstPassDays`; changing it schedules again only sets never reviewed. |
+| E4 | After 14 days off, everything is due at once | "A daily cap" | `Scheduler.oldReviewCap` = 2 review groups + 3 daily targets + 1/20 of the ayat in the old lane (1/40 for prior knowledge) + the pace of a running first pass. Sets are taken by due date until the cap is reached; Home says how many ayat moved on. |
+
+E4 in simulation (280 days, seven settings): a normal day never reaches the cap; after 14 days off the
+backlog is gone in four to eight days, at about twice to three times the usual old review. The cap reads
+nothing that recording changes, so the day's plan stays fixed.
+
+### Look
+
+The rich proposal, everywhere: the emerald header with an Islamic star lattice, white cards on ivory, gold
+accents. The owner found the first thin-line icons too plain and asked for ChatGPT's own pictures: 33
+icons on pale eight-pointed stars, 13 gold medals, the open book and the lattice (`Art`), kept light to
+the eye: pale badges without outline, a low-contrast lattice. The ring on Home is 112 dp. Today's tasks come
+right after it.
+
+### Fixes
+
+- Wizard: a partial surah without an amount is asked for (it used to be dropped silently); surahs of a
+  single set cannot be partial; full names; Back goes to the previous step (also in onboarding).
+- Count forms follow the last two digits («٢٠٩ آيات», «٠ من مهمة واحدة»).
+- White notification icon; the + button leaves while scrolling down; the technical chips and the drawer
+  entries that repeat the bottom tabs are gone.
+
+## 8.9 Recitation mistakes (decided and built 2026-12-22)
+
+Asked for by the owner: mark the word or letter where a mistake happened, pick the mistake from a list with
+free text always possible, and see at the next repetition whether it came back or is corrected. The design as
+built is docs/07 § 7.8.
+
+| Question | Decision |
+|---|---|
+| Quran text in the app? | **Yes**, the Tanzil Uthmani text (Ḥafṣ, 1.1), verbatim, in Amiri; this reverses the earlier choice of no text |
+| When is a mistake corrected? | After **3 correct repetitions on 3 different days** |
+| Influence on plan or quality? | **None**; only the number is shown |
+| "A letter can have 2 mistakes" | Two different kinds; how often each happened is written beside it |
+| Earlier mistakes not marked again | **Asked** after «إنهاء», with «الباقي صحيح» for all the rest |
+| Earlier marks before reciting | The number at once, the places when the text is uncovered («أخفِ النص») |
+| Also (owner, same day) | **A replaced word**, with what was said instead, and **a part forgotten as a whole** (first word → last word, or the number of an ayah) |
+
+The text was compared on 2026-12-22 with quran.com (same letters in all 6 236 ayat) and with a third-party
+copy of the King Fahd Complex data (same letters in 6 232; the other four differ in spacing or in how the
+hamza is encoded). Sukūn, madda and pause signs were not compared with the latter. The King Fahd font is not
+used: its notice asks for written approval.
+
+Taken without asking (say so if wrong): marks are kept per day and saved at once instead of with the
+session; a letter-for-letter kind was added; no label جلي/خفي; Amiri rather than Amiri Quran; no checksum
+at run time (Android already refuses a changed APK), only in the tests.
+
+Later, if missed: a suggested quality, sharing the weak spots with a teacher.
+
+## 8.10 A full test as a user (2026-12-22)
+
+All features were tried in many combinations: order of recording, breaks, every weekday choice, screen sizes,
+random taps. Fixed, each with a test that failed before:
+
+| Found | Now |
+|---|---|
+| Ḥizb pace: recording a later surah planned up to 227 tasks for today; the second quarter first brought a third | The portion is measured from the first set not started this morning |
+| Recording one old review could move another out of today (daily cap) | A set reviewed today keeps its place in the queue |
+| Confirming the wizard again undid today's review and dropped a running repeat | Both stay; a surah whose range changed is still asked again |
+| Weekly ring different from Home after a change of pace or prior knowledge | Today's entry follows the plan |
+| Skipped days: wrong number during a repeat, missing after midnight with the app open or after an import | Closed first, with the plan they had |
+| Badges of prior knowledge got a new date every day | The date is kept at once; the next session still announces them |
+| Wizard search without «٣٦» or «الاعراف»; search history left after a reset; onboarding kept a name taken back and lost the pace on «تخطي»; «١ سور»; a 25-digit amount | Fixed |
+| Overflow at 320 px, with the keyboard in the wizard, in split screen | Fixed; while searching, the wizard shows only the field and the results |
+
+**Decided by the owner (what counts as memorized), same day:** (a) confirming the wizard again touches only the
+surahs whose answer changed, so a forgotten prior set stays forgotten. (b) Marking a surah that is in progress
+and unmarking it gives it back the progress it had; this replaces the reset to *not started* of § 8.1.
+
+Left as they are: statistics count reviews by the label the user chose; a daily amount above the review
+group leaves part of yesterday's material without a near review; a session cannot be edited.

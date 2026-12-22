@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/statistics_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/statistics_provider.dart';
+import 'package:kottab/screens/mistakes/weak_spots_screen.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/shared/circle_progress.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:kottab/widgets/stats/stats_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +22,8 @@ class StatsScreen extends StatelessWidget {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
     final s = provider.statistics;
+    final mistakes = context.watch<AppStore>().mistakes;
+    final openMistakes = mistakes.where((m) => m.isOpen).length;
 
     if (provider.isLoading) return const Center(child: CircularProgressIndicator());
 
@@ -29,42 +34,47 @@ class StatsScreen extends StatelessWidget {
         children: [
           StatsSection(
             title: 'نظرة عامة على التقدم',
-            child: Column(
+            child: Row(
               children: [
                 CircleProgress(
                   progress: s.quranPercentage,
                   color: AppColors.primary,
-                  backgroundColor: colors.subtleFill,
-                  size: 180,
-                  strokeWidth: 16,
+                  backgroundColor: colors.track,
+                  size: 112,
+                  strokeWidth: 9,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(ArabicNumbers.formatPercentage(s.quranPercentage),
-                          style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      Text('من القرآن', style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+                          style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold, height: 1.2)),
+                      Text('من القرآن', style: text.labelSmall?.copyWith(color: colors.textSecondary)),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                StatRow(
-                  label: 'آيات محفوظة',
-                  value: '${ArabicNumbers.toArabicDigits(s.memorizedVerses)} / ${ArabicNumbers.toArabicDigits(Statistics.quranVerseCount)}',
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    children: [
+                      StatRow(
+                        label: 'آيات محفوظة',
+                        value: ArabicNumbers.toArabicDigits(s.memorizedVerses),
+                        note: 'من ${ArabicNumbers.formatVerseCount(Statistics.quranVerseCount)}',
+                      ),
+                      StatRow(label: 'آيات قيد الحفظ', value: ArabicNumbers.toArabicDigits(s.inProgressVerses)),
+                      StatRow(label: 'سور مكتملة', value: ArabicNumbers.toArabicDigits(s.memorizedSurahs), last: true),
+                    ],
+                  ),
                 ),
-                StatRow(label: 'آيات قيد الحفظ', value: ArabicNumbers.toArabicDigits(s.inProgressVerses)),
-                StatRow(label: 'سور مكتملة', value: ArabicNumbers.toArabicDigits(s.memorizedSurahs), last: true),
               ],
             ),
           ),
           StatsSection(
             title: 'الاستمرارية',
-            color: AppColors.amber,
             child: Row(
               children: [
                 Expanded(
                   child: MilestoneCard(
-                    icon: Icons.local_fire_department,
-                    color: AppColors.amber,
+                    art: Art.flame,
                     title: 'التتابع الحالي',
                     value: ArabicNumbers.formatDayCount(s.currentStreak),
                   ),
@@ -72,8 +82,7 @@ class StatsScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: MilestoneCard(
-                    icon: Icons.emoji_events,
-                    color: AppColors.purple,
+                    art: Art.trophy,
                     title: 'أطول تتابع',
                     value: ArabicNumbers.formatDayCount(s.longestStreak),
                   ),
@@ -81,8 +90,7 @@ class StatsScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: MilestoneCard(
-                    icon: Icons.calendar_month,
-                    color: AppColors.blue,
+                    art: Art.calendar,
                     title: 'أيام النشاط',
                     value: ArabicNumbers.formatDayCount(s.daysActive),
                   ),
@@ -90,9 +98,37 @@ class StatsScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (mistakes.isNotEmpty)
+            StatsSection(
+              title: 'أخطاء التلاوة',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.of(context)
+                    .push<void>(MaterialPageRoute(builder: (_) => const WeakSpotsScreen())),
+                child: Row(
+                  children: [
+                    const ArtIcon(Art.target),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('مواضع الضعف', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                          Text(
+                            'لم تُصحَّح بعد: ${ArabicNumbers.toArabicDigits(openMistakes)}'
+                            ' · صُحِّحت: ${ArabicNumbers.toArabicDigits(mistakes.length - openMistakes)}',
+                            style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const ForwardChevron(),
+                  ],
+                ),
+              ),
+            ),
           StatsSection(
             title: 'إحصائيات المراجعة',
-            color: AppColors.secondary,
             child: Column(
               children: [
                 StatRow(label: 'إجمالي الجلسات', value: ArabicNumbers.toArabicDigits(s.totalSessions)),

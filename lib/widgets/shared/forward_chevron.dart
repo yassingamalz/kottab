@@ -13,6 +13,6 @@ class ForwardChevron extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Icon(Icons.chevron_right, color: color ?? context.kColors.textTertiary, size: size);
+    return Icon(Icons.chevron_right, color: context.kColors.ink(color ?? context.kColors.textTertiary), size: size);
   }
 }

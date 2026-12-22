@@ -18,15 +18,19 @@ class BackupService {
   }
 
   /// Returns true when the share sheet was presented.
-  Future<bool> exportToShareSheet(Map<String, dynamic> document, DateTime now) async {
+  Future<bool> exportToShareSheet(Map<String, dynamic> document, DateTime now) =>
+      shareDocument(document, fileName: fileNameFor(now), subject: 'نسخة احتياطية من كتّاب');
+
+  /// Shares [document] as a JSON file. Returns true when the sheet opened.
+  Future<bool> shareDocument(Map<String, dynamic> document, {required String fileName, required String subject}) async {
     try {
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/${fileNameFor(now)}');
+      final file = File('${dir.path}/$fileName');
       await file.writeAsString(const JsonEncoder.withIndent('  ').convert(document));
       final result = await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'application/json')],
-          subject: 'نسخة احتياطية من كتّاب',
+          subject: subject,
         ),
       );
       return result.status != ShareResultStatus.unavailable;

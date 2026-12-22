@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
@@ -45,38 +46,36 @@ class VerseSetCard extends StatelessWidget {
         ? [
             verseSet.reviewCount == 0
                 ? 'لم تُراجع بعد'
-                : '${ArabicNumbers.toArabicDigits(verseSet.reviewCount)} ${verseSet.reviewCount == 1 ? 'مراجعة' : verseSet.reviewCount == 2 ? 'مراجعتان' : verseSet.reviewCount <= 10 ? 'مراجعات' : 'مراجعة'}',
+                : ArabicNumbers.formatReviewCount(verseSet.reviewCount),
             if (verseSet.lastReviewAt != null)
               'آخر جلسة: ${DateFormatter.getRelativeDateString(verseSet.lastReviewAt!, now: now)}',
-            if (verseSet.status == MemorizationStatus.inProgress)
-              'التثبيت: ${ArabicNumbers.toArabicDigits(verseSet.successStreak)}/${ArabicNumbers.toArabicDigits(reviewsToGraduate)}',
             if (verseSet.nextReviewAt != null && !verseSet.isMemorized)
               'المراجعة القادمة: ${DateFormatter.getRelativeDateString(verseSet.nextReviewAt!, now: now)}',
           ].join(' · ')
         : 'اضغط لبدء الحفظ';
 
     return Material(
-      color: colors.subtleFill,
-      borderRadius: BorderRadius.circular(12),
+      color: colors.card,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: statusColor.withValues(alpha: verseSet.isStarted ? 0.5 : 0.0)),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: verseSet.isStarted ? statusColor.withValues(alpha: 0.35) : colors.border),
           ),
           child: Row(
             children: [
               CircleProgress(
                 progress: progress,
                 color: statusColor,
-                backgroundColor: colors.border,
-                size: 40,
-                strokeWidth: 4,
+                backgroundColor: colors.track,
+                size: 42,
+                strokeWidth: 3,
                 child: verseSet.isMemorized
-                    ? Icon(Icons.check, size: 18, color: statusColor)
+                    ? Icon(AppIcons.check, size: 18, color: context.kColors.ink(statusColor))
                     : Text(
                         ArabicNumbers.toArabicDigits(verseSet.verseCount),
                         style: text.labelSmall?.copyWith(fontWeight: FontWeight.bold),
@@ -104,17 +103,27 @@ class VerseSetCard extends StatelessWidget {
                           ),
                           child: Text(
                             verseSet.priorKnowledge && verseSet.isMemorized ? 'محفوظ مسبقًا' : verseSet.status.label,
-                            style: text.labelSmall?.copyWith(color: statusColor, fontWeight: FontWeight.w600),
+                            style: text.labelSmall?.copyWith(color: verseSet.isStarted ? colors.ink(statusColor) : colors.textSecondary, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      detail,
-                      style: text.bodySmall?.copyWith(color: colors.textSecondary),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            detail,
+                            style: text.bodySmall?.copyWith(color: colors.textSecondary),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (verseSet.status == MemorizationStatus.inProgress) ...[
+                          const SizedBox(width: 8),
+                          GraduationDashes(points: verseSet.graduationPoints, total: reviewsToGraduate),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -124,6 +133,43 @@ class VerseSetCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The good reviews still to go before a set is memorized, one dash each.
+/// Reviews repeated on the same day fill part of a dash.
+class GraduationDashes extends StatelessWidget {
+  final double points;
+  final int total;
+
+  const GraduationDashes({super.key, required this.points, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.kColors;
+    return Semantics(
+      label: 'التثبيت: ${ArabicNumbers.toArabicDigits(points.floor())} من ${ArabicNumbers.toArabicDigits(total)}',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < total; i++)
+            Container(
+              width: 16,
+              height: 4,
+              margin: const EdgeInsetsDirectional.only(start: 4),
+              alignment: AlignmentDirectional.centerStart,
+              decoration: BoxDecoration(color: colors.track, borderRadius: BorderRadius.circular(2)),
+              child: FractionallySizedBox(
+                widthFactor: (points - i).clamp(0.0, 1.0),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: AppColors.amber, borderRadius: BorderRadius.circular(2)),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

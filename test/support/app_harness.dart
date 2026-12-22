@@ -6,6 +6,8 @@ import 'package:kottab/main.dart';
 import 'package:kottab/models/memorization_session.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/services/backup_service.dart';
+import 'package:kottab/services/notification_service.dart';
 import 'package:kottab/widgets/home/today_focus.dart';
 import 'package:kottab/widgets/sessions/add_session_modal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,6 +37,14 @@ class AppHarness {
 
   AppStore get store => _store!;
 
+  /// Stands in for the notification plugin; null runs the real service,
+  /// which finds no plugin under `flutter test` and reports "unavailable".
+  NotificationService? notifications;
+
+  /// Stand in for the share sheet and file picker, and for the storage.
+  BackupService? backup;
+  AppRepository? repository;
+
   final List<String> _exceptions = [];
 
   /// Framework errors (overflows, unhandled exceptions) collected so far,
@@ -60,8 +70,9 @@ class AppHarness {
   static void freshInstall() => SharedPreferences.setMockInitialValues({});
 
   /// Starts the app on whatever is in storage (a "cold start"). Returns the
-  /// store so tests can also read state directly.
-  Future<AppStore> launch({bool onboarding = false, ThemeMode? theme}) async {
+  /// store so tests can also read state directly. [onboarding] null: as
+  /// stored, like `main()`.
+  Future<AppStore> launch({bool? onboarding = false, ThemeMode? theme}) async {
     // Tear the previous tree down first: `pumpWidget` would otherwise
     // update the existing `KottabApp` element in place (same type, same
     // position) and keep its providers, screens and scroll offsets alive.
@@ -69,12 +80,12 @@ class AppHarness {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     }
-    final s = AppStore(repository: AppRepository(), clock: () => now);
+    final s = AppStore(repository: repository ?? AppRepository(), clock: () => now);
     await s.load();
     if (theme != null) await s.updateSettings((c) => c.copyWith(themeMode: theme));
     _store = s;
     _launches += 1;
-    await tester.pumpWidget(KottabApp(key: ValueKey('launch $_launches'), store: s, showOnboarding: onboarding));
+    await tester.pumpWidget(KottabApp(key: ValueKey('launch $_launches'), store: s, showOnboarding: onboarding, notifications: notifications, backup: backup));
     await settle();
     return s;
   }
@@ -102,8 +113,7 @@ class AppHarness {
 
   /// Moves the clock to [hour] o'clock on the next calendar day.
   void nextDay({int hour = 9}) {
-    final d = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
-    now = DateTime(d.year, d.month, d.day, hour);
+    now = DateTime(now.year, now.month, now.day + 1, hour);
   }
 
   /// Moves the clock forward inside the same day (sessions get distinct ids

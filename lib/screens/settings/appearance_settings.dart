@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/widgets/shared/custom_switch.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:provider/provider.dart';
 
 class AppearanceSettings extends StatelessWidget {
@@ -14,25 +17,18 @@ class AppearanceSettings extends StatelessWidget {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
 
-    Widget themeOption(ThemeMode mode, String title, String subtitle, IconData icon) {
+    Widget themeOption(ThemeMode mode, String title, String subtitle, String art) {
       final selected = settings.themeMode == mode;
-      final iconBg = selected ? colors.tint(AppColors.primary) : colors.subtleFill;
-      final iconColor = selected ? AppColors.primary : colors.textPrimary;
-      final titleColor = selected ? AppColors.primary : colors.textPrimary;
+      final titleColor = selected ? colors.ink(AppColors.primary) : colors.textPrimary;
 
       return InkWell(
         onTap: () => settings.setThemeMode(mode),
         child: Container(
-          color: selected ? colors.tint(AppColors.primary).withOpacity(0.25) : Colors.transparent,
+          color: selected ? colors.tint(AppColors.primary) : Colors.transparent,
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-                child: Icon(icon, color: iconColor, size: 20),
-              ),
+              ArtIcon(art, size: 46),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -50,10 +46,10 @@ class AppearanceSettings extends StatelessWidget {
                 height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: selected ? AppColors.primary : Colors.transparent,
-                  border: Border.all(color: selected ? AppColors.primary : colors.border, width: 2),
+                  color: selected ? AppColors.fill(AppColors.primary) : Colors.transparent,
+                  border: Border.all(color: selected ? AppColors.fill(AppColors.primary) : colors.border, width: 2),
                 ),
-                child: selected ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                child: selected ? const Icon(AppIcons.check, size: 16, color: Colors.white) : null,
               ),
             ],
           ),
@@ -64,16 +60,7 @@ class AppearanceSettings extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: colors.card,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          centerTitle: true,
-          title: Text(
-            'المظهر',
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('المظهر')),
         body: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           children: [
@@ -89,11 +76,11 @@ class AppearanceSettings extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 child: Column(
                   children: [
-                    themeOption(ThemeMode.light, 'فاتح', 'خلفية فاتحة دائمًا', Icons.light_mode),
+                    themeOption(ThemeMode.light, 'فاتح', 'خلفية فاتحة دائمًا', Art.sun),
                     Divider(height: 1, color: colors.border),
-                    themeOption(ThemeMode.dark, 'داكن', 'خلفية داكنة دائمًا', Icons.dark_mode),
+                    themeOption(ThemeMode.dark, 'داكن', 'خلفية داكنة دائمًا', Art.moon),
                     Divider(height: 1, color: colors.border),
-                    themeOption(ThemeMode.system, 'حسب النظام', 'يتبع إعداد الجهاز', Icons.settings_brightness),
+                    themeOption(ThemeMode.system, 'حسب النظام', 'يتبع إعداد الجهاز', Art.sunMoon),
                   ],
                 ),
               ),
@@ -110,12 +97,7 @@ class AppearanceSettings extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: colors.subtleFill, shape: BoxShape.circle),
-                    child: Icon(Icons.vibration, color: colors.textPrimary, size: 20),
-                  ),
+                  const ArtIcon(Art.vibrate, size: 46),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -129,6 +111,7 @@ class AppearanceSettings extends StatelessWidget {
                     ),
                   ),
                   CustomSwitch(
+                    label: 'الاهتزاز عند التفاعل',
                     value: settings.hapticsEnabled,
                     onChanged: (v) async {
                       await settings.setHapticsEnabled(v);
@@ -140,7 +123,7 @@ class AppearanceSettings extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             Text(
-              'إعدادات خوارزمية الحفظ موجودة في تبويب الجدول.',
+              'إعدادات خطة الحفظ موجودة في تبويب الجدول.',
               style: text.bodySmall?.copyWith(color: colors.textSecondary),
               textAlign: TextAlign.center,
             ),

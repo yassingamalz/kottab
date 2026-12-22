@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/quran_provider.dart';
 import 'package:kottab/providers/schedule_provider.dart';
@@ -10,6 +12,7 @@ import 'package:kottab/screens/stats_screen.dart';
 import 'package:kottab/screens/surahs_screen.dart';
 import 'package:kottab/widgets/navigation/app_drawer.dart';
 import 'package:kottab/widgets/sessions/session_modal_launcher.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:provider/provider.dart';
 
 /// Tabbed shell: home / surahs / statistics / schedule.
@@ -28,11 +31,25 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = MainScreen.homeTab;
 
+  /// The + button leaves while the page scrolls down, so it never sits on
+  /// the row being read, and comes back on the way up.
+  bool _showAdd = true;
+
   static const _titles = ['كتّاب', 'سور القرآن', 'الإحصائيات', 'جدول المراجعة'];
 
   void _select(int index) {
     if (index == _currentIndex) return;
-    setState(() => _currentIndex = index);
+    setState(() {
+      _currentIndex = index;
+      _showAdd = true;
+    });
+  }
+
+  bool _onScroll(UserScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical || n.direction == ScrollDirection.idle) return false;
+    final show = n.direction == ScrollDirection.forward;
+    if (show != _showAdd) setState(() => _showAdd = show);
+    return false;
   }
 
   /// Search is a separate route; when it closes on a surah, this screen
@@ -52,7 +69,8 @@ class _MainScreenState extends State<MainScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_titles[_currentIndex], style: Theme.of(context).textTheme.titleLarge),
+          flexibleSpace: const HeaderBackground(),
+          title: Text(_titles[_currentIndex]),
           actions: [
             IconButton(
               tooltip: 'بحث',
@@ -61,29 +79,32 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ],
         ),
-        drawer: AppDrawer(onSelectTab: _select),
-        body: IndexedStack(
-          index: _currentIndex,
-          children: const [
-            ReachPromptHost(child: HomeScreen()),
-            SurahsScreen(),
-            StatsScreen(),
-            ScheduleScreen(),
-          ],
+        drawer: const AppDrawer(),
+        body: NotificationListener<UserScrollNotification>(
+          onNotification: _onScroll,
+          child: IndexedStack(
+            index: _currentIndex,
+            children: const [
+              ReachPromptHost(child: HomeScreen()),
+              HeaderScroll(child: SurahsScreen()),
+              HeaderScroll(depth: 96, child: StatsScreen()),
+              HeaderScroll(child: ScheduleScreen()),
+            ],
+          ),
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _currentIndex,
           onDestinationSelected: _select,
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'السور'),
-            NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'الإحصائيات'),
-            NavigationDestination(icon: Icon(Icons.calendar_today_outlined), selectedIcon: Icon(Icons.calendar_today), label: 'الجدول'),
+            NavigationDestination(icon: Icon(AppIcons.house), selectedIcon: Icon(AppIcons.house), label: 'الرئيسية'),
+            NavigationDestination(icon: Icon(AppIcons.bookOpen), selectedIcon: Icon(AppIcons.bookOpen), label: 'السور'),
+            NavigationDestination(icon: Icon(AppIcons.chartColumn), selectedIcon: Icon(AppIcons.chartColumn), label: 'الإحصائيات'),
+            NavigationDestination(icon: Icon(AppIcons.calendar), selectedIcon: Icon(AppIcons.calendar), label: 'الجدول'),
           ],
         ),
-        floatingActionButton: FloatingActionButton(
+        floatingActionButton: !_showAdd || _currentIndex == MainScreen.statsTab ? null : FloatingActionButton(
           tooltip: 'تسجيل جلسة',
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.fill(AppColors.primary),
           foregroundColor: Colors.white,
           onPressed: () {
             // Pre-fill with the first pending task of today, else the next new set.

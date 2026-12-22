@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/utils/app_logger.dart';
 
 /// Global error capture and the friendly in-place error widget.
@@ -40,7 +41,7 @@ class _FriendlyErrorWidget extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, color: Colors.redAccent, size: 40),
+              const Icon(AppIcons.circleAlert, color: Colors.redAccent, size: 40),
               const SizedBox(height: 8),
               const Text('حدث خطأ غير متوقع في هذا الجزء', textAlign: TextAlign.center),
               if (kDebugMode) ...[

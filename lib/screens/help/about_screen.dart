@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/screens/help/help_screen.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class AboutScreen extends StatefulWidget {
@@ -32,7 +35,7 @@ class _AboutScreenState extends State<AboutScreen> {
           content: const SingleChildScrollView(
             child: Text(
               'كتّاب لا يجمع أي بيانات شخصية ولا يرسلها إلى أي خادم.\n\n'
-              '• كل ما تسجله (الجلسات، التقدم، الإعدادات، الاسم) يُحفظ محليًا على جهازك فقط.\n'
+              '• كل ما تسجله (الجلسات، الأخطاء، التقدم، الإعدادات، الاسم) يُحفظ محليًا على جهازك فقط.\n'
               '• لا يوجد حساب، ولا تتبع، ولا إعلانات، ولا أدوات تحليل.\n'
               '• التطبيق لا يحتاج إلى الإنترنت.\n'
               '• النسخة الاحتياطية ملف تنشئه أنت وتقرر أين تحفظه أو تشاركه.\n'
@@ -54,7 +57,7 @@ class _AboutScreenState extends State<AboutScreen> {
     final colors = context.kColors;
     final text = Theme.of(context).textTheme;
 
-    Widget tile(IconData icon, String title, String subtitle, {VoidCallback? onTap}) => Container(
+    Widget tile(String art, String title, String subtitle, {VoidCallback? onTap}) => Container(
           margin: const EdgeInsets.only(bottom: 10),
           decoration: BoxDecoration(
             color: colors.card,
@@ -63,10 +66,10 @@ class _AboutScreenState extends State<AboutScreen> {
           ),
           child: ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            leading: Icon(icon, color: AppColors.primary),
+            leading: ArtIcon(art, size: 46),
             title: Text(title),
             subtitle: Text(subtitle, style: text.bodySmall?.copyWith(color: colors.textSecondary, height: 1.5)),
-            trailing: onTap == null ? null : Icon(Icons.open_in_new, size: 18, color: colors.textTertiary),
+            trailing: onTap == null ? null : Icon(AppIcons.externalLink, size: 18, color: colors.textTertiary),
             onTap: onTap,
           ),
         );
@@ -74,19 +77,14 @@ class _AboutScreenState extends State<AboutScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('عن التطبيق')),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('عن التطبيق')),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Center(
               child: Column(
                 children: [
-                  Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(24)),
-                    child: const Icon(Icons.menu_book, size: 44, color: Colors.white),
-                  ),
+                  const ArtIcon(Art.quran, size: 112),
                   const SizedBox(height: 12),
                   Text('كتّاب', style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                   Text('رفيقك في حفظ القرآن', style: text.bodyMedium?.copyWith(color: colors.textSecondary)),
@@ -97,16 +95,19 @@ class _AboutScreenState extends State<AboutScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            tile(Icons.info_outline, 'نبذة',
+            tile(Art.books, 'نبذة',
                 'تطبيق مفتوح المصدر لتنظيم حفظ القرآن الكريم بأسلوب "المراجعة المتباعدة مع نافذة مراجعة متحركة".'),
-            tile(Icons.lightbulb_outline, 'الفلسفة',
+            tile(Art.lantern, 'الفلسفة',
                 'ورد صغير كل يوم، ومراجعة لا تنقطع، وتثبيت قبل الانتقال. التطبيق يخطط ويتابع، والحفظ من مصحفك.'),
-            tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'بياناتك على جهازك فقط. اضغط للتفاصيل.', onTap: _showPrivacy),
-            tile(Icons.dataset_outlined, 'بيانات المصحف',
+            tile(Art.shield, 'سياسة الخصوصية', 'بياناتك على جهازك فقط. اضغط للتفاصيل.', onTap: _showPrivacy),
+            tile(Art.quranCheck, 'بيانات المصحف',
                 'علامات الأجزاء والأحزاب والأرباع من بيانات Tanzil.net الوصفية (رخصة CC-BY). الخطان "القاهرة" و"أميري" مرخصان بـ SIL OFL.'),
-            tile(Icons.code, 'صفحة المشروع', kProjectUrl,
+            tile(Art.bookmark, 'نص الآيات',
+                'النص العثماني برواية حفص من مشروع تنزيل، الإصدار 1.1 (Tanzil Project، رخصة CC BY 3.0)، منقول كما هو دون تغيير. اضغط لزيارة tanzil.net.',
+                onTap: () => openExternal(context, Uri.parse('https://tanzil.net'))),
+            tile(Art.scroll, 'صفحة المشروع', kProjectUrl,
                 onTap: () => openExternal(context, Uri.parse(kProjectUrl))),
-            tile(Icons.bug_report_outlined, 'الإبلاغ عن مشكلة', 'صفحة المشكلات على GitHub',
+            tile(Art.mail, 'الإبلاغ عن مشكلة', 'صفحة المشكلات على GitHub',
                 onTap: () => openExternal(context, Uri.parse(kIssuesUrl))),
             const SizedBox(height: 16),
             Text('صُنع بحب لخدمة كتاب الله',

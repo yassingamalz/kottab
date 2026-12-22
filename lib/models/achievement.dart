@@ -1,17 +1,17 @@
-import 'package:flutter/material.dart';
 
 /// Static definition of an achievement (id, copy, icon).
 class AchievementDefinition {
   final String id;
   final String title;
   final String description;
-  final IconData icon;
+  /// The medal's picture (`Art`).
+  final String art;
 
   const AchievementDefinition({
     required this.id,
     required this.title,
     required this.description,
-    required this.icon,
+    required this.art,
   });
 }
 
@@ -34,5 +34,5 @@ class Achievement {
   String get id => definition.id;
   String get title => definition.title;
   String get description => definition.description;
-  IconData get icon => definition.icon;
+  String get art => definition.art;
 }

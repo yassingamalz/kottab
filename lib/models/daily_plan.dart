@@ -1,5 +1,6 @@
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/models/verse_set_model.dart';
+import 'package:kottab/services/memorization_rules.dart';
 
 /// One item of a day's plan: a continuous range of one surah — one or
 /// more contiguous verse sets — to work on in a given lane. Tapping it
@@ -38,7 +39,7 @@ class PlannedTask {
   /// Days this task is overdue (0 when due today or not applicable).
   int overdueDays(DateTime today) {
     if (dueDate == null) return 0;
-    final d = today.difference(dueDate!).inDays;
+    final d = MemorizationRules.daysBetween(dueDate!, today);
     return d > 0 ? d : 0;
   }
 }
@@ -50,11 +51,16 @@ class DailyPlan {
   final List<PlannedTask> recentTasks;
   final List<PlannedTask> oldTasks;
 
+  /// Overdue ayat left for the following days by the day's review cap
+  /// (`Scheduler.oldReviewCap`).
+  final int deferredVerses;
+
   const DailyPlan({
     required this.date,
     this.newTasks = const [],
     this.recentTasks = const [],
     this.oldTasks = const [],
+    this.deferredVerses = 0,
   });
 
   List<PlannedTask> get allTasks => [...newTasks, ...recentTasks, ...oldTasks];

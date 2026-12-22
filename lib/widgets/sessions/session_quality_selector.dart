@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
@@ -18,7 +19,7 @@ class SessionQualitySelector extends StatelessWidget {
   static Color colorFor(double q) {
     if (q >= MemorizationRules.goodQuality) return AppColors.primary;
     if (q >= MemorizationRules.failQuality) return AppColors.amber;
-    return const Color(0xFFEF4444);
+    return AppColors.danger;
   }
 
   static String descriptionFor(double q) {
@@ -29,9 +30,9 @@ class SessionQualitySelector extends StatelessWidget {
   }
 
   static IconData iconFor(double q) {
-    if (q >= MemorizationRules.goodQuality) return Icons.sentiment_very_satisfied;
-    if (q >= MemorizationRules.failQuality) return Icons.sentiment_neutral;
-    return Icons.sentiment_dissatisfied;
+    if (q >= MemorizationRules.goodQuality) return AppIcons.smile;
+    if (q >= MemorizationRules.failQuality) return AppIcons.meh;
+    return AppIcons.frown;
   }
 
   @override
@@ -53,16 +54,15 @@ class SessionQualitySelector extends StatelessWidget {
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
-                  ?.copyWith(color: color, fontWeight: FontWeight.bold),
+                  ?.copyWith(color: context.kColors.ink(color), fontWeight: FontWeight.bold),
             ),
           ],
         ),
-        const SizedBox(height: 8),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            trackHeight: 8,
+            trackHeight: 6,
             activeTrackColor: color,
-            inactiveTrackColor: colors.subtleFill,
+            inactiveTrackColor: colors.track,
             thumbColor: color,
             overlayColor: color.withValues(alpha: 0.2),
           ),
@@ -80,19 +80,19 @@ class SessionQualitySelector extends StatelessWidget {
           ),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: colors.tint(color),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
-              Icon(iconFor(quality), color: color),
+              Icon(iconFor(quality), color: colors.ink(color)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   descriptionFor(quality),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.kColors.ink(color)),
                 ),
               ),
             ],

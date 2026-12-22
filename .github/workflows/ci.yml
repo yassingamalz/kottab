@@ -12,22 +12,32 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          # The version the project is built with (as below): a newer one asks
+          # for other package versions than the lockfile holds.
+          flutter-version: 3.29.1
           cache: true
       - run: flutter pub get
       - run: flutter analyze --fatal-warnings
       # Goldens are pixel comparisons made on Windows; text rasterisation
       # differs per OS, so they run in the job below instead.
       - run: flutter test --coverage --exclude-tags golden
+      # Days are 23 or 25 hours long when the clocks change; the runner itself
+      # is on UTC, which never changes them.
+      - name: Daylight-saving tests
+        run: |
+          for zone in Europe/Rome Africa/Cairo; do
+            TZ=$zone EXPECT_DST=1 flutter test test/engine
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - run: flutter build apk --debug
 
-  # Same OS family as the machine the images were generated on. Marked
-  # informational until a run has confirmed the runner's font rasteriser
-  # matches the owner's PC; failure diffs are uploaded for inspection.
+  # Same OS family as the machine the images were generated on, and the same
+  # result: the job passes on main. Informational, because an intended UI change
+  # fails it until its images are reviewed. A failure uploads the differences
+  # and the whole set of new images, ready to be committed after the review.
   goldens:
     runs-on: windows-latest
     continue-on-error: true
@@ -45,3 +55,11 @@ jobs:
           name: golden-failures
           path: test/**/failures/
           if-no-files-found: ignore
+      - name: Draw the new images
+        if: failure()
+        run: flutter test --update-goldens test/golden
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-new
+          path: test/golden/goldens/

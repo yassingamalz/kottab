@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/models/surah_model.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
@@ -26,7 +25,6 @@ class VerseRangeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.kColors;
     final sets = QuranData.setsForSurah(selectedSurahId);
     final starts = sets.map((s) => s.startVerse).toList();
     final ends = sets.where((s) => s.endVerse >= startVerse).map((s) => s.endVerse).toList();
@@ -43,7 +41,7 @@ class VerseRangeSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('نطاق الآيات', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         DropdownButtonFormField<int>(
           value: selectedSurahId,
           isExpanded: true,
@@ -96,11 +94,6 @@ class VerseRangeSelector extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'تُقسَّم السورة إلى مجموعات ثابتة؛ اختر بداية ونهاية على حدود المجموعات.',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.textTertiary),
         ),
       ],
     );

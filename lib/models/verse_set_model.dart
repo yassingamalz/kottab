@@ -1,3 +1,5 @@
+import 'package:kottab/services/memorization_rules.dart';
+
 /// Memorization status of a verse set.
 enum MemorizationStatus {
   notStarted,
@@ -52,16 +54,28 @@ class VerseSet {
   /// Consecutive reviews rated "good" since the set was (re)started.
   final int successStreak;
 
+  /// Good reviews repeated on a day that already had a session. Each is
+  /// worth only `1 / MemorizationRules.repeatsPerReview` of a review.
+  final int repeatCount;
+
   // SM-2 state — only advanced by old-lane (مراجعة بعيدة) reviews.
   final double easinessFactor;
   final int repetitionCount;
   final int intervalDays;
   final DateTime? nextReviewAt;
 
+  /// When the set was due before its latest old review, so the plan of that
+  /// day can still place it.
+  final DateTime? dueBeforeReview;
+
   /// Memorized before using the app (entered in the prior-knowledge
   /// wizard) rather than through sessions. Cleared when the set is earned
   /// again in the app after a lapse.
   final bool priorKnowledge;
+
+  /// The progress the set had in the app when it was marked as prior
+  /// knowledge; unmarking it brings this back.
+  final VerseSet? beforePrior;
 
   const VerseSet({
     required this.id,
@@ -77,11 +91,14 @@ class VerseSet {
     this.sessionCount = 0,
     this.qualitySum = 0.0,
     this.successStreak = 0,
+    this.repeatCount = 0,
     this.easinessFactor = 2.5,
     this.repetitionCount = 0,
     this.intervalDays = 0,
     this.nextReviewAt,
+    this.dueBeforeReview,
     this.priorKnowledge = false,
+    this.beforePrior,
   });
 
   /// A set that has never been touched.
@@ -112,13 +129,17 @@ class VerseSet {
   double get averageQuality =>
       sessionCount == 0 ? 0.0 : qualitySum / sessionCount;
 
+  /// The graduation streak with the repeats of a day at their low value.
+  double get graduationPoints =>
+      successStreak + repeatCount / MemorizationRules.repeatsPerReview;
+
   /// 0.0 – 1.0 progress toward "memorized" (see [MemorizationRules]).
   double progress(int reviewsToGraduate) {
     switch (status) {
       case MemorizationStatus.notStarted:
         return 0.0;
       case MemorizationStatus.inProgress:
-        return (successStreak / reviewsToGraduate).clamp(0.0, 1.0);
+        return (graduationPoints / reviewsToGraduate).clamp(0.0, 1.0);
       case MemorizationStatus.memorized:
         return 1.0;
     }
@@ -148,11 +169,14 @@ class VerseSet {
         sessionCount: sessionCount,
         qualitySum: qualitySum,
         successStreak: successStreak,
+        repeatCount: repeatCount,
         easinessFactor: easinessFactor,
         repetitionCount: repetitionCount,
         intervalDays: intervalDays,
         nextReviewAt: nextReviewAt,
+        dueBeforeReview: dueBeforeReview,
         priorKnowledge: priorKnowledge,
+        beforePrior: beforePrior?.withIdentityOf(other),
       );
 
   VerseSet copyWith({
@@ -166,12 +190,15 @@ class VerseSet {
     int? sessionCount,
     double? qualitySum,
     int? successStreak,
+    int? repeatCount,
     double? easinessFactor,
     int? repetitionCount,
     int? intervalDays,
     DateTime? nextReviewAt,
     bool clearNextReviewAt = false,
+    DateTime? dueBeforeReview,
     bool? priorKnowledge,
+    VerseSet? beforePrior,
   }) {
     return VerseSet(
       id: id,
@@ -187,12 +214,15 @@ class VerseSet {
       sessionCount: sessionCount ?? this.sessionCount,
       qualitySum: qualitySum ?? this.qualitySum,
       successStreak: successStreak ?? this.successStreak,
+      repeatCount: repeatCount ?? this.repeatCount,
       easinessFactor: easinessFactor ?? this.easinessFactor,
       repetitionCount: repetitionCount ?? this.repetitionCount,
       intervalDays: intervalDays ?? this.intervalDays,
       nextReviewAt:
           clearNextReviewAt ? null : (nextReviewAt ?? this.nextReviewAt),
+      dueBeforeReview: dueBeforeReview ?? this.dueBeforeReview,
       priorKnowledge: priorKnowledge ?? this.priorKnowledge,
+      beforePrior: beforePrior ?? this.beforePrior,
     );
   }
 
@@ -210,11 +240,14 @@ class VerseSet {
         'sessionCount': sessionCount,
         'qualitySum': qualitySum,
         'successStreak': successStreak,
+        if (repeatCount > 0) 'repeatCount': repeatCount,
         'easinessFactor': easinessFactor,
         'repetitionCount': repetitionCount,
         'intervalDays': intervalDays,
         'nextReviewAt': nextReviewAt?.toIso8601String(),
+        if (dueBeforeReview != null) 'dueBefore': dueBeforeReview!.toIso8601String(),
         if (priorKnowledge) 'prior': true,
+        if (priorKnowledge && beforePrior != null) 'beforePrior': beforePrior!.toJson(),
       };
 
   factory VerseSet.fromJson(Map<String, dynamic> json) {
@@ -237,11 +270,16 @@ class VerseSet {
       sessionCount: json['sessionCount'] as int? ?? 0,
       qualitySum: (json['qualitySum'] as num?)?.toDouble() ?? 0.0,
       successStreak: json['successStreak'] as int? ?? 0,
+      repeatCount: json['repeatCount'] as int? ?? 0,
       easinessFactor: (json['easinessFactor'] as num?)?.toDouble() ?? 2.5,
       repetitionCount: json['repetitionCount'] as int? ?? 0,
       intervalDays: json['intervalDays'] as int? ?? 0,
       nextReviewAt: date('nextReviewAt'),
+      dueBeforeReview: date('dueBefore'),
       priorKnowledge: json['prior'] as bool? ?? false,
+      beforePrior: json['beforePrior'] == null
+          ? null
+          : VerseSet.fromJson(json['beforePrior'] as Map<String, dynamic>),
     );
   }
 

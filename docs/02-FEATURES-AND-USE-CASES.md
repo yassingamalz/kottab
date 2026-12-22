@@ -114,7 +114,8 @@ Status legend (verified on branch `feat/production-ready`, 2026-09-11 — `flutt
 
 | Feature | Status |
 |---------|--------|
-| Quran text / audio inside the app | ⬜ (planner only, by design for now) |
+| Ayat of a session as text, to mark mistakes on a word or letter and follow them (docs/08 § 8.9) | ✅ |
+| Muṣḥaf pages / audio inside the app | ⬜ (planner only, by design for now) |
 | Cloud sync / accounts | ⬜ (local-only by design) |
 | Languages other than Arabic | ⬜ |
 | iOS build | ⬜ |

@@ -36,13 +36,30 @@ class NotificationService {
         AppLogger.d('Local timezone unavailable, using UTC ($e)', tag: 'notifications');
       }
       const settings = InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_kottab'),
         iOS: DarwinInitializationSettings(),
       );
       _available = await _plugin.initialize(settings) ?? false;
     } catch (e, st) {
       AppLogger.e('Notification init failed', error: e, stackTrace: st);
       _available = false;
+    }
+  }
+
+  /// Whether the OS shows this app's notifications right now.
+  Future<bool> hasPermission() async {
+    if (!_available) return false;
+    try {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) return await android.areNotificationsEnabled() ?? true;
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+      if (ios != null) return (await ios.checkPermissions())?.isEnabled ?? false;
+      return true;
+    } catch (e) {
+      AppLogger.e('Permission check failed', error: e);
+      return true;
     }
   }
 
@@ -139,7 +156,8 @@ class NotificationService {
       time.minute,
     );
     if (!scheduled.isAfter(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
+      // The same wall-clock time tomorrow, also when the clocks change.
+      scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day + 1, time.hour, time.minute);
     }
     return scheduled;
   }

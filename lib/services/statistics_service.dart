@@ -80,10 +80,10 @@ class StatisticsService {
     var current = 0;
     var cursor = activeDays.contains(today)
         ? today
-        : today.subtract(const Duration(days: 1));
+        : MemorizationRules.addDays(today, -1);
     while (activeDays.contains(cursor)) {
       current++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = MemorizationRules.addDays(cursor, -1);
     }
 
     var longest = 0;
@@ -91,7 +91,7 @@ class StatisticsService {
     var run = 0;
     DateTime? prev;
     for (final d in sorted) {
-      if (prev != null && d.difference(prev).inDays == 1) {
+      if (prev != null && MemorizationRules.daysBetween(prev, d) == 1) {
         run++;
       } else {
         run = 1;

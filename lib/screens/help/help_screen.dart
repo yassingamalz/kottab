@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/screens/help/about_screen.dart';
 import 'package:kottab/screens/help/faq_screen.dart';
 import 'package:kottab/screens/help/tutorial_screen.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Project links used by help and about. Change here only.
@@ -26,8 +28,7 @@ class HelpScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     Widget card({
-      required IconData icon,
-      required Color color,
+      required String art,
       required String title,
       required String subtitle,
       required VoidCallback onTap,
@@ -47,12 +48,7 @@ class HelpScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: colors.tint(color), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: color),
-                ),
+                ArtIcon(art, size: 52),
                 const SizedBox(height: 12),
                 Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
@@ -77,12 +73,12 @@ class HelpScreen extends StatelessWidget {
           ),
         );
 
-    Widget tip(IconData icon, String title, String body) => Padding(
+    Widget tip(String art, String title, String body) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: AppColors.primary, size: 22),
+              ArtIcon(art, size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -100,14 +96,13 @@ class HelpScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('مساعدة ودعم')),
+        appBar: AppBar(flexibleSpace: const HeaderBackground(), title: const Text('مساعدة ودعم')),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             pair(
               card(
-                icon: Icons.play_circle_outline,
-                color: AppColors.primary,
+                art: Art.quran,
                 title: 'شاهد التعليمات',
                 subtitle: 'جولة سريعة في التطبيق',
                 onTap: () => Navigator.of(context).push(
@@ -115,8 +110,7 @@ class HelpScreen extends StatelessWidget {
                 ),
               ),
               card(
-                icon: Icons.quiz_outlined,
-                color: AppColors.secondary,
+                art: Art.help,
                 title: 'الأسئلة الشائعة',
                 subtitle: 'كيف يعمل الحفظ والمراجعة',
                 onTap: () => Navigator.of(context).push(
@@ -127,15 +121,13 @@ class HelpScreen extends StatelessWidget {
             const SizedBox(height: 12),
             pair(
               card(
-                icon: Icons.bug_report_outlined,
-                color: AppColors.amber,
+                art: Art.mail,
                 title: 'تواصل معنا',
                 subtitle: 'أبلغ عن مشكلة أو اقترح ميزة',
                 onTap: () => openExternal(context, Uri.parse(kIssuesUrl)),
               ),
               card(
-                icon: Icons.info_outline,
-                color: AppColors.purple,
+                art: Art.lantern,
                 title: 'عن التطبيق',
                 subtitle: 'الإصدار والخصوصية',
                 onTap: () => Navigator.of(context).push(
@@ -146,13 +138,13 @@ class HelpScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text('نصائح للحفظ', style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            tip(Icons.local_fire_department, 'التتابع اليومي',
+            tip(Art.flame, 'التتابع اليومي',
                 'الاستمرار على ورد صغير كل يوم أفضل من جلسات طويلة متباعدة.'),
-            tip(Icons.refresh, 'راجع قبل أن تحفظ',
+            tip(Art.laneRecent, 'راجع قبل أن تحفظ',
                 'ابدأ بمراجعة القريب والبعيد ثم انتقل إلى الحفظ الجديد؛ التثبيت أهم من الكمية.'),
-            tip(Icons.tune, 'اضبط الهدف على قدرك',
+            tip(Art.target, 'اضبط الهدف على قدرك',
                 'إن تراكمت المراجعات البعيدة فقلّل الآيات الجديدة أو وسّع دورة المجموعة القديمة من تبويب الجدول.'),
-            tip(Icons.notifications_active_outlined, 'استخدم التذكير',
+            tip(Art.bell, 'استخدم التذكير',
                 'فعّل التذكير اليومي في وقت تكون فيه هادئ الذهن.'),
           ],
         ),
