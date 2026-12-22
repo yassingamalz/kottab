@@ -30,7 +30,7 @@ contiguous sets of one surah in one lane (e.g. `2:1-25`), recorded as one sessio
 ```bash
 flutter pub get
 flutter analyze                         # must stay at 0 issues (CI uses --fatal-warnings)
-flutter test                            # 138 tests incl. 59 golden images, ~45 s (verified 2026-09-12)
+flutter test                            # 185 tests incl. 59 golden images, ~45 s (verified 2026-12-22)
 flutter test test/engine test/providers # pure Dart, seconds
 flutter test --exclude-tags golden      # what Linux CI runs
 flutter test --tags golden              # pixel comparisons only (Windows only, see below)
@@ -38,7 +38,7 @@ flutter test --update-goldens test/golden   # ONLY after an intended UI change, 
 flutter build apk --debug               # owner builds; see Gradle note under Gotchas
 ```
 
-CI: `.github/workflows/ci.yml` — Ubuntu job (analyze, non-golden tests, debug APK) + informational
+CI: `.github/workflows/ci.yml` — Ubuntu job (analyze, non-golden tests, `test/engine` again under `TZ=Europe/Rome` and `Africa/Cairo`, debug APK) + informational
 Windows golden job that uploads `test/**/failures/`.
 
 ## Repo map (`lib/`, ~11.6k lines; `test/`, ~3.1k)
@@ -66,7 +66,7 @@ services/backup_service.dart      share_plus export, file_picker import
 providers/app_store.dart       SINGLE SOURCE OF TRUTH (see Data flow); every other provider is a thin
                                ChangeNotifier over it: quran (expanded surah), session (modal draft),
                                schedule (settings steppers, reach prompt), settings, statistics, search
-screens/                       main_screen (4 tabs in IndexedStack + FAB + search), home, surahs, stats,
+screens/                       load_error_screen (replaces the app while `AppStore.loadError` is set), main_screen (4 tabs in IndexedStack + FAB + search), home, surahs, stats,
                                schedule, search, settings/*, help/*, onboarding, prior_knowledge/wizard,
                                achievements, activity_detail, weekly_detail
 widgets/                       home/* (hero, today_focus→TaskCard, weekly, timeline, achievements,
@@ -158,9 +158,12 @@ division are remapped onto the overlapping current sets on load — `QuranData.r
 also for backups and the legacy lists) · `kottab.v1.sessions` (cap 5 000) · `kottab.v1.achievements`
 (id → unlock date) · `kottab.v1.prior_knowledge` (`{version, updatedAt, surahs, reachDecisions,
 repeatQueue, repeatQueuedAt}`) · `kottab.v1.search_history` · `app_initialized` (onboarding, legacy
-name kept). Legacy pre-1.0 keys are migrated once and deleted. Backup document:
+name kept) · `kottab.v1.pending_import` (a backup being restored; the next load finishes it) ·
+`kottab.unreadable.<key>` (copies of damaged documents). A damaged document is never read as empty:
+`load` throws `UnreadableDataException` and `LoadErrorScreen` lets the user decide (docs/07 § 7.4). Legacy pre-1.0 keys are migrated once and deleted. Backup document:
 `{app:"kottab", format:1, exportedAt, user, settings, sets, sessions, achievements, priorKnowledge}`;
-import validates `app`/`format` and replaces everything.
+import validates `app`/`format` and replaces everything (`AppRepository.replaceAll`, recoverable; never
+`clearAll` first).
 
 ## UI conventions
 
@@ -169,6 +172,10 @@ import validates `app`/`format` and replaces everything.
 - Colours: `context.kColors` (`KottabColors` light/dark: background, card, textPrimary/Secondary/
   Tertiary, border, divider, subtleFill, `tint(color)`) — never `Colors.white` etc. Lane colour/icon
   from `SessionTypeStyle` (`lane.color`, `lane.icon`). Brand: primary `#059669`.
+- **Contrast**: accents (`AppColors.x`, `lane.color`) are for rings, borders and `tint`. Text and icons:
+  `context.kColors.ink(accent)`; background under white text: `AppColors.fill(accent)`.
+  `contrast_test.dart` checks every screen; add new screens to it.
+- Days between dates: `MemorizationRules.daysBetween`/`addDays`, never `difference().inDays` (clock changes).
 - **RTL glyphs**: Material mirrors `arrow_back/forward` and `chevron_left/right` with the text
   direction. Back = the default `BackButton` (renders →); the "opens this" affordance at the end of a
   row = `ForwardChevron` (`Icons.chevron_right`, renders ‹). Never use `arrow_forward` or
@@ -191,10 +198,11 @@ import validates `app`/`format` and replaces everything.
 
 | Dir | What |
 |---|---|
-| `test/engine/` | rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
-| `test/providers/` | settings (13, fake Notification/Backup services by subclassing), search (9) |
+| `test/engine/` | dst (6), import_recovery (8), wording (2), rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
+| `test/providers/` | settings (15, fakes in `test/support/fake_*.dart`), search (9) |
 | `test/widgets/app_flow_test.dart` | onboarding → main, tabs light/dark/1.3×, modal round trips (7) |
-| `test/integration/` | 9-day walkthrough through the real UI + rest day (4), settings/data/search flows (5), prior-knowledge flows (5) |
+| `test/widgets/` (others) | contrast (6), custom_switch (3), rtl_arrows (2), fab_overlap (5) |
+| `test/integration/` | unreadable data (11), notification permission (2), 9-day walkthrough through the real UI + rest day (4), settings/data/search flows (5), prior-knowledge flows (5) |
 | `test/golden/` | `screens_golden_test.dart` (12 tests, 40 images: every screen light/dark, full pages at 1.3×, onboarding incl. pace/prior, the four wizard steps) + `walkthrough_golden_test.dart` (1 test, 19 images: home morning/evening days 1–9 at 1.25× + the day-9 old-review modal); images in `test/golden/goldens/{screens,walkthrough}/` |
 
 **`AppHarness`** (`test/support/app_harness.dart`) drives the real `KottabApp` on a prefs mock:
@@ -241,15 +249,19 @@ Goldens are rasterised on **Windows**; never regenerate them elsewhere. Tag `gol
 - Keep docs in step: engine/UI changes update docs/07 (design) and docs/05 (tests); new features are
   specified in docs/08 first, then folded into docs/07 when shipped.
 
-## Status snapshot (2026-09-12) — confirm with `git log --oneline -8` and `git status`
+## Status snapshot (2026-12-22) — confirm with `git log --oneline -8` and `git status`
 
-Local `main`: docs/08 features T1–T10 shipped (haptics `efb7b60`, ḥizb pace `fb85047`, prior
+Branch `fix/release-blockers` (on top of `68627dc`): clock changes, «غدًا», wording, arrows, switch,
+contrast, + button, notification permission, unreadable data, recoverable import; one commit each. Its UI
+changes make golden tests fail until the owner reviews and regenerates the images on Windows.
+
+Before that, `main`: docs/08 features T1–T10 shipped (haptics `efb7b60`, ḥizb pace `fb85047`, prior
 knowledge `899cdd6`+`7698496`, achievements `3db1cce`, docs/help fold-in `ccfe7b4`, CLAUDE.md
 `c31fd54`), then the second on-device round (docs/08 § 8.7: RTL arrows, memorization days,
 rubʿ-aligned sets + task ranges, quarter window) on top. `origin/main` is behind (owner pushes). Old
 branches (`feat/production-ready`, `docs/project-audit`, `claude/test-gold-integration-*`,
 `claude/faceless-*`) are fully merged; `claude/mobile-ui-color-cycles-*` has one stale docs commit.
-Analyze clean; 138 tests green. README, docs/07 and docs/05 are current with the code. When the
+Analyze clean; 172 non-golden tests green. README, docs/07 and docs/05 are current with the code. When the
 numbers change (tests, goldens, achievements), update README § Status/Structure, docs/05 § 5.1 and
 the Commands/Tests sections here. `design/stitch-reference/` is the owner's Stitch UI reference set
 (commit `00d9e9f`) — a design reference, not part of the build.

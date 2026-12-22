@@ -26,7 +26,8 @@ lib/
 │   ├── quran_data.dart        114 surahs, Hafs ayah counts, rubʿ-aligned verse-set division (887 sets), range
 │   │                          snapping, remap of stored ids from an older division
 │   ├── quran_divisions.dart   240 rubʿ al-ḥizb starts (Tanzil metadata, CC-BY): juz/ḥizb/rubʿ lookups
-│   └── app_repository.dart    SharedPreferences JSON documents, legacy migration, export/import document
+│   └── app_repository.dart    SharedPreferences JSON documents, damaged-document copies, recoverable import,
+│                              legacy migration, export/import document
 ├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationSession (log), AppSettings
 │                              (pace unit, haptics), PriorKnowledge, User + DailyProgress, DailyPlan/PlannedTask,
 │                              Statistics (derived), Achievement, SessionType
@@ -143,6 +144,8 @@ quality and re-plan.
 | `kottab.v1.sessions` | append-only `MemorizationSession[]`, capped at 5 000 |
 | `kottab.v1.achievements` | id → unlock date |
 | `kottab.v1.search_history` | last 10 queries |
+| `kottab.v1.pending_import` | a backup being restored, whole; only there while an import is running |
+| `kottab.unreadable.<key>` | raw text of each damaged document found under `<key>` (list); removed by «إعادة تعيين البيانات» |
 | `app_initialized` | onboarding done (legacy key kept) |
 
 Legacy pre-1.0 keys (`user_data`, `memorized_sets`, `in_progress_sets`, `progress_*`,
@@ -153,6 +156,18 @@ Backup document: `{app: "kottab", format: 1, exportedAt, user, settings, sets, s
 priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Import validates
 `app`/`format`, replaces everything, and re-syncs the reminder.
 
+**Unreadable data.** When a document, or one set, session or unlock date in it, cannot be read,
+`AppRepository.load` copies the raw text to `kottab.unreadable.*`, writes nothing else and throws
+`UnreadableDataException`. `AppStore.loadError` is then set and `KottabApp` shows `LoadErrorScreen`
+instead of the app: import a backup, retry, share the damaged data, or continue with what was
+readable (`load(acceptUnreadable: true)`). Never read a damaged document as empty: the next save
+would overwrite it.
+
+**Import** (`AppRepository.replaceAll`): the backup is stored under `pending_import` in one write,
+then the documents are overwritten one by one, then the key is removed. Killed in between, the next
+load finishes the import; if a write is refused, the previous data is put back. Every `save*` returns
+whether the device stored it; `saveAll` throws when one did not.
+
 ## 7.5 Platform
 
 - Android: `com.yassingamalz.kottab`, label كتّاب, min/target SDK from Flutter, Java/Kotlin 17,
@@ -161,10 +176,16 @@ priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Impo
   `https` query for url_launcher. Release signing reads `android/key.properties` (git-ignored);
   without it release builds use the debug key.
 - Notifications: daily reminder uses `inexactAllowWhileIdle` (no exact-alarm permission; delivery
-  may drift a few minutes on Android 12+). Permission is requested when the master toggle is turned on.
+  may drift a few minutes on Android 12+). Permission is requested once at the end of onboarding
+  and when the master toggle is turned on. `SettingsProvider.notificationsEnabled` is the setting *and*
+  the system permission; the permission is re-read on every resume.
 - Fonts: Cairo 400–700 and Amiri bundled; no network access anywhere in the app.
 - Haptics: Flutter's `HapticFeedback` through `Haptics` (selection ticks, save impact, double tap
   on milestones, heavy tap before destructive confirms), gated by `hapticsEnabled`.
+- Contrast: text 4.5:1, icons 3:1. `AppColors` accents are for rings, borders and tints; as text or
+  icon use `context.kColors.ink(accent)`, under white text `AppColors.fill(accent)`.
+- Calendar arithmetic: `MemorizationRules.daysBetween` / `addDays`, never `difference().inDays`: a day
+  has 23 or 25 hours when the clocks change.
 - RTL glyphs: Material mirrors its directional icons with the text direction, so the back button is
   Flutter's own `BackButton` (renders →) and every "opens this" row affordance is the shared
   `ForwardChevron` (`Icons.chevron_right`, renders ‹) — never `arrow_forward` / `chevron_left`.
@@ -176,7 +197,7 @@ priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Impo
 ```bash
 flutter pub get
 flutter analyze            # 0 issues expected
-flutter test               # 138 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
+flutter test               # 185 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
 flutter test --update-goldens test/golden   # after an intended UI change (same OS: Windows)
 flutter build apk --debug
 ```

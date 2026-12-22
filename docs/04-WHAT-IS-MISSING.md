@@ -92,13 +92,14 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
    round the same day asked for four corrections — RTL arrows, memorization days, one task per
    continuous range, rubʿ-aligned sets — shipped as docs/08 § 8.7; the next device pass should
    confirm them (the owner's stored test progress is remapped onto the new sets on first launch).
-2. **On-device verification** of: notification permission prompt + daily reminder delivery,
+2. **On-device verification** (a clean Android 13 emulator passed prompt, reminder, export and import on
+   2026-12-22; a real phone has not) of: notification permission prompt + daily reminder delivery,
    achievement toast, share-sheet export, file-picker import, external links.
 3. **Release signing** — generate `upload.jks` and `android/key.properties` (owner only).
 4. **Play Store listing** — public privacy-policy URL, screenshots, feature graphic, store description.
 5. **iOS** — not configured or built.
 6. ~~**Golden tests and provider unit tests**~~ — done 2026-09-12; they found and fixed six UI defects
    (05 § 5.4). Open: confirm the Windows CI golden job matches the owner's PC (it is informational
-   until then).
+   until then). The goldens changed by the 2026-12-22 fixes must be regenerated on Windows.
 7. **Phase 3 features** (Quran text, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
 8. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).
