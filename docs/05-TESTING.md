@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:45 +268: All tests passed!
+00:45 +271: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -33,7 +33,7 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | Engine | `test/engine/import_recovery_test.dart` | 10 | Import killed, or refused by the device, while writing the user, the sets, the sessions or the mistakes: afterwards the data is all new or all old; an unusable file changes nothing; nothing stays pending |
 | Engine | `test/engine/wording_test.dart` | 3 | Spelling of الانفطار/الانشقاق, count forms (last two digits, dual, genitive) |
 | Engine | `test/engine/review_rules_test.dart` | 14 | The rules of docs/08 § 8.8: same-day repeats worth a quarter, SM-2 one step a day; the real daily amount; the first pass over 30 juz in the chosen days, stored, re-spread only when changed; the daily cap: never reached without a break, backlog gone within ten days after 14 off, the plan fixed while recording |
-| Engine | `test/engine/day_order_test.dart` | 11 | Recording in any order leaves the day's plan as it was (ḥizb portion, daily cap); prior knowledge confirmed again keeps today's review and a running repeat; the history agrees with Home after a change, a skipped day, midnight, an import; dates of the badges |
+| Engine | `test/engine/day_order_test.dart` | 14 | Recording in any order leaves the day's plan as it was (ḥizb portion, daily cap); prior knowledge confirmed again keeps today's review and a running repeat and a forgotten set, and unmarking gives the earlier progress back; the history agrees with Home after a change, a skipped day, midnight, an import; dates of the badges |
 | Engine | `test/engine/quran_text_test.dart` | 6 | The Quran text: checksum of every character, notice, ayah counts, what is shown equals the file, basmalas, letters join back to every word, a glyph for every sign |
 | Engine | `test/engine/mistakes_test.dart` | 15 | States day by day, one entry a day, taking back, clock change; parts and replaced words; restart, backup, damaged document, unknown kinds; plan untouched; suggestions and names for every letter of the Quran |
 | UI | `test/widgets/prior_wizard_test.dart` | 7 | A missing amount is asked for, one-set surahs, Back through the wizard and onboarding, every surah name in full at 1× and 1.3×, first-pass length |

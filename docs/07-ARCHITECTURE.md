@@ -128,7 +128,8 @@ mushaf order; the known tail before it — one review group: `reviewWindowVerses
 `reviewWindowRubs` quarters with the ḥizb pace — is seeded into the window (started "yesterday",
 newest closest to the start) so day one repeats it as recent reviews; every other prior set gets a
 `nextReviewAt` spread from tomorrow, one review group a day. Correcting the answers keeps future
-schedules, re-spreads overdue ones and resets un-marked prior sets to *not started*. When the new
+schedules, re-spreads overdue ones and takes un-marked prior sets back to the progress they had before (`beforePrior`), else *not started*; a
+set forgotten since then stays forgotten while its surah's answer is unchanged. When the new
 lane first plans a set of a surah with prior sets, the home tab asks once («راجع ما أحفظه أولًا» /
 «تابع الحفظ الجديد»); the repeat answer queues the surah's prior sets as recent reviews, one review
 group a day (`Scheduler.repeatChunk`), pauses new material, and the queue is pruned on each day

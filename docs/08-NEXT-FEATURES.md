@@ -289,9 +289,9 @@ random taps. Fixed, each with a test that failed before:
 | Wizard search without «٣٦» or «الاعراف»; search history left after a reset; onboarding kept a name taken back and lost the pace on «تخطي»; «١ سور»; a 25-digit amount | Fixed |
 | Overflow at 320 px, with the keyboard in the wizard, in split screen | Fixed; while searching, the wizard shows only the field and the results |
 
-**To decide (what counts as memorized):** (a) confirming the wizard again turns a forgotten prior set back to
-memorized; proposal: only surahs the user changed are touched. (b) Marking a surah that is in progress and
-unmarking it sets it to *not started*; proposal: it goes back to what it was before.
+**Decided by the owner (what counts as memorized), same day:** (a) confirming the wizard again touches only the
+surahs whose answer changed, so a forgotten prior set stays forgotten. (b) Marking a surah that is in progress
+and unmarking it gives it back the progress it had; this replaces the reset to *not started* of § 8.1.
 
 Left as they are: statistics count reviews by the label the user chose; a daily amount above the review
 group leaves part of yesterday's material without a near review; a session cannot be edited.
