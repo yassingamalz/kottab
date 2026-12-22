@@ -6,6 +6,7 @@ import 'package:kottab/main.dart';
 import 'package:kottab/models/memorization_session.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/services/notification_service.dart';
 import 'package:kottab/widgets/home/today_focus.dart';
 import 'package:kottab/widgets/sessions/add_session_modal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +35,10 @@ class AppHarness {
   int _launches = 0;
 
   AppStore get store => _store!;
+
+  /// Stands in for the notification plugin; null runs the real service,
+  /// which finds no plugin under `flutter test` and reports "unavailable".
+  NotificationService? notifications;
 
   final List<String> _exceptions = [];
 
@@ -74,7 +79,7 @@ class AppHarness {
     if (theme != null) await s.updateSettings((c) => c.copyWith(themeMode: theme));
     _store = s;
     _launches += 1;
-    await tester.pumpWidget(KottabApp(key: ValueKey('launch $_launches'), store: s, showOnboarding: onboarding));
+    await tester.pumpWidget(KottabApp(key: ValueKey('launch $_launches'), store: s, showOnboarding: onboarding, notifications: notifications));
     await settle();
     return s;
   }

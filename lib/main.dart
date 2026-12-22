@@ -12,6 +12,7 @@ import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/screens/main_screen.dart';
 import 'package:kottab/screens/onboarding_screen.dart';
+import 'package:kottab/services/notification_service.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
@@ -34,7 +35,10 @@ class KottabApp extends StatefulWidget {
   final AppStore store;
   final bool showOnboarding;
 
-  const KottabApp({super.key, required this.store, this.showOnboarding = false});
+  /// Replaced in tests.
+  final NotificationService? notifications;
+
+  const KottabApp({super.key, required this.store, this.showOnboarding = false, this.notifications});
 
   @override
   State<KottabApp> createState() => _KottabAppState();
@@ -47,13 +51,15 @@ class _KottabAppState extends State<KottabApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _settings = SettingsProvider(widget.store);
+    _settings = SettingsProvider(widget.store, notifications: widget.notifications);
     WidgetsBinding.instance.addPostFrameCallback((_) => _settings.initNotifications());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.store.refreshIfDayChanged();
+    if (state != AppLifecycleState.resumed) return;
+    widget.store.refreshIfDayChanged();
+    _settings.initNotifications().then((_) => _settings.refreshPermission());
   }
 
   @override

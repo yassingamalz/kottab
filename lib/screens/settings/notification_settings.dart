@@ -116,7 +116,7 @@ class NotificationSettings extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           children: [
-            if (!settings.notificationsAvailable)
+            if (!settings.notificationsAvailable || settings.notificationsBlocked)
               Container(
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.all(12),
@@ -125,7 +125,9 @@ class NotificationSettings extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'الإشعارات غير متاحة على هذا الجهاز.',
+                  settings.notificationsBlocked
+                      ? 'النظام لا يسمح بإشعارات كتّاب، فلن يصلك التذكير. فعّلها من هنا، فإن لم يظهر السؤال فمن إعدادات النظام: التطبيقات، ثم كتّاب، ثم الإشعارات.'
+                      : 'الإشعارات غير متاحة على هذا الجهاز.',
                   style: text.bodySmall?.copyWith(color: context.kColors.ink(AppColors.amber)),
                 ),
               ),

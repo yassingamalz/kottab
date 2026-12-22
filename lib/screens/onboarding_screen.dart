@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/app_settings.dart';
@@ -102,11 +104,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _finish() async {
+    final settings = context.read<SettingsProvider>();
     await context.read<AppStore>().repository.setOnboardingDone(true);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const MainScreen()),
     );
+    unawaited(settings.askPermission());
   }
 
   @override

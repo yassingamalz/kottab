@@ -46,6 +46,23 @@ class NotificationService {
     }
   }
 
+  /// Whether the OS shows this app's notifications right now.
+  Future<bool> hasPermission() async {
+    if (!_available) return false;
+    try {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) return await android.areNotificationsEnabled() ?? true;
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+      if (ios != null) return (await ios.checkPermissions())?.isEnabled ?? false;
+      return true;
+    } catch (e) {
+      AppLogger.e('Permission check failed', error: e);
+      return true;
+    }
+  }
+
   /// Asks the OS for permission (Android 13+ / iOS). Returns the outcome.
   Future<bool> requestPermission() async {
     if (!_available) return false;
