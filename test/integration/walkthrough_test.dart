@@ -274,7 +274,10 @@ void main() {
     expect(today9.isToday, isTrue);
     expect(today9.plan.date, Walkthrough.dateOf(9));
     expect(find.text('اليوم'), findsOneWidget);
-    expect(find.text('غدًا'), findsOneWidget);
+    final tomorrowCard = tester.widget<DaySchedule>(
+      find.ancestor(of: find.text('غدًا'), matching: find.byType(DaySchedule)),
+    );
+    expect(tomorrowCard.plan.date, Walkthrough.dateOf(10), reason: '«غدًا» is the next day, not the one after');
     expect(find.text('٣/٣'), findsOneWidget, reason: 'today: 3 of 3 done');
     expect(find.text('٣ مهام'), findsWidgets, reason: 'tomorrow: 3 tasks');
     await h.scrollToEnd();

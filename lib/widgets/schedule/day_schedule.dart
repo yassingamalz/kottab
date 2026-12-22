@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/session_type.dart';
+import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
 import 'package:kottab/widgets/home/today_focus.dart';
@@ -28,7 +29,7 @@ class DaySchedule extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final label = isToday
         ? 'اليوم'
-        : plan.date.difference(today).inDays == 1
+        : MemorizationRules.daysBetween(today, plan.date) == 1
             ? 'غدًا'
             : DateFormatter.getArabicDayName(plan.date.weekday);
 
