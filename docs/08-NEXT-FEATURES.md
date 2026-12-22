@@ -212,3 +212,36 @@ largest overlap wins), so no progress is lost.
 | U4 | `PlannedTask` groups, `Scheduler` grouping + closest-fit new lane, UI cards/preview/modal, harness | ☑ |
 | U5 | `reviewWindowRubs`: window, prior-knowledge seed/spread, repeat chunk, settings stepper, reach prompt text | ☑ |
 | U6 | Tests rewritten for the new division and groups; goldens re-recorded; docs 07/05, FAQ, tutorial, README | ☑ |
+
+## 8.8 Four engine rules and the redesign (decided and built 2026-12-22)
+
+The owner chose from side-by-side screens and answered four open engine questions.
+
+### Engine rules
+
+| # | Question | Decision | How |
+|---|----------|----------|-----|
+| E1 | Do several reviews on one day all count? | "Count, with a low value" | The first session of a day counts 1; each further good one 1/4 (`MemorizationRules.repeatsPerReview = 4`, `VerseSet.repeatCount`). The day a set is started already has its session. A failure clears both. SM-2 takes one step a day; a failed repeat still resets it. |
+| E2 | A target of 1–7 ayat when sets hold 5–10 | "Show the real minimum" | `Scheduler.realDailyVerses`: the average of the next ten portions, shown under the stepper when it differs from the target. Sets are unchanged. |
+| E3 | First pass over 30 known juz (about ten months) | "Let the user choose" | Wizard summary: 30/60/90/180 days when shorter than the usual pace, with the ayat a day. Stored as `priorKnowledge.firstPassDays`; changing it schedules again only sets never reviewed. |
+| E4 | After 14 days off, everything is due at once | "A daily cap" | `Scheduler.oldReviewCap` = 2 review groups + 3 daily targets + 1/20 of the ayat in the old lane (1/40 for prior knowledge) + the pace of a running first pass. Sets are taken by due date until the cap is reached; Home says how many ayat moved on. |
+
+E4 in simulation (280 days, seven settings): a normal day never reaches the cap; after 14 days off the
+backlog is gone in four to eight days, at about twice to three times the usual old review. The cap reads
+nothing that recording changes, so the day's plan stays fixed.
+
+### Look
+
+The rich proposal, everywhere: the emerald header with an Islamic star lattice, white cards on ivory, gold
+accents. The owner found the first thin-line icons too plain and asked for ChatGPT's own pictures: 33
+icons on pale eight-pointed stars, 13 gold medals, the open book and the lattice (`Art`), kept light to
+the eye: pale badges without outline, a low-contrast lattice. The ring on Home is 112 dp. Today's tasks come
+right after it.
+
+### Fixes
+
+- Wizard: a partial surah without an amount is asked for (it used to be dropped silently); surahs of a
+  single set cannot be partial; full names; Back goes to the previous step (also in onboarding).
+- Count forms follow the last two digits («٢٠٩ آيات», «٠ من مهمة واحدة»).
+- White notification icon; the + button leaves while scrolling down; the technical chips and the drawer
+  entries that repeat the bottom tabs are gone.

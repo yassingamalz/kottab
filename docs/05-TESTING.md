@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:45 +185: All tests passed!
+00:45 +209: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -31,13 +31,17 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | **Integration** | `test/integration/prior_knowledge_flow_test.dart` | 5 | The onboarding question («لا» keeps Al-Fatiha first); «نعم» → the four wizard steps through the screens (pick, move to «جزئيًا», up to 205 → 202, summary) → day-one plan and recordings (the seed as one task), Surahs tab, relaunch; reaching Āl ʿImrān asks once (the popup names the review-group size) and «راجع أولًا» queues it (relaunch, next day); «تابع» skips; the settings entry reopens pre-filled and a correction applies |
 | Engine | `test/engine/dst_test.dart` | 6 | Calendar days across a clock change: streaks, due dates, week projection, «اليوم/غدًا». Only meaningful in a zone that changes its clocks: CI runs `test/engine` again with `TZ=Europe/Rome` and `TZ=Africa/Cairo` and `EXPECT_DST=1` |
 | Engine | `test/engine/import_recovery_test.dart` | 8 | Import killed, or refused by the device, while writing the user, the sets or the sessions: afterwards the data is all new or all old; an unusable file changes nothing; nothing stays pending |
-| Engine | `test/engine/wording_test.dart` | 2 | Spelling of الانفطار/الانشقاق, count forms of «إنجاز» |
+| Engine | `test/engine/wording_test.dart` | 3 | Spelling of الانفطار/الانشقاق, count forms (last two digits, dual, genitive) |
+| Engine | `test/engine/review_rules_test.dart` | 14 | The rules of docs/08 § 8.8: same-day repeats worth a quarter, SM-2 one step a day; the real daily amount; the first pass over 30 juz in the chosen days, stored, re-spread only when changed; the daily cap: never reached without a break, backlog gone within ten days after 14 off, the plan fixed while recording |
+| UI | `test/widgets/prior_wizard_test.dart` | 7 | A missing amount is asked for, one-set surahs, Back through the wizard and onboarding, every surah name in full at 1× and 1.3×, first-pass length |
+| UI | `test/widgets/art_test.dart` | 1 | Every picture named in `Art` exists and every file in `assets/art` is used |
+| Platform | `test/widgets/notification_icon_test.dart` | 1 | The notification drawable exists and is kept by the shrinker |
 | **Integration** | `test/integration/unreadable_data_test.dart` | 11 | A truncated document (each kind), one damaged set, storage that does not open: the error screen, untouched originals, the kept copy; retry, import, share, continue |
 | **Integration** | `test/integration/notification_permission_test.dart` | 2 | The system question comes once, at the end of onboarding; after a refusal the settings show off + banner and follow the system when the user returns |
 | Accessibility | `test/widgets/contrast_test.dart` | 6 | Palette (`ink`, `fill`, greys) and every label on every screen, light and dark: 4.5:1 for text, 3:1 for icons |
 | Accessibility | `test/widgets/custom_switch_test.dart` | 3 | The settings switch: name, on/off and disabled state for TalkBack, 48 px touch height |
 | UI | `test/widgets/rtl_arrows_test.dart` | 2 | Row chevrons and wizard arrows point the right way |
-| UI | `test/widgets/fab_overlap_test.dart` | 5 | The + button never covers a day ring, five sizes and text scales |
+| UI | `test/widgets/fab_overlap_test.dart` | 5 | The + button hides while scrolling down and never covers a day ring, five sizes and text scales |
 | **Golden** | `test/golden/walkthrough_golden_test.dart` | 1 (19 images) | The phone screenshots, generated: the home screen every morning and evening of the nine days, full page, at the phone's 1.25× font size, plus the modal for the first old review |
 | **Golden** | `test/golden/screens_golden_test.dart` | 12 (40 images) | Every screen at 360×640: the four tabs, the modal (top and bottom, pre-filled with a two-set task), the drawer — light and dark; the four tabs as full pages at 1.3× (the schedule tab with the weekday toggles); home when the day is done; onboarding (tutorial, name, pace in both units with the memorization days, prior-knowledge question); the four wizard steps; settings, appearance, notifications, data; achievements, activity history, week detail; search (empty, results); help, FAQ, about |
 

@@ -30,7 +30,7 @@ contiguous sets of one surah in one lane (e.g. `2:1-25`), recorded as one sessio
 ```bash
 flutter pub get
 flutter analyze                         # must stay at 0 issues (CI uses --fatal-warnings)
-flutter test                            # 185 tests incl. 59 golden images, ~45 s (verified 2026-12-22)
+flutter test                            # 209 tests incl. 59 golden images, ~75 s (verified 2026-12-22)
 flutter test test/engine test/providers # pure Dart, seconds
 flutter test --exclude-tags golden      # what Linux CI runs
 flutter test --tags golden              # pixel comparisons only (Windows only, see below)
@@ -74,7 +74,7 @@ widgets/                       home/* (hero, today_focus→TaskCard, weekly, tim
                                schedule/* (day_schedule, pace_settings, settings_item: SettingsItem /
                                SettingsChoice / SettingsWeekdays), surahs/*, stats/*, shared/* (ForwardChevron …)
 config/                        app_colors (AppColors, KottabColors, LaneColors), app_theme (Cairo),
-                               lane_styles (SessionTypeStyle.color/icon), launch/error_handler
+                               lane_styles (SessionTypeStyle.color/art), launch/error_handler
 utils/                         arabic_numbers, date_formatter, haptics, app_logger
 test/support/                  app_harness.dart, walkthrough.dart, golden.dart, fonts.dart
 test/flutter_test_config.dart  loads real Cairo/Amiri/Material-icon fonts before every test file
@@ -97,8 +97,8 @@ from the store, never `DateTime.now()` (goldens are deterministic).
 | Constant | Value |
 |---|---|
 | good / fail quality | ≥ 0.70 counts toward graduation · < 0.50 resets streak, lapses a memorized set, resets SM-2 · 0.50–0.69 neutral |
-| graduation | 3 consecutive good reviews → `memorized` |
-| SM-2 | advances **only** on old-lane reviews: first interval = `oldReviewCycleDays`, then `ceil(interval × EF)`, cap 60 days; fail → 1 day, reps 0; EF floor 1.3, initial 2.5 |
+| graduation | 3 consecutive good reviews → `memorized`; only the first session of a day counts 1, further good ones 1/4 (`repeatCount`) |
+| SM-2 | advances **only** on old-lane reviews, one step a day: first interval = `oldReviewCycleDays`, then `ceil(interval × EF)`, cap 60 days; fail → 1 day, reps 0; EF floor 1.3, initial 2.5 |
 | defaults | 10 ayat/day (1–30) or 1 rubʿ/day (1–4) · memorization days = every day · window 20 ayat (5–50) or 1 rubʿ (1–4) · cycle 5 days (1–30) · reminder 20:00 · light theme · haptics on |
 
 - **Window** = started sets newest-first by `startedAt`: ayat pace — accumulated while total <
@@ -124,6 +124,9 @@ from the store, never `DateTime.now()` (goldens are deterministic).
 - **Ḥizb pace** (`PaceUnit.rub`): the portion = every not-started set that ends before the
   `rubPerDay`-th rubʿ marker after the portion start (`nextNewSetsToMarker`) — exactly to the marker,
   known sets in between skipped.
+- **Daily cap** (`Scheduler.oldReviewCap`): old reviews beyond it wait for the next days
+  (`DailyPlan.deferredVerses`); a normal day never reaches it. Must not read anything a recording changes.
+- **Real amount**: `Scheduler.realDailyVerses` under the ayat stepper, because sets are never split.
 - **Week projection**: day 0 real; days 1–6 simulate every task done at quality 0.8.
 - **Skipped days**: on day change `_recordMissedDays` writes `0/N` snapshots (last 14 days) so the
   weekly summary keeps the planned tasks; the schedule never loses a task.
@@ -136,7 +139,7 @@ from the store, never `DateTime.now()` (goldens are deterministic).
 - Starting point = first not-known set in mushaf order. One review group before it
   (`reviewWindowVerses` ayat / `reviewWindowRubs` quarters) is seeded into the window (started
   "yesterday"); every other prior set is spread over the old lane from tomorrow, one review group a
-  day (`_ReviewGroups` counter in the service).
+  day (`_ReviewGroups` counter in the service), or over `priorKnowledge.firstPassDays` chosen in the wizard.
 - Un-marking a prior set in the settings wizard → `reset()` to not started (sessions stay).
   A lapsed prior set that is re-earned in the app loses the `priorKnowledge` flag.
 - **Reach prompt** (`AppStore.pendingReachPrompt`, `ReachPromptHost` on Home): when the new lane
@@ -171,7 +174,10 @@ import validates `app`/`format` and replaces everything (`AppRepository.replaceA
   `formatVerseCount`, `formatDayCount`, `formatTaskCount`); dates through `DateFormatter`.
 - Colours: `context.kColors` (`KottabColors` light/dark: background, card, textPrimary/Secondary/
   Tertiary, border, divider, subtleFill, `tint(color)`) — never `Colors.white` etc. Lane colour/icon
-  from `SessionTypeStyle` (`lane.color`, `lane.icon`). Brand: primary `#059669`.
+  from `SessionTypeStyle` (`lane.color`, `lane.art`). Brand: primary `#059669`.
+- **Look** (docs/08 § 8.8): app bars carry `flexibleSpace: const HeaderBackground()`; cards `cardDecoration`;
+  icons of rows, lanes and tiles are pictures: `ArtIcon(Art.x)` (`assets/art/`, generated with ChatGPT; eight-pointed
+  stars, never six). `AppIcons` (thin-line Lucide subset) only for small marks in the text colour.
 - **Contrast**: accents (`AppColors.x`, `lane.color`) are for rings, borders and `tint`. Text and icons:
   `context.kColors.ink(accent)`; background under white text: `AppColors.fill(accent)`.
   `contrast_test.dart` checks every screen; add new screens to it.
@@ -198,10 +204,10 @@ import validates `app`/`format` and replaces everything (`AppRepository.replaceA
 
 | Dir | What |
 |---|---|
-| `test/engine/` | dst (6), import_recovery (8), wording (2), rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
+| `test/engine/` | dst (6), import_recovery (8), wording (3), review_rules (14), rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
 | `test/providers/` | settings (15, fakes in `test/support/fake_*.dart`), search (9) |
 | `test/widgets/app_flow_test.dart` | onboarding → main, tabs light/dark/1.3×, modal round trips (7) |
-| `test/widgets/` (others) | contrast (6), custom_switch (3), rtl_arrows (2), fab_overlap (5) |
+| `test/widgets/` (others) | contrast (6), custom_switch (3), rtl_arrows (2), fab_overlap (5), prior_wizard (7), notification_icon (1), art (1) |
 | `test/integration/` | unreadable data (11), notification permission (2), 9-day walkthrough through the real UI + rest day (4), settings/data/search flows (5), prior-knowledge flows (5) |
 | `test/golden/` | `screens_golden_test.dart` (12 tests, 40 images: every screen light/dark, full pages at 1.3×, onboarding incl. pace/prior, the four wizard steps) + `walkthrough_golden_test.dart` (1 test, 19 images: home morning/evening days 1–9 at 1.25× + the day-9 old-review modal); images in `test/golden/goldens/{screens,walkthrough}/` |
 
@@ -251,6 +257,9 @@ Goldens are rasterised on **Windows**; never regenerate them elsewhere. Tag `gol
 
 ## Status snapshot (2026-12-22) — confirm with `git log --oneline -8` and `git status`
 
+Branch `feat/redesign` (on top of `fix/release-blockers`): the four rules, the fixes and the redesign of docs/08 § 8.8.
+Its UI changes every golden image: the owner reviews and regenerates them on Windows.
+
 Branch `fix/release-blockers` (on top of `68627dc`): clock changes, «غدًا», wording, arrows, switch,
 contrast, + button, notification permission, unreadable data, recoverable import; one commit each. Its UI
 changes make golden tests fail until the owner reviews and regenerates the images on Windows.
@@ -261,7 +270,7 @@ knowledge `899cdd6`+`7698496`, achievements `3db1cce`, docs/help fold-in `ccfe7b
 rubʿ-aligned sets + task ranges, quarter window) on top. `origin/main` is behind (owner pushes). Old
 branches (`feat/production-ready`, `docs/project-audit`, `claude/test-gold-integration-*`,
 `claude/faceless-*`) are fully merged; `claude/mobile-ui-color-cycles-*` has one stale docs commit.
-Analyze clean; 172 non-golden tests green. README, docs/07 and docs/05 are current with the code. When the
+Analyze clean; 196 non-golden tests green. README, docs/07 and docs/05 are current with the code. When the
 numbers change (tests, goldens, achievements), update README § Status/Structure, docs/05 § 5.1 and
 the Commands/Tests sections here. `design/stitch-reference/` is the owner's Stitch UI reference set
 (commit `00d9e9f`) — a design reference, not part of the build.

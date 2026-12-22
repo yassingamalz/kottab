@@ -8,14 +8,17 @@ describes the app as it is *now*; documents 03 and 06 record the state it was re
 | Question | Decision |
 |----------|----------|
 | Daily review scheduling | **Rolling window + SM-2.** New material fills the day's target in mushaf order; everything inside the rolling window of the last *N* memorized ayat (or the last *N* quarters with the ḥizb pace) is reviewed **every day**; sets that leave the window come due on SM-2 dates whose base interval is the "old-review cycle" and which grow with good quality and shrink on failure. |
-| When is a set "memorized"? | **Three consecutive good reviews** (≥ 70 %). A review < 50 % resets the count; a memorized set that scores < 50 % lapses back to *in progress*. |
+| When is a set "memorized"? | **Three consecutive good reviews** (≥ 70 %). Only the first session of a day counts in full; a good repeat on the same day is worth a quarter of a review (docs/08 § 8.8). A review < 50 % resets the count; a memorized set that scores < 50 % lapses back to *in progress*. |
 | Progression through the Quran | **Mushaf order only** for the automatic plan (الفاتحة → البقرة …). Any set can still be recorded manually from the Surahs tab and enters the review cycle. |
 | Recording a session | **Range snaps to verse-set boundaries**; one session may cover several whole sets and every covered set is updated. The engine suggests the lane (new / recent / old); the label stays editable and is stored on the session. |
 | Which days bring new material? | **The user's memorization days** (`memorizationDays`, default every day). Reviews run every day; the new lane plans only on those days; an empty set means "review only". |
 | The unit shown and recorded | **A task is a continuous range**, not a set: contiguous sets of one surah in one lane and state (one rubʿ at most with the ḥizb pace; old-lane ranges close at the review-group size in the ayat pace). One tap records one session over the whole range. Sets remain the unit of state. |
 | Set boundaries | **Cut at the rubʿ al-ḥizb starts**, then into equal pieces no longer than the surah's set size (887 sets). A rubʿ is always a union of whole sets, so the ḥizb pace ends exactly at the muṣḥaf's marker and the review group in quarters never splits one. |
+| After a break | **A daily cap on the old lane**; the rest of the backlog moves to the following days, most overdue first (docs/08 § 8.8). |
+| First pass over prior knowledge | **The user chooses how long it takes** (30/60/90/180 days, or the usual one review group a day). |
+| Daily target smaller than a set | **Sets are never split**; the app shows the real daily amount next to the target. |
 
-Fixed constants (deliberately not user settings): good = 0.7, fail = 0.5, reviews to graduate = 3,
+Fixed constants (deliberately not user settings): good = 0.7, fail = 0.5, reviews to graduate = 3, same-day repeat = 1/4,
 SM-2 minimum EF = 1.3, maximum interval = 60 days. Quality is chosen in 10 % steps.
 
 ## 7.2 Layers
@@ -182,6 +185,17 @@ whether the device stored it; `saveAll` throws when one did not.
 - Fonts: Cairo 400–700 and Amiri bundled; no network access anywhere in the app.
 - Haptics: Flutter's `HapticFeedback` through `Haptics` (selection ticks, save impact, double tap
   on milestones, heavy tap before destructive confirms), gated by `hapticsEnabled`.
+- Look (docs/08 § 8.8): `HeaderBackground` paints the emerald ground of every app bar; the tabs and the
+  achievements continue it under their first card with `HeaderScroll`, onboarding with its own header.
+  Cards use `cardDecoration`.
+- Pictures: `Art` (`lib/config/art.dart`) names the illustrated icons, the achievement medals, the open
+  book and the header lattice in `assets/art/`; `ArtIcon` shows one. They were generated with ChatGPT for
+  this app, on eight-pointed star badges, and serve light and dark alike. Never a six-pointed star.
+  An earned medal is shown in full, a coming one pale inside its progress ring.
+- Small marks that follow the text colour (navigation bar, chips, hints): `AppIcons`, 22 glyphs of Lucide
+  300 in `assets/fonts/KottabIcons.ttf`. Material icons remain for the arrows, search, menu, close and +/−.
+- The notification icon is `res/drawable/ic_stat_kottab.xml` (white shape), kept from the resource
+  shrinker by `res/raw/keep.xml`.
 - Contrast: text 4.5:1, icons 3:1. `AppColors` accents are for rings, borders and tints; as text or
   icon use `context.kColors.ink(accent)`, under white text `AppColors.fill(accent)`.
 - Calendar arithmetic: `MemorizationRules.daysBetween` / `addDays`, never `difference().inDays`: a day
@@ -197,7 +211,7 @@ whether the device stored it; `saveAll` throws when one did not.
 ```bash
 flutter pub get
 flutter analyze            # 0 issues expected
-flutter test               # 185 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
+flutter test               # 208 tests (engine, providers, UI flows, walkthrough, goldens) — see 05
 flutter test --update-goldens test/golden   # after an intended UI change (same OS: Windows)
 flutter build apk --debug
 ```
