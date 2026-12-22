@@ -46,7 +46,7 @@ void showCustomSnackBar({
             ],
           ),
         ),
-        backgroundColor: color,
+        backgroundColor: AppColors.fill(color),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: duration,

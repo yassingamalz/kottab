@@ -99,12 +99,12 @@ class _TypeOption extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Icon(type.icon, color: isSelected ? color : colors.textSecondary),
+                  Icon(type.icon, color: isSelected ? colors.ink(color) : colors.textSecondary),
                   if (isSuggested)
                     Positioned(
                       top: -6,
                       left: -8,
-                      child: Icon(Icons.auto_awesome, size: 12, color: color),
+                      child: Icon(Icons.auto_awesome, size: 12, color: context.kColors.ink(color)),
                     ),
                 ],
               ),
@@ -115,7 +115,7 @@ class _TypeOption extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: isSelected ? color : colors.textSecondary,
+                      color: isSelected ? colors.ink(color) : colors.textSecondary,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
               ),

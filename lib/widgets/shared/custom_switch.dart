@@ -55,7 +55,7 @@ class CustomSwitch extends StatelessWidget {
                             color: Colors.black.withValues(alpha: 0.1), blurRadius: 2, offset: const Offset(0, 1)),
                       ],
                     ),
-                    child: value ? const Icon(Icons.check, size: 14, color: AppColors.primary) : null,
+                    child: value ? Icon(Icons.check, size: 14, color: context.kColors.ink(AppColors.primary)) : null,
                   ),
                 ),
               ),

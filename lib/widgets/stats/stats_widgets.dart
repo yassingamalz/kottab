@@ -38,7 +38,7 @@ class StatsSection extends StatelessWidget {
             ),
             child: Text(
               title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(color: context.kColors.ink(color), fontWeight: FontWeight.bold),
             ),
           ),
           Padding(padding: const EdgeInsets.all(16), child: child),
@@ -79,7 +79,7 @@ class MilestoneCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: context.kColors.ink(color), size: 20),
           ),
           const SizedBox(height: 8),
           Text(value,

@@ -50,7 +50,7 @@ class DaySchedule extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isToday ? AppColors.primary : colors.subtleFill,
+                    color: isToday ? AppColors.fill(AppColors.primary) : colors.subtleFill,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(

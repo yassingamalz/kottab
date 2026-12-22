@@ -63,7 +63,7 @@ class ActivityDetailScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.calendar_today, size: 16, color: AppColors.primary),
+                            Icon(Icons.calendar_today, size: 16, color: context.kColors.ink(AppColors.primary)),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(

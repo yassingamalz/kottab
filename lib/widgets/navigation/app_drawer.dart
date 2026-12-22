@@ -51,7 +51,7 @@ class AppDrawer extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColors.primary, Color(0xFF10B981)],
+                    colors: [Color(0xFF065F46), Color(0xFF047857)],
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                   ),
@@ -64,7 +64,7 @@ class AppDrawer extends StatelessWidget {
                       backgroundColor: Colors.white,
                       child: Text(
                         name.isEmpty ? 'ك' : name.characters.first,
-                        style: text.headlineSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                        style: text.headlineSmall?.copyWith(color: AppColors.fill(AppColors.primary), fontWeight: FontWeight.bold),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -106,7 +106,6 @@ class AppDrawer extends StatelessWidget {
               secondary: Icon(context.isDark ? Icons.dark_mode : Icons.light_mode, color: colors.textSecondary),
               title: const Text('الوضع الداكن'),
               value: context.isDark,
-              activeColor: AppColors.primary,
               onChanged: (v) => settings.setThemeMode(v ? ThemeMode.dark : ThemeMode.light),
             ),
           ],
@@ -132,7 +131,7 @@ class _Item extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(color: colors.tint(color), borderRadius: BorderRadius.circular(10)),
-        child: Icon(icon, color: color, size: 20),
+        child: Icon(icon, color: context.kColors.ink(color), size: 20),
       ),
       title: Text(title),
       onTap: onTap,

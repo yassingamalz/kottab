@@ -180,7 +180,7 @@ class _AddSessionModalState extends State<AddSessionModal> {
                             ? null
                             : () => _save(provider),
                         style: FilledButton.styleFrom(
-                          backgroundColor: draft.type.color,
+                          backgroundColor: AppColors.fill(draft.type.color),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),

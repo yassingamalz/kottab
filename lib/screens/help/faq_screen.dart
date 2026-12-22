@@ -115,7 +115,7 @@ class FaqScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8, top: 8),
                 child: Text(section.$1,
-                    style: text.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
+                    style: text.titleMedium?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold)),
               ),
               for (final item in section.$2)
                 Container(

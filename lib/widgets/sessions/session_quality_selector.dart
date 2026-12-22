@@ -18,7 +18,7 @@ class SessionQualitySelector extends StatelessWidget {
   static Color colorFor(double q) {
     if (q >= MemorizationRules.goodQuality) return AppColors.primary;
     if (q >= MemorizationRules.failQuality) return AppColors.amber;
-    return const Color(0xFFEF4444);
+    return AppColors.danger;
   }
 
   static String descriptionFor(double q) {
@@ -53,7 +53,7 @@ class SessionQualitySelector extends StatelessWidget {
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
-                  ?.copyWith(color: color, fontWeight: FontWeight.bold),
+                  ?.copyWith(color: context.kColors.ink(color), fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -87,12 +87,12 @@ class SessionQualitySelector extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(iconFor(quality), color: color),
+              Icon(iconFor(quality), color: colors.ink(color)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   descriptionFor(quality),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.kColors.ink(color)),
                 ),
               ),
             ],

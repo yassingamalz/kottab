@@ -63,7 +63,7 @@ class _AboutScreenState extends State<AboutScreen> {
           ),
           child: ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            leading: Icon(icon, color: AppColors.primary),
+            leading: Icon(icon, color: context.kColors.ink(AppColors.primary)),
             title: Text(title),
             subtitle: Text(subtitle, style: text.bodySmall?.copyWith(color: colors.textSecondary, height: 1.5)),
             trailing: onTap == null ? null : Icon(Icons.open_in_new, size: 18, color: colors.textTertiary),
@@ -84,7 +84,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   Container(
                     width: 88,
                     height: 88,
-                    decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(24)),
+                    decoration: BoxDecoration(color: AppColors.fill(AppColors.primary), borderRadius: BorderRadius.circular(24)),
                     child: const Icon(Icons.menu_book, size: 44, color: Colors.white),
                   ),
                   const SizedBox(height: 12),

@@ -105,7 +105,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                             width: 140,
                             height: 140,
                             decoration: BoxDecoration(color: colors.tint(p.color), shape: BoxShape.circle),
-                            child: Icon(p.icon, size: 64, color: p.color),
+                            child: Icon(p.icon, size: 64, color: context.kColors.ink(p.color)),
                           ),
                           const SizedBox(height: 32),
                           Text(p.title,

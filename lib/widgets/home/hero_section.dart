@@ -121,14 +121,14 @@ class _StreakPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.local_fire_department, size: 16, color: AppColors.amber),
+          Icon(Icons.local_fire_department, size: 16, color: context.kColors.ink(AppColors.amber)),
           const SizedBox(width: 4),
           Text(
             ArabicNumbers.formatDayCount(streak),
             style: Theme.of(context)
                 .textTheme
                 .labelMedium
-                ?.copyWith(color: AppColors.amber, fontWeight: FontWeight.w700),
+                ?.copyWith(color: context.kColors.ink(AppColors.amber), fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -156,7 +156,7 @@ class _LaneSummary extends StatelessWidget {
           backgroundColor: colors.subtleFill,
           size: 48,
           strokeWidth: 5,
-          child: Icon(lane.icon, size: 18, color: lane.color),
+          child: Icon(lane.icon, size: 18, color: context.kColors.ink(lane.color)),
         ),
         const SizedBox(height: 6),
         Text(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/config/lane_styles.dart';
 import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/models/app_settings.dart';
@@ -61,7 +62,7 @@ void main() {
       final lane = laneOf(day, id);
       expect(card.task.lane, lane, reason: '${day.label}: lane of $id');
       expect(card.task.done, done.contains(id), reason: '${day.label}: done mark of $id');
-      expect(laneIconColor(tester, h, id), lane.color, reason: '${day.label}: icon colour of $id');
+      expect(laneIconColor(tester, h, id), KottabColors.light.ink(lane.color), reason: '${day.label}: icon colour of $id');
       expect(find.descendant(of: h.taskCard(id), matching: find.text(surahRange(id))), findsOneWidget);
       expect(
         find.descendant(

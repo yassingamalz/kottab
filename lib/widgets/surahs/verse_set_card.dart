@@ -76,7 +76,7 @@ class VerseSetCard extends StatelessWidget {
                 size: 40,
                 strokeWidth: 4,
                 child: verseSet.isMemorized
-                    ? Icon(Icons.check, size: 18, color: statusColor)
+                    ? Icon(Icons.check, size: 18, color: context.kColors.ink(statusColor))
                     : Text(
                         ArabicNumbers.toArabicDigits(verseSet.verseCount),
                         style: text.labelSmall?.copyWith(fontWeight: FontWeight.bold),
@@ -104,7 +104,7 @@ class VerseSetCard extends StatelessWidget {
                           ),
                           child: Text(
                             verseSet.priorKnowledge && verseSet.isMemorized ? 'محفوظ مسبقًا' : verseSet.status.label,
-                            style: text.labelSmall?.copyWith(color: statusColor, fontWeight: FontWeight.w600),
+                            style: text.labelSmall?.copyWith(color: verseSet.isStarted ? colors.ink(statusColor) : colors.textSecondary, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],

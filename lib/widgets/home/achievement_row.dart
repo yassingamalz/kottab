@@ -87,7 +87,7 @@ class AchievementBadge extends StatelessWidget {
             backgroundColor: colors.subtleFill,
             size: size,
             strokeWidth: 4,
-            child: Icon(achievement.icon, color: color, size: size * 0.4),
+            child: Icon(achievement.icon, color: context.kColors.ink(color), size: size * 0.4),
           ),
           const SizedBox(height: 6),
           Text(

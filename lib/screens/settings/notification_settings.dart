@@ -78,7 +78,7 @@ class NotificationSettings extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isEnabled ? colors.tint(AppColors.primary).withValues(alpha: 0.5) : colors.subtleFill,
+                  color: isEnabled ? colors.tint(AppColors.primary) : colors.subtleFill,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                       color: isEnabled ? AppColors.primary.withValues(alpha: 0.1) : colors.border.withValues(alpha: 0.5)),
@@ -87,7 +87,7 @@ class NotificationSettings extends StatelessWidget {
                   timeLabel,
                   style: text.bodyLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: isEnabled ? AppColors.primary : colors.textSecondary,
+                    color: isEnabled ? colors.ink(AppColors.primary) : colors.textSecondary,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -126,7 +126,7 @@ class NotificationSettings extends StatelessWidget {
                 ),
                 child: Text(
                   'الإشعارات غير متاحة على هذا الجهاز.',
-                  style: text.bodySmall?.copyWith(color: AppColors.amber),
+                  style: text.bodySmall?.copyWith(color: context.kColors.ink(AppColors.amber)),
                 ),
               ),
             Container(

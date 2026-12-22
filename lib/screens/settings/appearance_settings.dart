@@ -17,13 +17,13 @@ class AppearanceSettings extends StatelessWidget {
     Widget themeOption(ThemeMode mode, String title, String subtitle, IconData icon) {
       final selected = settings.themeMode == mode;
       final iconBg = selected ? colors.tint(AppColors.primary) : colors.subtleFill;
-      final iconColor = selected ? AppColors.primary : colors.textPrimary;
-      final titleColor = selected ? AppColors.primary : colors.textPrimary;
+      final iconColor = selected ? colors.ink(AppColors.primary) : colors.textPrimary;
+      final titleColor = selected ? colors.ink(AppColors.primary) : colors.textPrimary;
 
       return InkWell(
         onTap: () => settings.setThemeMode(mode),
         child: Container(
-          color: selected ? colors.tint(AppColors.primary).withValues(alpha: 0.25) : Colors.transparent,
+          color: selected ? colors.tint(AppColors.primary) : Colors.transparent,
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
@@ -31,7 +31,7 @@ class AppearanceSettings extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-                child: Icon(icon, color: iconColor, size: 20),
+                child: Icon(icon, color: context.kColors.ink(iconColor), size: 20),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -50,8 +50,8 @@ class AppearanceSettings extends StatelessWidget {
                 height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: selected ? AppColors.primary : Colors.transparent,
-                  border: Border.all(color: selected ? AppColors.primary : colors.border, width: 2),
+                  color: selected ? AppColors.fill(AppColors.primary) : Colors.transparent,
+                  border: Border.all(color: selected ? AppColors.fill(AppColors.primary) : colors.border, width: 2),
                 ),
                 child: selected ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
               ),

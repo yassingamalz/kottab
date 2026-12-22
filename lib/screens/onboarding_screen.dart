@@ -191,7 +191,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           width: 80,
                           height: 80,
                           decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
-                          child: Icon(icon, size: 40, color: AppColors.primary),
+                          child: Icon(icon, size: 40, color: context.kColors.ink(AppColors.primary)),
                         ),
                         const SizedBox(height: 16),
                         Text(title,
@@ -259,7 +259,7 @@ class _ChoiceCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
-                child: Icon(icon, color: AppColors.primary),
+                child: Icon(icon, color: context.kColors.ink(AppColors.primary)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -334,7 +334,7 @@ class _PaceCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Text(
               memorizationDays.isEmpty ? preview.paceLabel : 'ستحفظ ${preview.paceLabel}',
-              style: text.titleSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+              style: text.titleSmall?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
             ),
           ),
         ],

@@ -95,7 +95,10 @@ class _DataSettingsState extends State<DataSettings> {
             TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('إلغاء')),
             FilledButton(
               style: destructive
-                  ? FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error)
+                  ? FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
+                    )
                   : null,
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(action),
@@ -132,7 +135,7 @@ class _DataSettingsState extends State<DataSettings> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
-                child: Icon(icon, color: iconColor, size: 22),
+                child: Icon(icon, color: context.kColors.ink(iconColor), size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -182,7 +185,7 @@ class _DataSettingsState extends State<DataSettings> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: colors.tint(AppColors.primary).withValues(alpha: 0.5),
+                color: colors.tint(AppColors.primary),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
               ),
@@ -194,7 +197,7 @@ class _DataSettingsState extends State<DataSettings> {
                     height: 32,
                     margin: const EdgeInsets.only(top: 2),
                     decoration: BoxDecoration(color: colors.tint(AppColors.primary), shape: BoxShape.circle),
-                    child: const Icon(Icons.verified_user, color: AppColors.primary, size: 18),
+                    child: Icon(Icons.verified_user, color: context.kColors.ink(AppColors.primary), size: 18),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -203,7 +206,7 @@ class _DataSettingsState extends State<DataSettings> {
                       children: [
                         Text(
                           'تخزين محلي آمن',
-                          style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary),
+                          style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold, color: context.kColors.ink(AppColors.primary)),
                         ),
                         const SizedBox(height: 4),
                         Text(

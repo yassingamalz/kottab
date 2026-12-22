@@ -19,12 +19,41 @@ class AppColors {
   static const Color tertiary = Color(0xFF8B5CF6);
   static const Color tertiaryLight = Color(0xFFF3E8FF);
   
+  /// Overdue labels.
+  static const Color danger = Color(0xFFEF4444);
+
+  /// The accents above are for rings, borders and tints. As text, or under
+  /// white text, they miss the 4.5:1 that small text needs (amber on its own
+  /// tint is 1.96:1), so those uses go through [fill] and [KottabColors.ink].
+  static final Map<Color, Color> _strong = {
+    primary: const Color(0xFF047252),
+    amber: const Color(0xFFA84D08),
+    secondary: const Color(0xFF0369A1),
+    tertiary: const Color(0xFF6D28D9),
+    blue: const Color(0xFF1D4ED8),
+    purple: const Color(0xFF6D28D9),
+    danger: const Color(0xFFC81E1E),
+  };
+
+  static final Map<Color, Color> _bright = {
+    primary: const Color(0xFF34D399),
+    amber: const Color(0xFFFBBF24),
+    secondary: const Color(0xFF5CC9FA),
+    tertiary: const Color(0xFFC4B5FD),
+    blue: const Color(0xFF93C5FD),
+    purple: const Color(0xFFC4B5FD),
+    danger: const Color(0xFFFCA5A5),
+  };
+
+  /// The shade of [accent] to put white text or icons on (both themes).
+  static Color fill(Color accent) => _strong[accent] ?? accent;
+
   // Neutrals
   static const Color background = Color(0xFFF9FAFB);
   static const Color card = Colors.white;
   static const Color textPrimary = Color(0xFF111827);
-  static const Color textSecondary = Color(0xFF6B7280);
-  static const Color textTertiary = Color(0xFF9CA3AF);
+  static const Color textSecondary = Color(0xFF4B5563);
+  static const Color textTertiary = Color(0xFF656D7A);
   static const Color border = Color(0xFFE5E7EB);
   static const Color divider = Color(0xFFF3F4F6);
 
@@ -85,6 +114,11 @@ class KottabColors {
     divider: AppColors.darkDivider,
     subtleFill: Color(0xFF283548),
   );
+
+  /// The shade of [accent] for text and icons on a card, the background,
+  /// [subtleFill] or the accent's own [tint]. Neutral colours pass through.
+  Color ink(Color accent) =>
+      (this == dark ? AppColors._bright : AppColors._strong)[accent] ?? accent;
 
   /// Tint for a coloured lane/status chip that stays readable in the dark.
   Color tint(Color color) => this == dark

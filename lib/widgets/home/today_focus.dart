@@ -107,7 +107,7 @@ class TaskCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-                child: Icon(task.done ? Icons.check : task.lane.icon, color: color, size: 20),
+                child: Icon(task.done ? Icons.check : task.lane.icon, color: context.kColors.ink(color), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -127,7 +127,7 @@ class TaskCard extends StatelessWidget {
                         if (overdue > 0) 'متأخر ${ArabicNumbers.formatDayCount(overdue)}',
                       ].join(' · '),
                       style: text.bodySmall?.copyWith(
-                        color: overdue > 0 ? const Color(0xFFEF4444) : colors.textSecondary,
+                        color: overdue > 0 ? colors.ink(AppColors.danger) : colors.textSecondary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -136,7 +136,7 @@ class TaskCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               if (task.done)
-                Text('تم', style: text.labelLarge?.copyWith(color: color, fontWeight: FontWeight.bold))
+                Text('تم', style: text.labelLarge?.copyWith(color: context.kColors.ink(color), fontWeight: FontWeight.bold))
               else
                 const ForwardChevron(),
             ],
@@ -166,11 +166,11 @@ class _Message extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(icon, color: AppColors.primary, size: 48),
+          Icon(icon, color: context.kColors.ink(AppColors.primary), size: 48),
           const SizedBox(height: 12),
           Text(title,
               textAlign: TextAlign.center,
-              style: text.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
+              style: text.titleMedium?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Text(body, textAlign: TextAlign.center, style: text.bodyMedium?.copyWith(color: colors.textSecondary)),
         ],
@@ -207,7 +207,7 @@ class _TomorrowPreview extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
               children: [
-                Icon(task.lane.icon, size: 16, color: task.lane.color),
+                Icon(task.lane.icon, size: 16, color: context.kColors.ink(task.lane.color)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

@@ -207,7 +207,7 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
             'ما أحفظه بالفعل',
             style: text.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
-              color: AppColors.primary,
+              color: context.kColors.ink(AppColors.primary),
             ),
           ),
           actions: [
@@ -223,7 +223,7 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
                   child: Text(
                     'الخطوة ${ArabicNumbers.toArabicDigits(stepIndex)} من ${ArabicNumbers.toArabicDigits(totalSteps)}',
                     style: text.labelSmall?.copyWith(
-                      color: AppColors.primary,
+                      color: context.kColors.ink(AppColors.primary),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -264,7 +264,7 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
                               Text(
                                 _selected.isEmpty ? 'لم تختر أي سورة' : 'اخترت ${_countLabel(_selected.length)}',
                                 style: text.titleMedium?.copyWith(
-                                  color: AppColors.primary,
+                                  color: context.kColors.ink(AppColors.primary),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -295,7 +295,7 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: AppColors.fill(AppColors.primary),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -393,7 +393,7 @@ class _PickStepState extends State<_PickStep> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'ابحث عن سورة...',
-                  prefixIcon: const Icon(Icons.search, color: AppColors.textTertiary),
+                  prefixIcon: Icon(Icons.search, color: colors.textTertiary),
                   filled: true,
                   fillColor: colors.card,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -412,7 +412,7 @@ class _PickStepState extends State<_PickStep> {
                   suffixIcon: q.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.close, color: AppColors.textTertiary),
+                          icon: Icon(Icons.close, color: colors.textTertiary),
                           onPressed: () => setState(_search.clear),
                         ),
                 ),
@@ -465,7 +465,7 @@ class _PickStepState extends State<_PickStep> {
                   ),
                   Text(
                     '${ArabicNumbers.toArabicDigits(shown.length)} من ١١٤ معروضة',
-                    style: text.labelSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                    style: text.labelSmall?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -534,12 +534,12 @@ class _QuickPick extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16, color: textColor),
+                Icon(icon, size: 16, color: context.kColors.ink(textColor)),
                 const SizedBox(width: 6),
               ],
               Text(
                 label,
-                style: text.labelMedium?.copyWith(color: textColor, fontWeight: FontWeight.bold),
+                style: text.labelMedium?.copyWith(color: context.kColors.ink(textColor), fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -578,7 +578,7 @@ class _SurahRow extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.primary : colors.subtleFill,
+                  color: selected ? AppColors.fill(AppColors.primary) : colors.subtleFill,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
@@ -608,8 +608,8 @@ class _SurahRow extends StatelessWidget {
                 Container(
                   width: 28,
                   height: 28,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
+                  decoration: BoxDecoration(
+                    color: AppColors.fill(AppColors.primary),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.check, size: 18, color: Colors.white),
@@ -684,11 +684,11 @@ class _PartialStepState extends State<_PartialStep> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.splitscreen, size: 16, color: AppColors.primary),
+                  Icon(Icons.splitscreen, size: 16, color: context.kColors.ink(AppColors.primary)),
                   const SizedBox(width: 6),
                   Text(
                     'تحديد نطاق الحفظ الدقيق',
-                    style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                    style: text.labelMedium?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -735,14 +735,14 @@ class _PartialStepState extends State<_PartialStep> {
                               color: AppColors.secondary.withValues(alpha: 0.15),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.hourglass_top, size: 16, color: AppColors.secondary),
+                            child: Icon(Icons.hourglass_top, size: 16, color: context.kColors.ink(AppColors.secondary)),
                           ),
                           const SizedBox(width: 8),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('سور جزئيًا', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                              Text('ستحدد نطاق آياتها في الخطوة التالية', style: text.bodySmall?.copyWith(color: AppColors.secondary)),
+                              Text('ستحدد نطاق آياتها في الخطوة التالية', style: text.bodySmall?.copyWith(color: context.kColors.ink(AppColors.secondary))),
                             ],
                           ),
                         ],
@@ -756,7 +756,7 @@ class _PartialStepState extends State<_PartialStep> {
                         ),
                         child: Text(
                           '${ArabicNumbers.toArabicDigits(part.length)} ${part.length == 1 ? 'سورة' : 'سور'}',
-                          style: text.labelMedium?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.bold),
+                          style: text.labelMedium?.copyWith(color: context.kColors.ink(AppColors.secondary), fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -810,7 +810,7 @@ class _PartialStepState extends State<_PartialStep> {
                               color: colors.tint(AppColors.primary),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+                            child: Icon(Icons.check_circle, size: 16, color: context.kColors.ink(AppColors.primary)),
                           ),
                           const SizedBox(width: 8),
                           Text('سور كاملة', style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
@@ -825,7 +825,7 @@ class _PartialStepState extends State<_PartialStep> {
                         ),
                         child: Text(
                           '${ArabicNumbers.toArabicDigits(full.length)} سورة',
-                          style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                          style: text.labelMedium?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -836,7 +836,7 @@ class _PartialStepState extends State<_PartialStep> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: 'البحث في السور الكاملة...',
-                      prefixIcon: const Icon(Icons.search, color: AppColors.textTertiary),
+                      prefixIcon: Icon(Icons.search, color: colors.textTertiary),
                       filled: true,
                       fillColor: colors.card,
                       contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -914,7 +914,7 @@ class _SurahMoveCard extends StatelessWidget {
               child: Text(
                 ArabicNumbers.toArabicDigits(surah.id),
                 style: text.titleMedium?.copyWith(
-                  color: isPartial ? AppColors.secondary : colors.textPrimary,
+                  color: isPartial ? colors.ink(AppColors.secondary) : colors.textPrimary,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -938,13 +938,13 @@ class _SurahMoveCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: isPartial ? AppColors.amberLight : AppColors.primaryLight,
+                        color: colors.tint(isPartial ? AppColors.amber : AppColors.primary),
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Text(
                         isPartial ? 'حفظ جزئي' : 'كاملة',
                         style: text.labelSmall?.copyWith(
-                          color: isPartial ? AppColors.amber : AppColors.primary,
+                          color: colors.ink(isPartial ? AppColors.amber : AppColors.primary),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -1032,11 +1032,11 @@ class _AmountsStep extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.assignment, size: 16, color: AppColors.primary),
+                  Icon(Icons.assignment, size: 16, color: context.kColors.ink(AppColors.primary)),
                   const SizedBox(width: 6),
                   Text(
                     'تحديد الأهداف الكمية',
-                    style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                    style: text.labelMedium?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -1116,7 +1116,7 @@ class _AmountCardState extends State<_AmountCard> {
     } else if (snapped == 0) {
       hint = 'لم تكتمل أي مجموعة بعد — أدخل رقمًا أكبر أو انقل السورة إلى «كاملة»';
       hintColor = AppColors.amber;
-      hintBgColor = AppColors.amberLight.withValues(alpha: 0.5);
+      hintBgColor = colors.tint(AppColors.amber);
       hintIcon = Icons.warning_amber_rounded;
     } else if (snapped == surah.verseCount) {
       hint = 'هذه السورة كاملة — ستُحتسب محفوظة كلها';
@@ -1219,10 +1219,10 @@ class _AmountCardState extends State<_AmountCard> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(hintIcon, size: 18, color: hintColor),
+                Icon(hintIcon, size: 18, color: context.kColors.ink(hintColor)),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(hint, style: text.bodySmall?.copyWith(color: hintColor, height: 1.4)),
+                  child: Text(hint, style: text.bodySmall?.copyWith(color: context.kColors.ink(hintColor), height: 1.4)),
                 ),
               ],
             ),
@@ -1308,7 +1308,7 @@ class _SummaryStep extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Text(value, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                Text(value, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: context.kColors.ink(AppColors.primary))),
                 const SizedBox(height: 4),
                 Text(label, style: text.labelSmall?.copyWith(color: colors.textSecondary), textAlign: TextAlign.center),
               ],
@@ -1330,11 +1330,11 @@ class _SummaryStep extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+                  Icon(Icons.check_circle, size: 16, color: context.kColors.ink(AppColors.primary)),
                   const SizedBox(width: 6),
                   Text(
                     'اعتماد الخطة',
-                    style: text.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                    style: text.labelMedium?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -1372,7 +1372,7 @@ class _SummaryStep extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: AppColors.fill(AppColors.primary),
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -1389,10 +1389,10 @@ class _SummaryStep extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('سيبدأ الحفظ الجديد من:', style: text.bodySmall?.copyWith(color: AppColors.primary)),
+                    Text('سيبدأ الحفظ الجديد من:', style: text.bodySmall?.copyWith(color: context.kColors.ink(AppColors.primary))),
                     Text(
                       startLabel,
-                      style: text.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
+                      style: text.titleMedium?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -1433,7 +1433,7 @@ class _SummaryStep extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+                      Icon(Icons.check_circle, size: 16, color: context.kColors.ink(AppColors.primary)),
                       const SizedBox(width: 6),
                       Text(
                         QuranData.getSurahById(id).arabicName,
@@ -1484,7 +1484,7 @@ class _SummaryStep extends StatelessWidget {
                     child: Center(
                       child: Text(
                         ArabicNumbers.toArabicDigits(e.key),
-                        style: text.titleSmall?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.bold),
+                        style: text.titleSmall?.copyWith(color: context.kColors.ink(AppColors.secondary), fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),

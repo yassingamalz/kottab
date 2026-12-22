@@ -42,7 +42,7 @@ class StatCard extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-                child: Icon(icon, size: 18, color: color),
+                child: Icon(icon, size: 18, color: context.kColors.ink(color)),
               ),
               const SizedBox(width: 8),
               Expanded(

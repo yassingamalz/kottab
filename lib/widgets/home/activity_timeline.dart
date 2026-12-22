@@ -102,7 +102,7 @@ class SessionTile extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-                child: Icon(session.type.icon, size: 18, color: color),
+                child: Icon(session.type.icon, size: 18, color: context.kColors.ink(color)),
               ),
               if (showConnector)
                 Expanded(child: Container(width: 2, color: colors.divider)),

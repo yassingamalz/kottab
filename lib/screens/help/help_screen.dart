@@ -51,7 +51,7 @@ class HelpScreen extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(color: colors.tint(color), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: color),
+                  child: Icon(icon, color: context.kColors.ink(color)),
                 ),
                 const SizedBox(height: 12),
                 Text(title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
@@ -82,7 +82,7 @@ class HelpScreen extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: AppColors.primary, size: 22),
+              Icon(icon, color: context.kColors.ink(AppColors.primary), size: 22),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

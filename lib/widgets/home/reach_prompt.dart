@@ -41,7 +41,7 @@ class _ReachPromptHostState extends State<ReachPromptHost> {
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          icon: const Icon(Icons.auto_stories, color: AppColors.primary, size: 36),
+          icon: Icon(Icons.auto_stories, color: context.kColors.ink(AppColors.primary), size: 36),
           title: Text('وصلت إلى سورة ${surah.arabicName}'),
           content: Text(
             'ذكرت أنك تحفظ منها ${ArabicNumbers.formatVerseCount(known)}. '

@@ -83,7 +83,7 @@ class _MainScreenState extends State<MainScreen> {
         ),
         floatingActionButton: FloatingActionButton(
           tooltip: 'تسجيل جلسة',
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.fill(AppColors.primary),
           foregroundColor: Colors.white,
           onPressed: () {
             // Pre-fill with the first pending task of today, else the next new set.

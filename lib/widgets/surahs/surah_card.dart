@@ -57,14 +57,14 @@ class SurahCard extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: surah.isMemorized ? AppColors.primary : colors.tint(AppColors.primary),
+                      color: surah.isMemorized ? AppColors.fill(AppColors.primary) : colors.tint(AppColors.primary),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
                       child: Text(
                         ArabicNumbers.toArabicDigits(surah.id),
                         style: text.titleMedium?.copyWith(
-                          color: surah.isMemorized ? Colors.white : AppColors.primary,
+                          color: surah.isMemorized ? Colors.white : colors.ink(AppColors.primary),
                           fontWeight: FontWeight.bold,
                         ),
                       ),

@@ -175,7 +175,7 @@ class _ResultTile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-                child: Icon(icon, color: color, size: 20),
+                child: Icon(icon, color: context.kColors.ink(color), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(

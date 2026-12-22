@@ -198,7 +198,7 @@ class SettingsWeekdays extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             summary(value),
-            style: text.bodySmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+            style: text.bodySmall?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -225,7 +225,7 @@ class _DayToggle extends StatelessWidget {
       child: Tooltip(
         message: name,
         child: Material(
-          color: selected ? AppColors.primary : colors.subtleFill,
+          color: selected ? AppColors.fill(AppColors.primary) : colors.subtleFill,
           shape: CircleBorder(side: BorderSide(color: selected ? AppColors.primary : colors.border)),
           child: InkWell(
             customBorder: const CircleBorder(),
@@ -269,7 +269,7 @@ class _StepButton extends StatelessWidget {
     final bg = !enabled
         ? colors.subtleFill
         : primary
-            ? AppColors.primary
+            ? AppColors.fill(AppColors.primary)
             : colors.subtleFill;
     final fg = !enabled
         ? colors.textTertiary

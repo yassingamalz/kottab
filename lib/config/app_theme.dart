@@ -19,7 +19,8 @@ class AppTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       brightness: brightness,
-      primary: AppColors.primary,
+      primary: dark ? k.ink(AppColors.primary) : AppColors.fill(AppColors.primary),
+      onPrimary: dark ? k.background : Colors.white,
       secondary: AppColors.blue,
       tertiary: AppColors.purple,
       surface: k.card,
@@ -79,7 +80,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.fill(AppColors.primary),
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
@@ -89,7 +90,7 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.fill(AppColors.primary),
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -98,7 +99,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: k.ink(AppColors.primary),
           side: const BorderSide(color: AppColors.primary),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -107,7 +108,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: k.ink(AppColors.primary),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w500),
@@ -122,12 +123,12 @@ class AppTheme {
             fontFamily: fontFamily,
             fontSize: 12,
             fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
-            color: states.contains(WidgetState.selected) ? AppColors.primary : k.textSecondary,
+            color: states.contains(WidgetState.selected) ? k.ink(AppColors.primary) : k.textSecondary,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
-            color: states.contains(WidgetState.selected) ? AppColors.primary : k.textSecondary,
+            color: states.contains(WidgetState.selected) ? k.ink(AppColors.primary) : k.textSecondary,
           ),
         ),
       ),
@@ -151,11 +152,11 @@ class AppTheme {
         circularTrackColor: k.subtleFill,
       ),
       dividerTheme: DividerThemeData(color: k.divider, thickness: 1, space: 1),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.fill(AppColors.primary),
         foregroundColor: Colors.white,
         elevation: 2,
-        shape: CircleBorder(),
+        shape: const CircleBorder(),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

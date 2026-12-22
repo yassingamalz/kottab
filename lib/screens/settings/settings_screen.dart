@@ -40,7 +40,7 @@ class SettingsScreen extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: colors.tint(color), shape: BoxShape.circle),
-                child: Icon(icon, color: color, size: 22),
+                child: Icon(icon, color: context.kColors.ink(color), size: 22),
               ),
               const SizedBox(width: 14),
               Expanded(

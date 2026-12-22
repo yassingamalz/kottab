@@ -36,7 +36,7 @@ class AchievementsScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.emoji_events, color: AppColors.amber, size: 32),
+                  Icon(Icons.emoji_events, color: context.kColors.ink(AppColors.amber), size: 32),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -99,7 +99,7 @@ class _Section extends StatelessWidget {
                             ? 'فُتح ${DateFormatter.formatArabicDateWithYear(a.unlockedAt!)}'
                             : 'التقدم: ${ArabicNumbers.formatPercentage(a.progress)}',
                         style: text.labelSmall?.copyWith(
-                          color: a.isUnlocked ? AppColors.amber : colors.textTertiary,
+                          color: a.isUnlocked ? colors.ink(AppColors.amber) : colors.textTertiary,
                         ),
                       ),
                     ],

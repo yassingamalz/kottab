@@ -49,7 +49,7 @@ class ScheduleScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                     child: Row(
                       children: [
-                        const Icon(Icons.tune, color: AppColors.primary),
+                        Icon(Icons.tune, color: context.kColors.ink(AppColors.primary)),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text('إعدادات الخوارزمية',
@@ -109,7 +109,7 @@ class ScheduleScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('كيف يعمل الجدول؟',
-                      style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: AppColors.secondary)),
+                      style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: context.kColors.ink(AppColors.secondary))),
                   const SizedBox(height: 8),
                   Text(
                     '• حفظ جديد: مقدار اليوم بترتيب المصحف، في أيام الحفظ التي تختارها.\n'

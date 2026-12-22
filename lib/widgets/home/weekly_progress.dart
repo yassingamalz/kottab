@@ -78,7 +78,7 @@ class _DayRing extends StatelessWidget {
           size: 40,
           strokeWidth: 4,
           child: hasActivity && day.progress >= 1.0
-              ? Icon(Icons.check, size: 16, color: isToday ? AppColors.primary : AppColors.secondary)
+              ? Icon(Icons.check, size: 16, color: colors.ink(isToday ? AppColors.primary : AppColors.secondary))
               : null,
         ),
         const SizedBox(height: 6),
@@ -87,7 +87,7 @@ class _DayRing extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-            color: isToday ? AppColors.primary : colors.textSecondary,
+            color: isToday ? colors.ink(AppColors.primary) : colors.textSecondary,
           ),
         ),
       ],
