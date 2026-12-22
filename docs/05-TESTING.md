@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:45 +271: All tests passed!
+00:45 +276: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -39,6 +39,7 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | UI | `test/widgets/prior_wizard_test.dart` | 7 | A missing amount is asked for, one-set surahs, Back through the wizard and onboarding, every surah name in full at 1× and 1.3×, first-pass length |
 | UI | `test/widgets/art_test.dart` | 1 | Every picture named in `Art` exists and every file in `assets/art` is used |
 | Platform | `test/widgets/notification_icon_test.dart` | 1 | The notification drawable exists and is kept by the shrinker |
+| Platform | `test/widgets/launcher_icon_test.dart` | 5 | At every density the drawing stays inside the part of the launcher icon every phone shows |
 | **Integration** | `test/integration/unreadable_data_test.dart` | 11 | A truncated document (each kind), one damaged set, storage that does not open: the error screen, untouched originals, the kept copy; retry, import, share, continue |
 | **Integration** | `test/integration/everyday_flows_test.dart` | 15 | Wizard search in Arabic digits and without hamza, search history after a reset, name and pace in onboarding, 320×568 and 360×640 with the keyboard open, split screen |
 | **Integration** | `test/integration/mistakes_flow_test.dart` | 7 | Real taps on the drawn words: word, letter with two mistakes, replaced word, forgotten part, whole ayah, free text; followed over days until corrected and deleted; covered text; ignoring the feature changes nothing; the longest ayah and word at 1.3×, light and dark; TalkBack labels |
