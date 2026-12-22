@@ -154,8 +154,7 @@ class _DataSettingsState extends State<DataSettings> {
               ),
               _busy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(
-                      Icons.chevron_left,
+                  : ForwardChevron(
                       color: isDestructive ? Theme.of(context).colorScheme.error.withOpacity(0.7) : colors.textTertiary,
                     ),
             ],

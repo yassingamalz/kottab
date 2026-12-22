@@ -9,6 +9,7 @@ import 'package:kottab/screens/settings/notification_settings.dart';
 import 'package:kottab/services/prior_knowledge_service.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -59,7 +60,7 @@ class SettingsScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left, color: colors.textTertiary),
+              const ForwardChevron(),
             ],
           ),
         ),

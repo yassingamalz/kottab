@@ -4,6 +4,7 @@ import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
 import 'package:kottab/widgets/shared/custom_switch.dart';
+import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:provider/provider.dart';
 
 class NotificationSettings extends StatelessWidget {
@@ -90,7 +91,7 @@ class NotificationSettings extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_left, color: isEnabled ? colors.textTertiary : colors.textTertiary.withOpacity(0.5)),
+              ForwardChevron(color: isEnabled ? colors.textTertiary : colors.textTertiary.withOpacity(0.5)),
             ],
           ),
         ),

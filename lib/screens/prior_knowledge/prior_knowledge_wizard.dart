@@ -193,7 +193,7 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
           scrolledUnderElevation: 0,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_forward),
+            icon: const BackButtonIcon(),
             onPressed: _saving ? null : _back,
             tooltip: 'الرجوع',
             style: IconButton.styleFrom(
@@ -303,7 +303,7 @@ class _PriorKnowledgeWizardState extends State<PriorKnowledgeWizard> {
                           Text(action, style: text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
                           if (_step != _Step.summary) ...[
                             const SizedBox(width: 8),
-                            const Icon(Icons.arrow_back, size: 20),
+                            const Icon(Icons.arrow_forward, size: 20),
                           ] else ...[
                             const SizedBox(width: 8),
                             const Icon(Icons.check_circle, size: 20),
