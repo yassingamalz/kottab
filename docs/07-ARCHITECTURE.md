@@ -28,17 +28,19 @@ lib/
 ├── data/
 │   ├── quran_data.dart        114 surahs, Hafs ayah counts, rubʿ-aligned verse-set division (887 sets), range
 │   │                          snapping, remap of stored ids from an older division
+│   ├── quran_text.dart        the Tanzil text, read on first use; words, letters (§ 7.8)
 │   ├── quran_divisions.dart   240 rubʿ al-ḥizb starts (Tanzil metadata, CC-BY): juz/ḥizb/rubʿ lookups
 │   └── app_repository.dart    SharedPreferences JSON documents, damaged-document copies, recoverable import,
 │                              legacy migration, export/import document
 ├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationSession (log), AppSettings
-│                              (pace unit, haptics), PriorKnowledge, User + DailyProgress, DailyPlan/PlannedTask,
+│                              (pace unit, haptics), PriorKnowledge, Mistake (spot, kind, history), User + DailyProgress, DailyPlan/PlannedTask,
 │                              Statistics (derived), Achievement, SessionType
 ├── services/
 │   ├── memorization_rules.dart  pure state transitions for one set (graduation streak, lapse, SM-2)
 │   ├── scheduler.dart           pure planning: window (ayat or quarters), memorization days, three lanes,
 │   │                            task ranges, pace target, repeat queue, 7-day projection
 │   ├── prior_knowledge_service.dart  wizard answers → set state (known sets, window seed, staggered old lane)
+│   ├── mistake_wording.dart     mistakes in words, suggested kinds per letter
 │   ├── statistics_service.dart  totals, streaks, days active, weekday pattern from the session log
 │   ├── achievement_service.dart 13 rule-based achievements with stable unlock dates
 │   ├── notification_service.dart daily reminder + achievement toasts (flutter_local_notifications)
@@ -141,11 +143,12 @@ quality and re-plan.
 | Key | Content |
 |-----|---------|
 | `kottab.v1.user` | `User`: id, name, createdAt, `dailyProgress[]` snapshots (tasksDone/tasksTotal/versesCovered per day); a day skipped after the last activity gets a `0/N` snapshot on the next day change (`AppStore._recordMissedDays`, last 14 days), so the weekly summary counts its planned tasks |
-| `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, paceUnit (`ayat` \| `rub`), rubPerDay, memorizationDays (weekday list; missing = every day), reviewWindowVerses, reviewWindowRubs, oldReviewCycleDays, themeMode, notification toggles, reminder time, hapticsEnabled |
+| `kottab.v1.settings` | `AppSettings`: dailyVerseTarget, paceUnit (`ayat` \| `rub`), rubPerDay, memorizationDays (weekday list; missing = every day), reviewWindowVerses, reviewWindowRubs, oldReviewCycleDays, themeMode, notification toggles, reminder time, hapticsEnabled, ayatHidden |
 | `kottab.v1.sets` | map id → `VerseSet` JSON, **started sets only** (`prior: true` on prior-knowledge sets); ids of an older division are remapped on load |
 | `kottab.v1.prior_knowledge` | `PriorKnowledge`: surah → last known ayah, updatedAt, reach decisions per surah, repeat queue + queuedAt |
 | `kottab.v1.sessions` | append-only `MemorizationSession[]`, capped at 5 000 |
 | `kottab.v1.achievements` | id → unlock date |
+| `kottab.v1.mistakes` | `{version, text, items[]}`: `Mistake` = surah, ayah, word?, letter?, endAyah?, endWord?, kind, note?, history (`"2026-09-13x"` happened, `"…v"` correct); `text` names the version of the Quran text whose words are counted |
 | `kottab.v1.search_history` | last 10 queries |
 | `kottab.v1.pending_import` | a backup being restored, whole; only there while an import is running |
 | `kottab.unreadable.<key>` | raw text of each damaged document found under `<key>` (list); removed by «إعادة تعيين البيانات» |
@@ -156,7 +159,7 @@ Legacy pre-1.0 keys (`user_data`, `memorized_sets`, `in_progress_sets`, `progres
 in progress with a proportional streak, settings mapped; sessions cannot be reconstructed.
 
 Backup document: `{app: "kottab", format: 1, exportedAt, user, settings, sets, sessions, achievements,
-priorKnowledge}` (older backups without `priorKnowledge` import as "none"). Import validates
+priorKnowledge, mistakes}` (older backups without `priorKnowledge` or `mistakes` import as "none"). Import validates
 `app`/`format`, replaces everything, and re-syncs the reminder.
 
 **Unreadable data.** When a document, or one set, session or unlock date in it, cannot be read,
@@ -230,3 +233,28 @@ bump `version:` in `pubspec.yaml`, then `flutter build appbundle`.
 ## 7.7 Open items
 
 See [04-WHAT-IS-MISSING.md](04-WHAT-IS-MISSING.md) § "Still open" for the maintained list.
+
+## 7.8 Recitation mistakes (decisions in docs/08 § 8.9)
+
+**The text.** `assets/quran/quran-uthmani.txt` is the Tanzil file, untouched (`-text` in `.gitattributes`).
+Nobody edits it; `quran_text_test.dart` holds its checksum. `QuranText` splits it at the spaces into tokens
+(pause marks, ۞ and ۩ are not words), takes the basmala off ayah 1 of 112 surahs, and cuts words into
+letters with their marks. `Passage` paints it as one running paragraph per verse set, marks behind it.
+
+**A mistake** is a place plus a kind. The place is a whole ayah, a word, a letter, or a part from one word to
+another (a forgotten part is *one* mistake). Two kinds in one place are two mistakes.
+
+- One entry a day per mistake: it happened, or it was read correctly. The last answer of the day counts.
+- State, always computed: `fresh` (happened on one day) · `repeating` (on two or more) · `improving` (one or
+  two correct days since) · `corrected` (three correct days since it last happened). If it happens again it
+  reopens with its history.
+- `isDueOn(day)`: it was open when the day began. Those are asked about after «إنهاء». No answer, or a
+  session recorded without opening the ayat, writes nothing: silence is not a correct reading.
+- Marks are saved at once by `AppStore.markMistake`/`answerMistake`, not with the session: nothing is lost
+  when the app is killed or the sheet cancelled, and the ayat can be opened without recording.
+- They change neither the quality, the plan nor graduation. The session sheet only shows their number.
+- Never rename a `MistakeKind`: its name is what is stored. Unknown ones are kept and shown as «خطأ».
+
+**Ways in**: session sheet → «الآيات والأخطاء» → `RecitationScreen` → `MistakeSheet` / «إنهاء» →
+`EarlierMistakesScreen`; statistics → «مواضع الضعف» (`WeakSpotsScreen`); the disc on a task card counts
+its open mistakes. A word-level kind closes the sheet (two taps a mistake); for a letter it stays open.

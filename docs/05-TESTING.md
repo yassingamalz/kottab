@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:45 +209: All tests passed!
+00:45 +242: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -30,20 +30,23 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | **Integration** | `test/integration/settings_flow_test.dart` | 5 | Dark mode from the drawer (all tabs, survives relaunch), name dialog updates greeting and drawer, reset with confirm/cancel then the app is like new, window stepper changes today's and tomorrow's reviews on screen, search → surah opens the Surahs tab on that surah / set opens the modal / history |
 | **Integration** | `test/integration/prior_knowledge_flow_test.dart` | 5 | The onboarding question («لا» keeps Al-Fatiha first); «نعم» → the four wizard steps through the screens (pick, move to «جزئيًا», up to 205 → 202, summary) → day-one plan and recordings (the seed as one task), Surahs tab, relaunch; reaching Āl ʿImrān asks once (the popup names the review-group size) and «راجع أولًا» queues it (relaunch, next day); «تابع» skips; the settings entry reopens pre-filled and a correction applies |
 | Engine | `test/engine/dst_test.dart` | 6 | Calendar days across a clock change: streaks, due dates, week projection, «اليوم/غدًا». Only meaningful in a zone that changes its clocks: CI runs `test/engine` again with `TZ=Europe/Rome` and `TZ=Africa/Cairo` and `EXPECT_DST=1` |
-| Engine | `test/engine/import_recovery_test.dart` | 8 | Import killed, or refused by the device, while writing the user, the sets or the sessions: afterwards the data is all new or all old; an unusable file changes nothing; nothing stays pending |
+| Engine | `test/engine/import_recovery_test.dart` | 10 | Import killed, or refused by the device, while writing the user, the sets, the sessions or the mistakes: afterwards the data is all new or all old; an unusable file changes nothing; nothing stays pending |
 | Engine | `test/engine/wording_test.dart` | 3 | Spelling of الانفطار/الانشقاق, count forms (last two digits, dual, genitive) |
 | Engine | `test/engine/review_rules_test.dart` | 14 | The rules of docs/08 § 8.8: same-day repeats worth a quarter, SM-2 one step a day; the real daily amount; the first pass over 30 juz in the chosen days, stored, re-spread only when changed; the daily cap: never reached without a break, backlog gone within ten days after 14 off, the plan fixed while recording |
+| Engine | `test/engine/quran_text_test.dart` | 6 | The Quran text: checksum of every character, notice, ayah counts, what is shown equals the file, basmalas, letters join back to every word, a glyph for every sign |
+| Engine | `test/engine/mistakes_test.dart` | 15 | States day by day, one entry a day, taking back, clock change; parts and replaced words; restart, backup, damaged document, unknown kinds; plan untouched; suggestions and names for every letter of the Quran |
 | UI | `test/widgets/prior_wizard_test.dart` | 7 | A missing amount is asked for, one-set surahs, Back through the wizard and onboarding, every surah name in full at 1× and 1.3×, first-pass length |
 | UI | `test/widgets/art_test.dart` | 1 | Every picture named in `Art` exists and every file in `assets/art` is used |
 | Platform | `test/widgets/notification_icon_test.dart` | 1 | The notification drawable exists and is kept by the shrinker |
 | **Integration** | `test/integration/unreadable_data_test.dart` | 11 | A truncated document (each kind), one damaged set, storage that does not open: the error screen, untouched originals, the kept copy; retry, import, share, continue |
+| **Integration** | `test/integration/mistakes_flow_test.dart` | 7 | Real taps on the drawn words: word, letter with two mistakes, replaced word, forgotten part, whole ayah, free text; followed over days until corrected and deleted; covered text; ignoring the feature changes nothing; the longest ayah and word at 1.3×, light and dark; TalkBack labels |
 | **Integration** | `test/integration/notification_permission_test.dart` | 2 | The system question comes once, at the end of onboarding; after a refusal the settings show off + banner and follow the system when the user returns |
 | Accessibility | `test/widgets/contrast_test.dart` | 6 | Palette (`ink`, `fill`, greys) and every label on every screen, light and dark: 4.5:1 for text, 3:1 for icons |
 | Accessibility | `test/widgets/custom_switch_test.dart` | 3 | The settings switch: name, on/off and disabled state for TalkBack, 48 px touch height |
 | UI | `test/widgets/rtl_arrows_test.dart` | 2 | Row chevrons and wizard arrows point the right way |
 | UI | `test/widgets/fab_overlap_test.dart` | 5 | The + button hides while scrolling down and never covers a day ring, five sizes and text scales |
 | **Golden** | `test/golden/walkthrough_golden_test.dart` | 1 (19 images) | The phone screenshots, generated: the home screen every morning and evening of the nine days, full page, at the phone's 1.25× font size, plus the modal for the first old review |
-| **Golden** | `test/golden/screens_golden_test.dart` | 12 (40 images) | Every screen at 360×640: the four tabs, the modal (top and bottom, pre-filled with a two-set task), the drawer — light and dark; the four tabs as full pages at 1.3× (the schedule tab with the weekday toggles); home when the day is done; onboarding (tutorial, name, pace in both units with the memorization days, prior-knowledge question); the four wizard steps; settings, appearance, notifications, data; achievements, activity history, week detail; search (empty, results); help, FAQ, about |
+| **Golden** | `test/golden/screens_golden_test.dart` | 15 (67 images) | Every screen at 360×640: the four tabs, the modal (top and bottom, pre-filled with a two-set task), the drawer — light and dark; the four tabs as full pages at 1.3× (the schedule tab with the weekday toggles); home when the day is done; onboarding (tutorial, name, pace in both units with the memorization days, prior-knowledge question); the four wizard steps; settings, appearance, notifications, data; achievements, activity history, week detail; search (empty, results); help, FAQ, about; the nine pages of recitation mistakes, light, dark and 1.3× |
 
 Test doubles: `SharedPreferences.setMockInitialValues({})` for storage, an injected clock
 (`AppStore(clock: () => now)`) for day changes, subclassed `NotificationService` / `BackupService`
@@ -147,4 +150,5 @@ Only what the suite cannot reach: plugins and the OS.
 3. Data → export → share sheet opens, file `kottab-backup-YYYYMMDD.json` is produced.
 4. Data → import the file → progress is back (validation and replacement are tested; the picker is not).
 5. Help → "تواصل معنا" and About → project link open the browser.
-6. Kill and relaunch the app → nothing is lost; change the date across midnight while the app is in the background → resume shows the new day's plan (tested; confirm once on the OS).
+6. Open the ayat of a session: mark words and letters with the thumb, compare the drawing of a few pages with a printed muṣḥaf.
+7. Kill and relaunch the app → nothing is lost; change the date across midnight while the app is in the background → resume shows the new day's plan (tested; confirm once on the OS).

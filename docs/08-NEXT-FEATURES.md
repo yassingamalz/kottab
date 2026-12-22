@@ -245,3 +245,30 @@ right after it.
 - Count forms follow the last two digits («٢٠٩ آيات», «٠ من مهمة واحدة»).
 - White notification icon; the + button leaves while scrolling down; the technical chips and the drawer
   entries that repeat the bottom tabs are gone.
+
+## 8.9 Recitation mistakes (decided and built 2026-12-22)
+
+Asked for by the owner: mark the word or letter where a mistake happened, pick the mistake from a list with
+free text always possible, and see at the next repetition whether it came back or is corrected. The design as
+built is docs/07 § 7.8.
+
+| Question | Decision |
+|---|---|
+| Quran text in the app? | **Yes**, the Tanzil Uthmani text (Ḥafṣ, 1.1), verbatim, in Amiri; this reverses the earlier choice of no text |
+| When is a mistake corrected? | After **3 correct repetitions on 3 different days** |
+| Influence on plan or quality? | **None**; only the number is shown |
+| "A letter can have 2 mistakes" | Two different kinds; how often each happened is written beside it |
+| Earlier mistakes not marked again | **Asked** after «إنهاء», with «الباقي صحيح» for all the rest |
+| Earlier marks before reciting | The number at once, the places when the text is uncovered («أخفِ النص») |
+| Also (owner, same day) | **A replaced word**, with what was said instead, and **a part forgotten as a whole** (first word → last word, or the number of an ayah) |
+
+The text was compared on 2026-12-22 with quran.com (same letters in all 6 236 ayat) and with a third-party
+copy of the King Fahd Complex data (same letters in 6 232; the other four differ in spacing or in how the
+hamza is encoded). Sukūn, madda and pause signs were not compared with the latter. The King Fahd font is not
+used: its notice asks for written approval.
+
+Taken without asking (say so if wrong): marks are kept per day and saved at once instead of with the
+session; a letter-for-letter kind was added; no label جلي/خفي; Amiri rather than Amiri Quran; no checksum
+at run time (Android already refuses a changed APK), only in the tests.
+
+Later, if missed: a suggested quality, sharing the weak spots with a teacher.

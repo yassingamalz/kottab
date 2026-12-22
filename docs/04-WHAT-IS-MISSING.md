@@ -49,7 +49,7 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 
 | Feature | Status |
 |---------|:------:|
-| Quran text inside the app | ⬜ not started (needs a text source + Uthmani font; out of the agreed scope) |
+| Quran text inside the app | ✅ for marking mistakes only (Tanzil text in Amiri, docs/08 § 8.9); no muṣḥaf pages |
 | Audio recitation | ⬜ |
 | Custom set boundaries (merge/split) | ⬜ |
 | Khatmah goals / multiple plans | ⬜ |
@@ -101,5 +101,7 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 6. ~~**Golden tests and provider unit tests**~~ — done 2026-09-12; they found and fixed six UI defects
    (05 § 5.4). Open: confirm the Windows CI golden job matches the owner's PC (it is informational
    until then). The goldens changed by the 2026-12-22 fixes must be regenerated on Windows.
-7. **Phase 3 features** (Quran text, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
+7. **Mistakes (docs/08 § 8.9), before a release:** someone who knows the Quran compares sample pages with a
+   printed muṣḥaf; a teacher reads the list of kinds and the suggestions per letter.
+8. **Phase 3 features** (muṣḥaf pages, audio, custom sets, goals, i18n, widget) — product decisions, not defects.
 8. **Legacy data** — a pre-1.0 install migrates status but has no session history (by design; documented).
