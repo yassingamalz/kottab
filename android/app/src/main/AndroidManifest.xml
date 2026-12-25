@@ -4,8 +4,12 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
 
+    <!-- Android's own backup stays on (owner's decision, 2026-12-25): a new
+         phone brings the progress back. The privacy text in about_screen.dart
+         says so; change both together. -->
     <application
         android:label="كتّاب"
+        android:allowBackup="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
