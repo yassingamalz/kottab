@@ -3,6 +3,7 @@ import 'package:kottab/config/art.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/settings_provider.dart';
+import 'package:kottab/screens/plan/plan_screen.dart';
 import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
 import 'package:kottab/screens/settings/appearance_settings.dart';
 import 'package:kottab/screens/settings/data_settings.dart';
@@ -88,6 +89,13 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
                     tile(
+                      art: Art.gauge,
+                      title: 'خطة الحفظ',
+                      subtitle: 'المقدار والأيام والترتيب',
+                      onTap: () => PlanScreen.open(context),
+                    ),
+                    Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
+                    tile(
                       art: Art.quranCheck,
                       title: 'ما أحفظه بالفعل',
                       subtitle: prior.isEmpty
@@ -145,12 +153,6 @@ class SettingsScreen extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 32),
-            Text(
-              'إعدادات خطة الحفظ موجودة في تبويب الجدول.',
-              textAlign: TextAlign.center,
-              style: text.bodySmall?.copyWith(color: colors.textTertiary),
             ),
           ],
         ),

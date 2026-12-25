@@ -9,6 +9,7 @@ import 'package:kottab/screens/achievements_screen.dart';
 import 'package:kottab/screens/activity_detail_screen.dart';
 import 'package:kottab/screens/weekly_detail_screen.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
+import 'package:kottab/widgets/plan/station_sheet.dart';
 import 'package:kottab/widgets/home/achievement_row.dart';
 import 'package:kottab/widgets/home/activity_timeline.dart';
 import 'package:kottab/widgets/home/hero_section.dart';
@@ -45,6 +46,7 @@ class HomeScreen extends StatelessWidget {
               today: now,
             ),
             const SizedBox(height: 8),
+            if (context.watch<AppStore>().settings.newPaused) const PausedCard(),
             TodayFocus(
               plan: plan,
               tomorrow: schedule.tomorrowPlan,

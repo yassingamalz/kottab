@@ -91,6 +91,22 @@ class ArabicNumbers {
   static String formatWordCount(int n) =>
       _count(n, one: 'كلمة واحدة', two: 'كلمتان', few: 'كلمات', many: 'كلمة');
 
+  /// A length of time as an estimate, coarser the further away it is: days up
+  /// to two weeks, then weeks, months, and half years. «نحو ٣ أسابيع»,
+  /// «نحو سنتين ونصف».
+  static String formatEstimate(int days) {
+    String about(int n, String one, String two, String few, String many) =>
+        'نحو ${_count(n, one: one, two: two, few: few, many: many)}';
+    if (days <= 1) return 'يوم واحد';
+    if (days <= 14) return about(days, 'يوم', 'يومين', 'أيام', 'يومًا');
+    if (days <= 60) return about((days / 7).round(), 'أسبوع', 'أسبوعين', 'أسابيع', 'أسبوعًا');
+    final months = (days / 30.44).round();
+    if (months < 12) return about(months, 'شهر', 'شهرين', 'أشهر', 'شهرًا');
+    final halves = (days / 182.6).round();
+    final years = about(halves ~/ 2, 'سنة', 'سنتين', 'سنوات', 'سنة');
+    return halves.isOdd ? '$years ونصف' : years;
+  }
+
   /// How often, after a verb: "مرة واحدة", "مرتين", "٣ مرات", "١١ مرة".
   static String formatTimes(int n) =>
       _count(n, one: 'مرة واحدة', two: 'مرتين', few: 'مرات', many: 'مرة');

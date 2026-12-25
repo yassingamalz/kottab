@@ -71,8 +71,7 @@ class _KottabAppState extends State<KottabApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !widget.store.isLoaded) return;
-    widget.store.refreshIfDayChanged();
-    _settings.initNotifications().then((_) => _settings.refreshPermission());
+    widget.store.refreshIfDayChanged().then((_) => _settings.onResume());
   }
 
   @override

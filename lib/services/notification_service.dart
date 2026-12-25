@@ -1,18 +1,24 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:kottab/services/reminder_planner.dart';
 import 'package:kottab/utils/app_logger.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Local notifications: a daily reminder at a fixed time and one-off
+/// Local notifications: the reminders of the coming days and one-off
 /// achievement toasts. Safe to call on platforms without support — every
 /// method degrades to a no-op after logging.
 class NotificationService {
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
-  static const int dailyReminderId = 1;
+  /// The reminder of the first builds, repeated every day whatever was done.
+  static const int legacyReminderId = 1;
+  static const int weeklyReminderId = 2;
+
+  /// One id per day, reused after [_reminderSlots] days.
+  static const int reminderBaseId = 10;
+  static const int _reminderSlots = 28;
   static const int achievementBaseId = 100;
 
   static const String _reminderChannelId = 'daily_reminder';
@@ -29,12 +35,7 @@ class NotificationService {
     _initialized = true;
     try {
       tzdata.initializeTimeZones();
-      try {
-        final info = await FlutterTimezone.getLocalTimezone();
-        tz.setLocalLocation(tz.getLocation(info.identifier));
-      } catch (e) {
-        AppLogger.d('Local timezone unavailable, using UTC ($e)', tag: 'notifications');
-      }
+      await _readTimezone();
       const settings = InitializationSettings(
         android: AndroidInitializationSettings('@drawable/ic_stat_kottab'),
         iOS: DarwinInitializationSettings(),
@@ -43,6 +44,15 @@ class NotificationService {
     } catch (e, st) {
       AppLogger.e('Notification init failed', error: e, stackTrace: st);
       _available = false;
+    }
+  }
+
+  Future<void> _readTimezone() async {
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+    } catch (e) {
+      AppLogger.d('Local timezone unavailable, using UTC ($e)', tag: 'notifications');
     }
   }
 
@@ -85,42 +95,115 @@ class NotificationService {
     }
   }
 
-  /// (Re)schedules the repeating daily reminder at [time].
-  Future<void> scheduleDailyReminder(TimeOfDay time) async {
+  /// The id of the reminder of [day].
+  static int reminderId(DateTime day) =>
+      reminderBaseId +
+      DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
+          Duration.millisecondsPerDay %
+          _reminderSlots;
+
+  static bool _isReminder(int id) =>
+      id == weeklyReminderId || (id >= reminderBaseId && id < reminderBaseId + _reminderSlots);
+
+  /// What the system holds, by id; null until the first call, which asks it.
+  Map<int, Reminder>? _held;
+  Future<void> _queue = Future.value();
+
+  /// Makes the system hold exactly [schedule]: writes what changed, cancels
+  /// the rest, and takes down a reminder on screen that no longer applies.
+  /// [everything] writes all of it again, for when the clock or the time zone
+  /// may have changed outside the app.
+  Future<void> syncReminders(ReminderSchedule schedule, {bool everything = false}) =>
+      _queue = _queue.then((_) => _sync(schedule, everything));
+
+  Future<void> _sync(ReminderSchedule schedule, bool everything) async {
     if (!_available) return;
     try {
-      await _plugin.cancel(dailyReminderId);
-      await _plugin.zonedSchedule(
-        dailyReminderId,
-        'كتّاب — موعد الحفظ',
-        'حان وقت وردك اليومي من الحفظ والمراجعة',
-        _nextInstance(time),
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            _reminderChannelId,
-            'التذكير اليومي',
-            channelDescription: 'تذكير يومي بموعد الحفظ والمراجعة',
-            importance: Importance.high,
-            priority: Priority.high,
-          ),
-          iOS: DarwinNotificationDetails(),
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
+      if (everything) await _readTimezone();
+      final held = everything ? null : _held;
+      _held = null; // unknown until all of this went through
+      final weekly = schedule.weekly;
+      final wanted = {
+        for (final r in schedule.days) reminderId(r.at): r,
+        if (weekly != null) weeklyReminderId: weekly,
+      };
+      if (held == null) await _plugin.cancel(legacyReminderId);
+      final known = held?.keys ??
+          {
+            for (final n in await _plugin.pendingNotificationRequests()) n.id,
+            for (final n in await _shown()) n.id!,
+          }.where(_isReminder);
+      for (final id in known) {
+        if (!wanted.containsKey(id)) await _plugin.cancel(id);
+      }
+      for (final MapEntry(key: id, value: reminder) in wanted.entries) {
+        if (held?[id] == reminder) continue;
+        final at = _local(reminder.at);
+        if (id == weeklyReminderId) {
+          await _plugin.zonedSchedule(id, reminder.title, reminder.body, at, _reminderDetails(),
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime);
+        } else if (at.isAfter(tz.TZDateTime.now(tz.local))) {
+          await _plugin.zonedSchedule(
+              id, reminder.title, reminder.body, at, _reminderDetails(timeout: _untilMidnight(at)),
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: '${reminder.at}');
+        } else {
+          await _refreshPast(id, reminder);
+        }
+      }
+      _held = wanted;
     } catch (e, st) {
-      AppLogger.e('Scheduling reminder failed', error: e, stackTrace: st);
+      AppLogger.e('Scheduling reminders failed', error: e, stackTrace: st);
     }
   }
 
-  Future<void> cancelDailyReminder() async {
-    if (!_available) return;
+  /// Today's time has passed. A reminder on screen follows what is left,
+  /// without a sound; one the user swiped away stays away. One still waiting
+  /// is only right if it is this very one, running late (the system may take
+  /// some minutes): otherwise the time was moved, and it goes.
+  Future<void> _refreshPast(int id, Reminder reminder) async {
+    final waiting = (await _plugin.pendingNotificationRequests()).where((n) => n.id == id).firstOrNull;
+    if (waiting != null && waiting.payload == '${reminder.at}' && waiting.body == reminder.body) return;
+    final shown = (await _shown()).where((n) => n.id == id).firstOrNull;
+    if (waiting != null) await _plugin.cancel(id);
+    if (shown == null || (waiting == null && shown.body == reminder.body)) return;
+    await _plugin.show(id, reminder.title, reminder.body,
+        _reminderDetails(timeout: _untilMidnight(tz.TZDateTime.now(tz.local)), silent: true));
+  }
+
+  /// Notifications on screen; none where the system cannot tell.
+  Future<List<ActiveNotification>> _shown() async {
     try {
-      await _plugin.cancel(dailyReminderId);
+      return [for (final n in await _plugin.getActiveNotifications()) if (n.id != null) n];
     } catch (e) {
-      AppLogger.e('Cancelling reminder failed', error: e);
+      AppLogger.d('Active notifications unavailable ($e)', tag: 'notifications');
+      return const [];
     }
   }
+
+  static tz.TZDateTime _local(DateTime at) =>
+      tz.TZDateTime(tz.local, at.year, at.month, at.day, at.hour, at.minute);
+
+  /// The text says "today": it leaves the screen when the day is over, but
+  /// is up for an hour at least.
+  static Duration _untilMidnight(tz.TZDateTime from) {
+    final left = tz.TZDateTime(tz.local, from.year, from.month, from.day + 1).difference(from);
+    return left < const Duration(hours: 1) ? const Duration(hours: 1) : left;
+  }
+
+  static NotificationDetails _reminderDetails({Duration? timeout, bool silent = false}) => NotificationDetails(
+        android: AndroidNotificationDetails(
+          _reminderChannelId,
+          'التذكير اليومي',
+          channelDescription: 'تذكير بما بقي من ورد اليوم',
+          importance: Importance.high,
+          priority: Priority.high,
+          timeoutAfter: timeout?.inMilliseconds,
+          onlyAlertOnce: silent,
+          silent: silent,
+        ),
+        iOS: DarwinNotificationDetails(presentSound: !silent),
+      );
 
   Future<void> showAchievement(String title, String body) async {
     if (!_available) return;
@@ -143,22 +226,5 @@ class NotificationService {
     } catch (e) {
       AppLogger.e('Showing achievement failed', error: e);
     }
-  }
-
-  tz.TZDateTime _nextInstance(TimeOfDay time) {
-    final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      time.hour,
-      time.minute,
-    );
-    if (!scheduled.isAfter(now)) {
-      // The same wall-clock time tomorrow, also when the clocks change.
-      scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day + 1, time.hour, time.minute);
-    }
-    return scheduled;
   }
 }

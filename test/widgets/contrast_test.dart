@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kottab/config/app_colors.dart';
 import 'package:kottab/config/app_icons.dart';
 import 'package:kottab/models/mistake.dart';
+import 'package:kottab/models/session_type.dart';
 
 import '../support/app_harness.dart';
 import '../support/mistakes.dart';
@@ -205,6 +206,48 @@ void main() {
       await check('weak spots');
       await h.tapText('الفاتحة، الآية ٧ · مرتين');
       await check('weak spot');
+      expect(low, isEmpty, reason: low.join('\n'));
+    });
+
+    testWidgets('every label of the plan and the station, ${theme.name}', (tester) async {
+      final h = AppHarness(tester, start: Walkthrough.start)..device(size: const Size(360, 1600));
+      await h.launch(theme: theme);
+      final low = <String>[];
+      Future<void> check(String screen) async {
+        await h.settle();
+        low.addAll([for (final label in await lowContrast(tester)) '$screen: $label']);
+      }
+
+      Future<void> tap(String label) async {
+        await h.settle();
+        await tester.tap(find.text(label).first);
+      }
+
+      await h.store.applyPriorKnowledge({1: 7, 2: 277});
+      await h.store.recordSession(
+          surahId: 2, startVerse: 278, endVerse: 286, type: SessionType.newMemorization, quality: 0.9);
+      await check('station');
+      await tap('أكتفي بالمراجعة مؤقتًا');
+      await check('what to review');
+      await tap('أوقف الحفظ الجديد');
+      await check('home, new material stopped');
+      await h.openTab('الجدول');
+      await tap('خطة الحفظ');
+      await check('plan, stopped');
+      await tap('إيقاف الحفظ الجديد مؤقتًا');
+      await check('plan');
+      await tap('ترتيب الحفظ');
+      await check('order');
+      await tap('جزء عمّ أولًا');
+      await check('order, the thirtieth juz');
+      await tap('سور أختارها وأرتّبها');
+      await tap('٣. آل عمران');
+      await check('order, surahs');
+      for (var i = 0; i < 4; i++) {
+        h.nextDay();
+      }
+      await h.relaunch();
+      await check('home after days away');
       expect(low, isEmpty, reason: low.join('\n'));
     });
 

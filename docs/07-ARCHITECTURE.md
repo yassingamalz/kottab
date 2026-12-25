@@ -32,18 +32,20 @@ lib/
 │   ├── quran_divisions.dart   240 rubʿ al-ḥizb starts (Tanzil metadata, CC-BY): juz/ḥizb/rubʿ lookups
 │   └── app_repository.dart    SharedPreferences JSON documents, damaged-document copies, recoverable import,
 │                              legacy migration, export/import document
-├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationSession (log), AppSettings
+├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationOrder (docs/08 § 8.13), MemorizationSession (log), AppSettings
 │                              (pace unit, haptics), PriorKnowledge, Mistake (spot, kind, history), User + DailyProgress, DailyPlan/PlannedTask,
 │                              Statistics (derived), Achievement, SessionType
 ├── services/
 │   ├── memorization_rules.dart  pure state transitions for one set (graduation streak, lapse, SM-2)
 │   ├── scheduler.dart           pure planning: window (ayat or quarters), memorization days, three lanes,
 │   │                            task ranges, pace target, repeat queue, 7-day projection
+│   ├── forecast_service.dart, milestones.dart  when it would be finished, what was completed (docs/08 § 8.12)
 │   ├── prior_knowledge_service.dart  wizard answers → set state (known sets, window seed, staggered old lane)
 │   ├── mistake_wording.dart     mistakes in words, suggested kinds per letter
 │   ├── statistics_service.dart  totals, streaks, days active, weekday pattern from the session log
 │   ├── achievement_service.dart 13 rule-based achievements with stable unlock dates
-│   ├── notification_service.dart daily reminder + achievement toasts (flutter_local_notifications)
+│   ├── notification_service.dart holds the reminders the planner asks for + achievement toasts (flutter_local_notifications)
+│   ├── reminder_planner.dart    pure: on which days a reminder is due and what it says
 │   └── backup_service.dart      share-sheet export, file-picker import
 ├── providers/
 │   ├── app_store.dart         single source of truth: loads the snapshot, records sessions, recomputes
@@ -114,6 +116,7 @@ same day-based lane as the cards on screen (found on-device 2026-09-12, fixed th
   uneven now, so «١٠ آيات» is about 8–9 a day in Al-Baqarah). Ḥizb pace (`paceUnit = rub`): every
   not-started set that ends before the `rubPerDay`-th rubʿ marker after the day's first new set
   (`Scheduler.nextNewSetsToMarker`) — exactly to the marker, known sets in between simply skipped.
+  The order of the sets is `settings.newOrder` (docs/08 § 8.13), muṣḥaf order unless the user chose another.
   While a prior-knowledge repeat queue is active the new lane pauses.
 - *Recent*: window sets not started today; done when `lastReviewAt` is today.
 - *Old*: started sets outside the window whose due date (`nextReviewAt`, or last session + cycle
@@ -161,7 +164,7 @@ in progress with a proportional streak, settings mapped; sessions cannot be reco
 
 Backup document: `{app: "kottab", format: 1, exportedAt, user, settings, sets, sessions, achievements,
 priorKnowledge, mistakes}` (older backups without `priorKnowledge` or `mistakes` import as "none"). Import validates
-`app`/`format`, replaces everything, and re-syncs the reminder.
+`app`/`format`, replaces everything, and the reminders follow.
 
 **Unreadable data.** When a document, or one set, session or unlock date in it, cannot be read,
 `AppRepository.load` copies the raw text to `kottab.unreadable.*`, writes nothing else and throws
@@ -182,7 +185,12 @@ whether the device stored it; `saveAll` throws when one did not.
   flutter_local_notifications, adaptive launcher icons, `POST_NOTIFICATIONS` / boot receivers,
   `https` query for url_launcher. Release signing reads `android/key.properties` (git-ignored);
   without it release builds use the debug key.
-- Notifications: daily reminder uses `inexactAllowWhileIdle` (no exact-alarm permission; delivery
+- Reminders (docs/08 § 8.11): one dated notification for each of the next 14 days whose plan would have
+  something left, then one a week. `SettingsProvider` writes them again whenever the store has a new
+  `todayPlan` (session, settings, day, prior knowledge, import, reset) and on every resume; only what changed
+  goes to the system. The texts come from `AppStore.planIfUntouched(day)`. Ids: 10–37 by day, 2 weekly, 1 was
+  the repeating reminder of 1.0.0+1 and is always cancelled.
+- Notifications: reminders use `inexactAllowWhileIdle` (no exact-alarm permission; delivery
   may drift a few minutes on Android 12+). Permission is requested once at the end of onboarding
   and when the master toggle is turned on. `SettingsProvider.notificationsEnabled` is the setting *and*
   the system permission; the permission is re-read on every resume.

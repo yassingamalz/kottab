@@ -151,7 +151,7 @@ class NotificationSettings extends StatelessWidget {
                     Divider(height: 1, color: colors.border),
                     switchRow(
                       title: 'تذكير يومي',
-                      subtitle: 'تنبيه بوقت محدد لموعد الحفظ والمراجعة',
+                      subtitle: 'فقط إن بقي شيء من مهام اليوم',
                       value: settings.reminderEnabled,
                       onChanged: enabled ? settings.setReminderEnabled : null,
                     ),
@@ -182,7 +182,7 @@ class NotificationSettings extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             Text(
-              'إعدادات خطة الحفظ موجودة في تبويب الجدول.',
+              'لتغيير المقدار والأيام والترتيب افتح "خطة الحفظ".',
               style: text.bodySmall?.copyWith(color: colors.textTertiary),
               textAlign: TextAlign.center,
             ),

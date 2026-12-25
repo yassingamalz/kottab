@@ -39,7 +39,7 @@ void main() {
     final h = AppHarness(tester, start: Walkthrough.start)..device();
     await Walkthrough(h).fastForward(2);
     await h.openDrawerItem('الإعدادات');
-    expectAll(tester, find.byType(ListView), _Points.left, count: 5, where: 'settings');
+    expectAll(tester, find.byType(ListView), _Points.left, count: 6, where: 'settings');
     expectAll(tester, find.byType(AppBar), _Points.right, count: 1, where: 'settings back');
 
     await tester.tap(find.text('الإشعارات'));

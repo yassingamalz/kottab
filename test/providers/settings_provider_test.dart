@@ -47,6 +47,7 @@ void main() {
 
     test('a denied permission keeps the master toggle off', () async {
       final p = await provider();
+      await p.initNotifications();
       await p.setNotificationsEnabled(false);
       expect(notifications.calls.last, 'cancel');
       notifications.permissionGranted = false;
@@ -90,6 +91,7 @@ void main() {
 
     test('changing the time reschedules and persists', () async {
       final p = await provider();
+      await p.initNotifications();
       await p.setReminderTime(const TimeOfDay(hour: 6, minute: 30));
       expect(notifications.calls.last, 'schedule 6:30');
       final again = await provider();
@@ -179,6 +181,7 @@ void main() {
       // … and restore it on a fresh one.
       SharedPreferences.setMockInitialValues({});
       final target = await provider(picked: backup);
+      await target.initNotifications();
       await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.newMemorization, quality: 0.5);
       expect(await target.importData(), ImportOutcome.imported);
       expect(store.user.name, 'أحمد');
@@ -192,6 +195,7 @@ void main() {
 
     test('reset wipes progress and settings and restores the default reminder', () async {
       final p = await provider();
+      await p.initNotifications();
       await store.repository.setOnboardingDone(true);
       await store.recordSession(surahId: 1, startVerse: 1, endVerse: 7, type: SessionType.newMemorization, quality: 0.8);
       await p.setReminderTime(const TimeOfDay(hour: 5, minute: 0));

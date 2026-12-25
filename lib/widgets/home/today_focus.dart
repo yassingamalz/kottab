@@ -6,6 +6,7 @@ import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/services/milestones.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/mistakes/mistake_parts.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
@@ -45,6 +46,7 @@ class TodayFocus extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: 12),
+          if (!plan.isEmpty && context.watch<AppStore>().isBackAfterBreak) const _WelcomeBack(),
           if (plan.isEmpty)
             const _Message(
               art: Art.lantern,
@@ -52,10 +54,10 @@ class TodayFocus extends StatelessWidget {
               body: 'أتممت كل ما هو مقرر. يمكنك تسجيل أي جلسة من تبويب السور.',
             )
           else if (plan.isComplete) ...[
-            const _Message(
+            _Message(
               art: Art.trophy,
               title: 'مبارك! أكملت جميع مهام اليوم',
-              body: 'واصل التقدم غدًا للمزيد من حفظ القرآن الكريم',
+              body: _dayDone(context.watch<AppStore>()),
             ),
             if (tomorrow != null && !tomorrow!.isEmpty) _TomorrowPreview(plan: tomorrow!),
           ] else ...[
@@ -78,6 +80,52 @@ class TodayFocus extends StatelessWidget {
                 style: text.bodySmall?.copyWith(color: colors.textSecondary),
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Under the congratulation: what today completed, and how far the goal at
+/// hand is if the plan goes on like this.
+String _dayDone(AppStore store) {
+  final goal = store.currentGoal;
+  final days = goal == null ? null : store.forecast?.daysFor(goal);
+  final lines = [
+    if (_reachedToday(store) case final reached?) '$reached.',
+    if (days != null) 'إن سرت على خطتك تُتمّ ${goal!.label} في ${ArabicNumbers.formatEstimate(days)}.',
+  ];
+  return lines.isEmpty ? 'واصل التقدم غدًا للمزيد من حفظ القرآن الكريم' : lines.join('\n');
+}
+
+String? _reachedToday(AppStore store) {
+  final reached = store.milestonesToday;
+  if (reached.isEmpty) return null;
+  final surahs = [for (final m in reached) if (m.kind == MilestoneKind.surah) m.number];
+  if (reached.first.kind.index < MilestoneKind.surah.index || surahs.length < 2) return reached.first.text;
+  final names = [for (final id in surahs) QuranData.getSurahById(id).arabicName];
+  if (names.length == 2) return 'أتممت سورتي ${names.first} و${names.last}';
+  final count = ArabicNumbers.formatSurahCount(names.length);
+  return names.length > 4 ? 'أتممت $count' : 'أتممت $count: ${names.join('، ')}';
+}
+
+/// After some days away: a welcome, without counting them.
+class _WelcomeBack extends StatelessWidget {
+  const _WelcomeBack();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: cardDecoration(context),
+      child: Row(
+        children: [
+          const ArtIcon(Art.lantern),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text('أهلًا بعودتك! ابدأ بما تيسّر لك اليوم.', style: Theme.of(context).textTheme.bodyMedium),
+          ),
         ],
       ),
     );

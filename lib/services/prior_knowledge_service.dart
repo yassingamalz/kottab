@@ -137,18 +137,20 @@ class PriorKnowledgeService {
           s,
     ];
 
-    // 2. Starting point.
-    final startIndex = sets.indexWhere((s) => !s.isStarted);
+    // 2. Starting point, in the order new material is taken.
+    final sequence = settings.newOrder.on(today).apply(sets);
+    final startIndex = sequence.indexWhere((s) => !s.isStarted);
+    final indexOf = {for (var i = 0; i < sets.length; i++) sets[i].id: i};
 
     // 3. Window seed: walk back over the contiguous prior tail until the
     // review group is full.
     final seedIndexes = <int>[];
-    if (startIndex > 0 && !decidedSurahs.contains(sets[startIndex].surahId)) {
+    if (startIndex > 0 && !decidedSurahs.contains(sequence[startIndex].surahId)) {
       final counter = _ReviewGroups(settings);
       for (var i = startIndex - 1; i >= 0; i--) {
-        final s = sets[i];
+        final s = sequence[i];
         if (!(s.priorKnowledge && s.isMemorized) || counter.isFullBefore(s)) break;
-        seedIndexes.add(i);
+        seedIndexes.add(indexOf[s.id]!);
         counter.add(s);
       }
     }
@@ -198,7 +200,7 @@ class PriorKnowledgeService {
 
     return PriorKnowledgeResult(
       sets: sets,
-      startingSet: startIndex < 0 ? null : sets[startIndex],
+      startingSet: startIndex < 0 ? null : sequence[startIndex],
       windowSeedIds: [for (final i in seedIndexes) sets[i].id],
       firstPassVerses: spreadVerses,
       firstPassDays: lastDay,

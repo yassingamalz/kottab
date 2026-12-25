@@ -7,6 +7,7 @@ import 'package:kottab/providers/statistics_provider.dart';
 import 'package:kottab/screens/mistakes/weak_spots_screen.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/date_formatter.dart';
+import 'package:kottab/widgets/plan/forecast_card.dart';
 import 'package:kottab/widgets/shared/circle_progress.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:kottab/widgets/stats/stats_widgets.dart';
@@ -98,6 +99,7 @@ class StatsScreen extends StatelessWidget {
               ],
             ),
           ),
+          const _ForecastSection(),
           if (mistakes.isNotEmpty)
             StatsSection(
               title: 'أخطاء التلاوة',
@@ -157,6 +159,52 @@ class StatsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// «متى أُتمّ الحفظ؟»: by the plan, and by what the user really did. Side by
+/// side and never mixed; the second only once there is enough to go by.
+class _ForecastSection extends StatelessWidget {
+  const _ForecastSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<AppStore>();
+    final text = Theme.of(context).textTheme;
+    final soft = text.bodySmall?.copyWith(color: context.kColors.textSecondary);
+    final bold = text.titleSmall?.copyWith(fontWeight: FontWeight.bold);
+    final plan = store.forecast;
+    final reason = noForecastReason(store);
+    final pace = store.pastPace;
+    final verses = pace?.versesPerDay.round() ?? 0;
+    return StatsSection(
+      title: 'متى أُتمّ الحفظ؟',
+      child: reason != null || plan == null
+          ? Text(reason ?? '', style: text.bodyMedium)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('إن سرت على خطتك', style: bold),
+                Text(store.settings.paceLabel, style: soft),
+                const SizedBox(height: 4),
+                ForecastLines(daysFor: plan.daysFor),
+                if (pace != null) ...[
+                  const Divider(height: 24),
+                  Text('بمعدّل حفظك في الأسابيع الأخيرة', style: bold),
+                  Text(
+                    verses < 1
+                        ? 'أقل من آية في اليوم، مع أيام الراحة'
+                        : 'نحو ${verses == 2 ? 'آيتين' : ArabicNumbers.formatVerseCount(verses)} في اليوم، مع أيام الراحة',
+                    style: soft,
+                  ),
+                  const SizedBox(height: 4),
+                  ForecastLines(daysFor: (g) => pace.daysFor(g, store.settings.newOrder, store.allSets)),
+                ],
+                const SizedBox(height: 6),
+                Text('تقدير لإتمام الحفظ أول مرة، وليس موعدًا ملزمًا.', style: soft),
+              ],
+            ),
     );
   }
 }

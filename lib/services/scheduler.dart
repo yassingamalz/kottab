@@ -1,6 +1,7 @@
 import 'package:kottab/data/quran_divisions.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/daily_plan.dart';
+import 'package:kottab/models/memorization_order.dart';
 import 'package:kottab/models/session_type.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/services/memorization_rules.dart';
@@ -8,7 +9,7 @@ import 'package:kottab/services/memorization_rules.dart';
 /// Pure planning logic: "Spaced repetition with a rolling review window".
 ///
 /// * **New** (حفظ جديد): on a memorization day, the next not-started sets in
-///   mushaf order that make up the day's portion — the run closest to
+///   the order the user chose (`newOrder`, mushaf order by default) that make up the day's portion — the run closest to
 ///   `dailyVerseTarget` ayat, or exactly up to the `rubPerDay`-th rubʿ
 ///   al-ḥizb marker (see [newVerseTarget]); always at least one set when
 ///   nothing was started today.
@@ -98,7 +99,7 @@ class Scheduler {
     }
   }
 
-  /// Next not-started sets in mushaf order that fill [targetVerses] on top
+  /// Next not-started sets of [allSets], in the order given, that fill [targetVerses] on top
   /// of [alreadyPlannedVerses]: the run whose total is closest to the
   /// target (ties → fewer sets). Always returns at least one set when
   /// nothing was planned yet (and one exists).
@@ -174,32 +175,62 @@ class Scheduler {
     return cap.ceil();
   }
 
-  /// The ḥizb-pace portion: every not-started set from [from] on that ends
-  /// before the [rubs]-th rubʿ marker after it (see [newVerseTarget]). Sets
-  /// already started in between — today's, or known from before — are simply
-  /// left out, so the portion never runs past the marker.
-  static List<VerseSet> nextNewSetsToMarker(List<VerseSet> allSets, VerseSet from, int rubs) {
-    final start = QuranDivisions.globalIndex(from.surahId, from.startVerse);
-    final markerAt = start +
-        QuranDivisions.versesToRubEnd(from.surahId, from.startVerse, rubs);
-    return [
-      for (final s in allSets)
-        if (!s.isStarted &&
-            QuranDivisions.globalIndex(s.surahId, s.startVerse) >= start &&
-            QuranDivisions.globalIndex(s.surahId, s.endVerse) < markerAt)
-          s,
-    ];
+  /// The ḥizb-pace portion: every not-started set of [sequence] from [from]
+  /// on, up to the [rubs]-th quarter after it. In mushaf order that is the
+  /// [rubs]-th rubʿ marker (see [newVerseTarget]); in another [order] the
+  /// quarters are counted along the sequence. Sets already started in between
+  /// — today's, or known from before — are simply left out, so the portion
+  /// never runs past the marker.
+  static List<VerseSet> nextNewSetsToMarker(
+    List<VerseSet> sequence,
+    VerseSet from,
+    int rubs, {
+    MemorizationOrder order = MemorizationOrder.mushaf,
+  }) {
+    final portion = <VerseSet>[];
+    var quarters = 0;
+    int? quarter;
+    for (var i = sequence.indexWhere((s) => s.id == from.id); i >= 0 && i < sequence.length; i++) {
+      final s = sequence[i];
+      final q = order.quarterOf(s);
+      if (q != quarter) {
+        if (quarters == rubs) break;
+        quarter = q;
+        quarters++;
+      }
+      if (!s.isStarted) portion.add(s);
+    }
+    return portion;
   }
 
-  /// The set the day's new portion is measured from: the first one that was
-  /// not started when [today] began. What is recorded during the day, in
-  /// whatever order or surah, does not move it.
-  static VerseSet? _newPortionStart(List<VerseSet> allSets, DateTime today) {
-    for (final s in allSets) {
+  /// The set the day's new portion is measured from: the first one of the
+  /// sequence that was not started when [today] began. What is recorded during
+  /// the day, in whatever order or surah, does not move it.
+  static VerseSet? _newPortionStart(List<VerseSet> sequence, DateTime today) {
+    for (final s in sequence) {
       if (!s.isStarted || MemorizationRules.isSameDay(s.startedAt, today)) return s;
     }
     return null;
   }
+
+  /// The repeat queue as it stands on [day]: one that begins later is not
+  /// there yet.
+  static List<String> queueOn(DateTime day, List<String> repeatQueue, DateTime? repeatFrom) =>
+      repeatFrom != null && dateOnly(day).isBefore(dateOnly(repeatFrom)) ? const [] : repeatQueue;
+
+  /// Whether a review of [set] on [day] takes a spaced-repetition step: old
+  /// reviews do, and so do repeats of what already left the window (the user
+  /// knows it, and it would be due again right after otherwise). A set in the
+  /// window is reviewed every day anyway.
+  static bool advancesSpacing(
+    VerseSet set,
+    Iterable<VerseSet> allSets,
+    AppSettings settings,
+    DateTime day,
+  ) =>
+      set.isStarted &&
+      !MemorizationRules.isSameDay(set.startedAt, dateOnly(day)) &&
+      !windowSetIdsAt(allSets, settings, day).contains(set.id);
 
   /// The lane a set belongs to on [day] — the same answer the plan of that
   /// day gives, so the session modal and the engine agree with the cards on
@@ -211,11 +242,12 @@ class Scheduler {
     AppSettings settings,
     DateTime day, {
     List<String> repeatQueue = const [],
+    DateTime? repeatFrom,
   }) {
     if (!set.isStarted || MemorizationRules.isSameDay(set.startedAt, dateOnly(day))) {
       return SessionType.newMemorization;
     }
-    if (repeatQueue.contains(set.id) || windowSetIdsAt(allSets, settings, day).contains(set.id)) {
+    if (queueOn(day, repeatQueue, repeatFrom).contains(set.id) || windowSetIdsAt(allSets, settings, day).contains(set.id)) {
       return SessionType.recentReview;
     }
     return SessionType.oldReview;
@@ -306,16 +338,19 @@ class Scheduler {
 
   /// Builds the plan for [day] from the current state of [allSets]
   /// (mushaf order, with state applied). While [repeatQueue] holds sets
-  /// (a prior-knowledge repeat in progress) the new lane pauses and the
-  /// day's chunk of the queue joins the recent lane.
+  /// (a repeat in progress, from [repeatFrom] on) the new lane pauses and the
+  /// day's chunk of the queue joins the recent lane. It also waits while the
+  /// user has paused it (`newPaused`).
   static DailyPlan buildPlan({
     required DateTime day,
     required List<VerseSet> allSets,
     required AppSettings settings,
     List<String> repeatQueue = const [],
+    DateTime? repeatFrom,
     int firstPassDailyVerses = 0,
   }) {
     final today = dateOnly(day);
+    repeatQueue = queueOn(today, repeatQueue, repeatFrom);
     bool isToday(DateTime? d) => MemorizationRules.isSameDay(d, today);
     final byId = {for (final s in allSets) s.id: s};
     final repeating = repeatChunk(repeatQueue, byId, settings, today);
@@ -327,15 +362,17 @@ class Scheduler {
       ..sort(_mushafCompare);
     final startedTodayVerses =
         startedToday.fold<int>(0, (sum, s) => sum + s.verseCount);
-    final portionStart = _newPortionStart(allSets, today);
+    final order = settings.newOrder.on(today);
+    final sequence = order.apply(allSets);
+    final portionStart = _newPortionStart(sequence, today);
     final List<VerseSet> pendingNew;
-    if (portionStart == null || repeating.isNotEmpty || !settings.memorizesOn(today)) {
+    if (portionStart == null || settings.newPaused || repeating.isNotEmpty || !settings.memorizesOn(today)) {
       pendingNew = const [];
     } else if (settings.paceUnit == PaceUnit.rub) {
-      pendingNew = nextNewSetsToMarker(allSets, portionStart, settings.rubPerDay);
+      pendingNew = nextNewSetsToMarker(sequence, portionStart, settings.rubPerDay, order: order);
     } else {
       pendingNew = nextNewSets(
-        allSets,
+        sequence,
         targetVerses: newVerseTarget(settings, portionStart),
         alreadyPlannedVerses: startedTodayVerses,
       );
@@ -346,6 +383,10 @@ class Scheduler {
       settings,
       done: (s) => s.isStarted,
     );
+    if (!order.isMushaf) {
+      final place = {for (var i = 0; i < sequence.length; i++) sequence[i].id: i};
+      newTasks.sort((a, b) => place[a.sets.first.id]!.compareTo(place[b.sets.first.id]!));
+    }
 
     // Recent lane: the window as it stood this morning (sets started today
     // are in the new lane above and join the window tomorrow).
@@ -441,6 +482,7 @@ class Scheduler {
     required List<VerseSet> allSets,
     required AppSettings settings,
     List<String> repeatQueue = const [],
+    DateTime? repeatFrom,
     int firstPassDailyVerses = 0,
     int days = 7,
   }) {
@@ -455,6 +497,7 @@ class Scheduler {
         allSets: simulated,
         settings: settings,
         repeatQueue: queue,
+        repeatFrom: repeatFrom,
         firstPassDailyVerses: firstPassDailyVerses,
       );
       plans.add(plan);
@@ -468,7 +511,7 @@ class Scheduler {
             byId[set.id]!,
             at: day.add(const Duration(hours: 12)),
             quality: MemorizationRules.goodQuality + 0.1,
-            asOldReview: task.lane == SessionType.oldReview,
+            asOldReview: advancesSpacing(set, simulated, settings, day),
             oldReviewCycleDays: settings.oldReviewCycleDays,
           );
         }
@@ -479,7 +522,9 @@ class Scheduler {
         for (final s in simulated)
           if (MemorizationRules.isSameDay(s.lastReviewAt, day)) s.id,
       };
-      queue = [for (final id in queue) if (!reviewedToday.contains(id)) id];
+      if (queueOn(day, queue, repeatFrom).isNotEmpty) {
+        queue = [for (final id in queue) if (!reviewedToday.contains(id)) id];
+      }
       day = MemorizationRules.addDays(day, 1);
     }
     return plans;

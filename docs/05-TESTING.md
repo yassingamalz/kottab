@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:45 +276: All tests passed!
+00:45 +368: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -25,7 +25,13 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | Store | `test/engine/app_store_test.dart` | 23 | Persistence across reload, range snapping, multi-set sessions, lanes engine-driven, graduation + achievement, streaks/days active, settings drive the plan, pace and quarter window persist, **memorization days persist and are spelled out**, **stored sets of an older division are carried over**, daily snapshots, skipped days recorded as "0 of N" (on load, on resume, before a session after midnight; limited to 14 days), reset, export → import, foreign-document rejection, legacy migration onto the current division, stable unlock dates |
 | Providers | `test/providers/settings_provider_test.dart` | 15 | Reminder scheduled/cancelled from stored settings at start-up, the system permission decides what the switch shows, permission denied keeps the toggle off, time change reschedules and persists, achievement toasts obey both toggles, theme/name persist, haptics default/persist/gate, export document + file name, import cancelled / invalid / valid (replaces data, re-syncs reminder), reset restores defaults and keeps onboarding done — with fake notification and backup services |
 | Providers | `test/providers/search_provider_test.dart` | 9 | Hamza/taa-marbuta/tashkeel-insensitive surah search, Arabic or Western digits as surah ids, `١-٧` range hits, status words only for started sets, sessions by notes/lane/surah, blank query clears, result cap, history newest-first/unique/capped/persisted, remove and clear |
+| Engine | `test/engine/reminders_test.dart` | 14 | Which reminders are held (docs/08 § 8.11), through the real store: finished before or after the time, a part done, a rest day, review only, away for two weeks (each text compared with the plan the app really shows that day), back again, another time, either switch off, plan, prior knowledge, import, reset |
+| Platform | `test/providers/notification_service_test.dart` | 14 | The real service and plugin over a small imitation of Android: the repeating reminder of the first builds is cancelled, one dated notification a day that leaves at midnight, weekly at the end, only changes are written, the one on screen is updated or taken down, a moved time, a late one, clock changes, another time zone |
 | UI flows | `test/widgets/app_flow_test.dart` | 7 | Onboarding → main; four tabs at 360×640 and at 1.3× text (scrolled to the end) without overflow; dark theme; task card → modal → save; Surahs tab → set → modal; schedule stepper |
+| Engine | `test/engine/order_test.dart` | 17 | The order of memorization (docs/08 § 8.13): every order holds each set once and is planned to the end at both paces; muṣḥaf order cuts at the markers as before; reviews do not change; prior knowledge; old, damaged and restored data; a change today, tomorrow, twice, in the middle of a surah |
+| Engine | `test/engine/forecast_test.dart` | 15 | The forecast (docs/08 § 8.12) gives for each surah the day the scheduler's own plans reach it (both paces, days off, other orders, a repeat running); review only; rounding; the user's own pace and what does not count in it; milestones; coming back after days away |
+| Engine | `test/engine/station_test.dart` | 16 | The station (docs/08 § 8.14): when it comes and when not, kept over a restart, one a day; new material stopped until resumed; a surah repeated whole, each set once, in the days announced; the spaced-repetition step; old and unreadable settings, backups |
+| **Integration** | `test/integration/plan_flow_test.dart` | 5 | Finishing a surah through the session sheet, review only and back, closing the station, the switches of the plan page. First run with an order of one's own, the question in the middle of a surah (closed, finish first, leave now), chosen surahs, from a juz; 360×640 at 1.3× |
 | **Integration** | `test/integration/walkthrough_test.dart` | 4 | **The nine-day walkthrough through the UI** (§5.3): every morning's plan on screen (task ranges, lanes, colours, subtitles, counters), every recording through the modal as one session per task (done marks, snackbar, graduations, unlocks), the congratulation and tomorrow's preview, streak pill, Al-Fatiha returning purple on day 9, statistics/achievements/Surahs/Stats/Schedule tabs afterwards; a day change re-plans on resume, not before; a relaunch keeps everything (and a raised target reopens the day); a rest day plans reviews only and the schedule tab spells the days out |
 | **Integration** | `test/integration/settings_flow_test.dart` | 5 | Dark mode from the drawer (all tabs, survives relaunch), name dialog updates greeting and drawer, reset with confirm/cancel then the app is like new, window stepper changes today's and tomorrow's reviews on screen, search → surah opens the Surahs tab on that surah / set opens the modal / history |
 | **Integration** | `test/integration/prior_knowledge_flow_test.dart` | 5 | The onboarding question («لا» keeps Al-Fatiha first); «نعم» → the four wizard steps through the screens (pick, move to «جزئيًا», up to 205 → 202, summary) → day-one plan and recordings (the seed as one task), Surahs tab, relaunch; reaching Āl ʿImrān asks once (the popup names the review-group size) and «راجع أولًا» queues it (relaunch, next day); «تابع» skips; the settings entry reopens pre-filled and a correction applies |
@@ -44,11 +50,12 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | **Integration** | `test/integration/everyday_flows_test.dart` | 15 | Wizard search in Arabic digits and without hamza, search history after a reset, name and pace in onboarding, 320×568 and 360×640 with the keyboard open, split screen |
 | **Integration** | `test/integration/mistakes_flow_test.dart` | 7 | Real taps on the drawn words: word, letter with two mistakes, replaced word, forgotten part, whole ayah, free text; followed over days until corrected and deleted; covered text; ignoring the feature changes nothing; the longest ayah and word at 1.3×, light and dark; TalkBack labels |
 | **Integration** | `test/integration/notification_permission_test.dart` | 2 | The system question comes once, at the end of onboarding; after a refusal the settings show off + banner and follow the system when the user returns |
-| Accessibility | `test/widgets/contrast_test.dart` | 6 | Palette (`ink`, `fill`, greys) and every label on every screen, light and dark: 4.5:1 for text, 3:1 for icons |
+| Accessibility | `test/widgets/contrast_test.dart` | 8 | Palette (`ink`, `fill`, greys) and every label on every screen, light and dark: 4.5:1 for text, 3:1 for icons |
 | Accessibility | `test/widgets/custom_switch_test.dart` | 3 | The settings switch: name, on/off and disabled state for TalkBack, 48 px touch height |
 | UI | `test/widgets/rtl_arrows_test.dart` | 2 | Row chevrons and wizard arrows point the right way |
 | UI | `test/widgets/fab_overlap_test.dart` | 5 | The + button hides while scrolling down and never covers a day ring, five sizes and text scales |
 | **Golden** | `test/golden/walkthrough_golden_test.dart` | 1 (19 images) | The phone screenshots, generated: the home screen every morning and evening of the nine days, full page, at the phone's 1.25× font size, plus the modal for the first old review |
+| **Golden** | `test/golden/plan_golden_test.dart` | 9 (33 images) | The plan page, the order and its question, the station, new material stopped, the forecasts, back after days away: light, dark and 1.3× |
 | **Golden** | `test/golden/screens_golden_test.dart` | 15 (67 images) | Every screen at 360×640: the four tabs, the modal (top and bottom, pre-filled with a two-set task), the drawer — light and dark; the four tabs as full pages at 1.3× (the schedule tab with the weekday toggles); home when the day is done; onboarding (tutorial, name, pace in both units with the memorization days, prior-knowledge question); the four wizard steps; settings, appearance, notifications, data; achievements, activity history, week detail; search (empty, results); help, FAQ, about; the nine pages of recitation mistakes, light, dark and 1.3× |
 
 Test doubles: `SharedPreferences.setMockInitialValues({})` for storage, an injected clock
@@ -140,7 +147,7 @@ whether it is right.
 
 | Gap | Why it matters | Suggested test |
 |-----|----------------|----------------|
-| `NotificationService` internals, `BackupService` file I/O | Platform plugins; only exercised on a device | Manual checklist (below); optionally unit-test `_nextInstance` with an injected clock |
+| What Android does with the scheduled reminders, `BackupService` file I/O | Platform; only exercised on a device | Manual checklist (below) |
 | `LoadErrorScreen` golden | Added on Linux, where goldens cannot be made | Add `screens/load_error` on Windows |
 | Real device run | Notifications, share sheet, file picker, external links, real font rendering | `integration_test/` on a phone (the harness is reusable) + the manual checklist |
 
@@ -149,7 +156,7 @@ whether it is right.
 Only what the suite cannot reach: plugins and the OS.
 
 1. Fresh install → onboarding → name → the system asks for notifications (Android 13+) → home shows الفاتحة ١-٧ (layout as in `screens/home.png`).
-2. Settings → notifications: the switch matches the answer; block the app in the system settings and return → off, with a banner. Allow → set the time 2 minutes ahead → lock the phone → notification arrives (may drift a few minutes; inexact scheduling).
+2. Settings → notifications: the switch matches the answer; block the app in the system settings and return → off, with a banner. Allow → set the time 2 minutes ahead → lock the phone → notification arrives and says what is left (may drift a few minutes; inexact scheduling). Record the last task → it leaves the screen. Finish the day before the time → none comes.
 3. Data → export → share sheet opens, file `kottab-backup-YYYYMMDD.json` is produced.
 4. Data → import the file → progress is back (validation and replacement are tested; the picker is not).
 5. Help → "تواصل معنا" and About → project link open the browser.

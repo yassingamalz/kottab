@@ -295,3 +295,132 @@ and unmarking it gives it back the progress it had; this replaces the reset to *
 
 Left as they are: statistics count reviews by the label the user chose; a daily amount above the review
 group leaves part of yesterday's material without a near review; a session cannot be edited.
+
+---
+
+# Before the store: four features (asked for on 2026-12-25)
+
+## 8.11 A reminder only when something is left ☑
+
+*Problem.* One notification repeated every day with a fixed text, also when the day was done or had no tasks.
+A scheduled notification runs no code when it appears, so it cannot look.
+
+*Rule.*
+
+- Each of the next **14 days** (today included) whose plan has something left gets its own dated notification.
+  Its text is that day's plan *if the app is not opened until then*, which can be computed exactly
+  (`AppStore.planIfUntouched`, the same rule that fills in skipped days).
+- Nothing left, or no tasks that day: no notification.
+- Everything is written again after a session, a change of plan, day, settings or prior knowledge, an import, a
+  reset, and whenever the app comes back to the front (clock and time zone).
+- **After the last dated day**: one gentle reminder a week, without numbers, until the app is opened. None if no
+  day would have a task (review only with nothing to review).
+- On screen already: the last task takes it down; a part done changes its text silently; one swiped away
+  stays away. It leaves by itself at midnight (one hour at least), so days away do not pile up.
+- The repeating notification of 1.0.0+1 (id 1) is cancelled at the first start of the new version.
+
+| Case | Text |
+|---|---|
+| Nothing recorded yet | «وردك اليوم: حفظ جديد ومراجعتان» |
+| Only reviews left | «بقيت لك مراجعتان اليوم» |
+| Only new material left | «بقي لك الحفظ الجديد اليوم» |
+| Both left | «بقي لك اليوم الحفظ الجديد ومراجعتان» |
+| Weekly | «وردك في انتظارك متى تيسّر لك. ابدأ ولو بالقليل.» |
+
+*Known limits.* After an update from the store the old reminder still comes until the app is opened once.
+A phone that was off for days shows the missed ones together when it starts. After a flight the hour is that of
+the old time zone until the app is opened. On Android 7 and older the notification does not leave at midnight.
+
+## 8.12 When will I finish? Forecast and encouragement ☑
+
+Accepted by the owner on 2026-12-25 (`services/forecast_service.dart`, `services/milestones.dart`).
+
+**Two forecasts, never mixed.** Both are about finishing the *first* memorization, not about «محفوظ».
+
+- *By the plan*: a simulation set by set with the scheduler's own portions, in the chosen order, over the
+  memorization days, after a running repeat. Not `remaining ÷ realDailyVerses`: that is the average of the next ten
+  portions only. From the engine, every day a memorization day:
+
+  | Amount | Al-Baqarah | Juz ʿAmma | Quran |
+  |---|---|---|---|
+  | 3 ayat | 36 days | 118 | 887 |
+  | 5 ayat | 36 | 118 | 883 |
+  | 10 ayat | 34 | 60 | 708 |
+  | 15 ayat | 18 | 39 | 414 |
+  | 20 ayat | 15 | 29 | 323 |
+  | ¼ ḥizb | 20 | 8 | 240 |
+
+- *By what I did*: ayat started for the first time in the last 28 days (prior knowledge aside) ÷ the calendar days,
+  rest days included. Shown after 14 days of use with new material on at least 4 of them, else left out.
+- Rounded, always with «نحو»: days up to 2 weeks, weeks up to 2 months, months up to 18, then half years. No dates.
+- Review only, or new material paused: no forecast, a line says why.
+
+**Where**: at the top of the plan page, where it follows every change of the settings below it; above the button of the
+first-run pace step; before confirming an order; in the statistics (both forecasts); one line for the surah in progress
+in the Surahs tab; one line once the day is done. Not in the header of Home. The past pace is shown in the statistics only.
+
+**Milestones**, only the greatest one of a recording: Quran › juz › surah › ḥizb › half a surah (from 100 ayat) › rubʿ. In
+the message after saving, and on the "day done" card (several short surahs of one day are named together); no system
+notification. "Reached" means every set was memorized once, not «محفوظ». After three days or more away:
+«أهلًا بعودتك! ابدأ بما تيسّر لك اليوم.», without the number of days.
+
+**Quoted texts**: none without the owner's approval.
+
+## 8.13 Where to start and in which order ☑
+
+**Owner's decisions (2026-12-25):** all the recommendations accepted, with these precisions: what follows the chosen part
+is *recommended* by the app (the rest of the muṣḥaf) and asked, not imposed; what is recorded today is never re-ordered;
+changing the order in the middle of a surah asks whether to finish it first or to leave it now.
+
+Choices: muṣḥaf order (default) · Al-Baqarah then Juz ʿAmma · Juz ʿAmma first (from An-Nas, or from An-Nabaʾ) · from a
+surah, juz or ayah · chosen surahs in the user's order.
+
+- An order (`models/memorization_order.dart`) is a *sequence of all 887 sets*; inside a surah the ayat always go up.
+  What was not chosen follows in muṣḥaf order, so the plan never runs dry. "From ayah N" starts at the set that holds
+  it; what comes before goes to the end.
+- Only the new lane reads it. Window, old lane, cap, states and sessions do not.
+- Stored in `settings` as `newOrder`; missing or unreadable = muṣḥaf order, so old data and backups behave as before.
+- `startsOn` + `previous`: once new material of today is recorded the change begins tomorrow, and a day already gone is
+  closed with the order it had. `finishFirst`: the surah in progress, put before the new order.
+
+| Place that assumed muṣḥaf order | Now |
+|---|---|
+| `_newPortionStart`, `nextNewSets`, `realDailyVerses` | walk the sequence |
+| `nextNewSetsToMarker` | counts quarters along the sequence (same result as before in muṣḥaf order, tested); outside it a surah of up to 30 ayat with a marker inside (Al-ʿAdiyat) is not cut |
+| `buildPlan`, `buildWeek`, `planIfUntouched` | the order of the day planned; new tasks are listed in it |
+| `PriorKnowledgeService.apply` (start, window seed) | first unknown set of the sequence; the seed walks back along it |
+| `pendingReachPrompt`, `SessionProvider.startSession` | unchanged |
+
+**Screens:** «خطة الحفظ» (first row of the schedule tab, and in the settings) now holds the order, the amount, the days and
+the review settings that were at the bottom of the schedule tab. «ترتيب الحفظ» shows where the choice starts and where it
+goes on before it is confirmed. First run: a third answer, «لا، وأختار من أين أبدأ».
+
+**Second opinion (ChatGPT, on the mock-ups).** Taken: «ترتيب الحفظ» as the name, the actual next place before
+confirming, a clearer من الناس / من النبأ control with a note that ayat always go up, the wording of the question in the
+middle of a surah, the forecast by past pace only in the statistics. Refused: removing «أغيّر خطتي» from the station (the
+owner asked for it), «ورد اليوم» for «مهام اليوم» (the word used everywhere else), «حفظت» for ayat only begun (they are
+not «محفوظ» yet), «القرآن الكريم كاملًا» and other longer forms that do not fit at 1.3×.
+
+## 8.14 The station at the end of a surah ☑
+
+Accepted by the owner on 2026-12-25 (`widgets/plan/station_sheet.dart`, `AppStore.pauseNew/resumeNew`).
+
+A sheet on Home: congratulation, then *go on* (default) · *review only for now* · *start elsewhere* · *change my plan*.
+
+- «Finished» = the last set of the surah was recorded for the first time.
+- Shown once; closing it means going on. Kept (`stationSurah`) until shown, so a killed app does not lose it. At most
+  one a day (`stationShownOn`). Never over another page or the session sheet. Before the reach prompt of § 8.1.
+- Short surahs (inside one quarter): only a line on the "day done" card. The station comes at the end of the chosen part,
+  where the rest of the muṣḥaf is proposed and the user is asked.
+- Setting «عند إتمام سورة»: ask me · go on (`askAfterSurah`).
+- *Review only*: new material stops (`newPaused`) until the user resumes, on Home or on the plan page. The usual reviews
+  go on, and the user may tick surahs to repeat whole (the finished one is ticked): `repeatQueue`, one review group a day,
+  from tomorrow when something was recorded today (`repeatQueuedAt`). Resuming early drops what is left of the repeat.
+- **Engine rule changed, with the owner's consent**: a review of the repeat queue takes a spaced-repetition step
+  (`Scheduler.advancesSpacing`), also for the repeat of § 8.1. Before, everything repeated came due again right after. Sets
+  in the window still take none.
+- The one ayah shown (54:17) is read from the bundled Tanzil text. No hadith.
+
+**One place for all of it**: the page «خطة الحفظ» (forecast, order, end of a surah, pause, amount, days), opened from the
+top of the schedule tab, from the settings and from the station. The plan settings at the bottom of the
+schedule tab move there.
