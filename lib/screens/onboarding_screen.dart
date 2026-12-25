@@ -12,6 +12,7 @@ import 'package:kottab/screens/help/tutorial_screen.dart';
 import 'package:kottab/screens/main_screen.dart';
 import 'package:kottab/screens/plan/order_screen.dart';
 import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
+import 'package:kottab/widgets/plan/forecast_card.dart';
 import 'package:kottab/widgets/schedule/pace_settings.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
 import 'package:kottab/widgets/shared/header_background.dart';
@@ -185,6 +186,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onRubPerDayChanged: (v) => setState(() => _rubPerDay = v),
             onMemorizationDaysChanged: (d) => setState(() => _memorizationDays = d),
           ),
+          footer: _PaceResult(AppSettings(
+            paceUnit: _unit,
+            dailyVerseTarget: _dailyVerseTarget,
+            rubPerDay: _rubPerDay,
+            memorizationDays: _memorizationDays,
+          )),
           action: 'متابعة',
         );
       case _Step.prior:
@@ -228,6 +235,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required String title,
     required String subtitle,
     required Widget body,
+    Widget? footer,
     String? action,
   }) {
     final colors = context.kColors;
@@ -257,7 +265,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Column(
                   children: [
                     if (image != null)
-                      Image.asset(image, height: 170, excludeFromSemantics: true)
+                      Image.asset(image, height: 120, excludeFromSemantics: true)
                     else ...[
                       Transform.translate(
                         offset: const Offset(0, -16),
@@ -299,7 +307,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                           ),
                           Padding(
-                            padding: EdgeInsets.fromLTRB(16, image != null ? 56 : 0, 16, 12),
+                            padding: EdgeInsets.fromLTRB(16, image != null ? 48 : 0, 16, 12),
                             child: Column(
                               children: [
                                 if (image != null) ...[
@@ -323,6 +331,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                     child: Column(
                       children: [
+                        if (footer != null) footer,
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton(
@@ -389,7 +398,35 @@ class _ChoiceCard extends StatelessWidget {
   }
 }
 
-/// The pace controls in a card, with the resulting pace spelled out.
+/// The pace in words and what it leads to, always in sight above the button.
+class _PaceResult extends StatelessWidget {
+  final AppSettings pace;
+
+  const _PaceResult(this.pace);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        Text(
+          pace.memorizationDays.isEmpty ? pace.paceLabel : 'هدفك: ${pace.paceLabel}',
+          textAlign: TextAlign.center,
+          style: text.titleSmall?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
+        ),
+        if (forecastSentence(context.read<AppStore>(), pace) case final sentence?)
+          Text(
+            sentence,
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: context.kColors.textSecondary),
+          ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+/// The pace controls in a card.
 class _PaceCard extends StatelessWidget {
   final PaceUnit unit;
   final int dailyVerseTarget;
@@ -415,13 +452,6 @@ class _PaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final preview = AppSettings(
-      paceUnit: unit,
-      dailyVerseTarget: dailyVerseTarget,
-      rubPerDay: rubPerDay,
-      memorizationDays: memorizationDays,
-    );
     return Container(
       decoration: cardDecoration(context, radius: 24),
       child: Column(
@@ -437,13 +467,6 @@ class _PaceCard extends StatelessWidget {
             onDailyVerseTargetChanged: onDailyVerseTargetChanged,
             onRubPerDayChanged: onRubPerDayChanged,
             onMemorizationDaysChanged: onMemorizationDaysChanged,
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Text(
-              memorizationDays.isEmpty ? preview.paceLabel : 'هدفك: ${preview.paceLabel}',
-              style: text.titleSmall?.copyWith(color: context.kColors.ink(AppColors.primary), fontWeight: FontWeight.bold),
-            ),
           ),
         ],
       ),

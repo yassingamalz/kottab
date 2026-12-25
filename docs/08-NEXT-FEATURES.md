@@ -331,7 +331,9 @@ A scheduled notification runs no code when it appears, so it cannot look.
 A phone that was off for days shows the missed ones together when it starts. After a flight the hour is that of
 the old time zone until the app is opened. On Android 7 and older the notification does not leave at midnight.
 
-## 8.12 When will I finish? Forecast and encouragement ☐ (waiting for the owner)
+## 8.12 When will I finish? Forecast and encouragement ☑
+
+Accepted by the owner on 2026-12-25 (`services/forecast_service.dart`, `services/milestones.dart`).
 
 **Two forecasts, never mixed.** Both are about finishing the *first* memorization, not about «محفوظ».
 
@@ -353,12 +355,14 @@ the old time zone until the app is opened. On Android 7 and older the notificati
 - Rounded, always with «نحو»: days up to 2 weeks, weeks up to 2 months, months up to 18, then half years. No dates.
 - Review only, or new material paused: no forecast, a line says why.
 
-**Where**: live under the amount (plan page and onboarding), before confirming an order, in the statistics (both
-forecasts), one line for the current surah, one line once the day is done. Not in the header of Home.
+**Where**: at the top of the plan page, where it follows every change of the settings below it; above the button of the
+first-run pace step; before confirming an order; in the statistics (both forecasts); one line for the surah in progress
+in the Surahs tab; one line once the day is done. Not in the header of Home. The past pace is shown in the statistics only.
 
-**Milestones**, only the highest one of a recording: juz › surah › ḥizb › half a surah (from 100 ayat) › rubʿ. In the
-message after saving and on the "day done" card, without a system notification. After three days or more away:
-«أهلًا بعودتك. ابدأ بما تيسّر…», without the number of days.
+**Milestones**, only the greatest one of a recording: Quran › juz › surah › ḥizb › half a surah (from 100 ayat) › rubʿ. In
+the message after saving, and on the "day done" card (several short surahs of one day are named together); no system
+notification. "Reached" means every set was memorized once, not «محفوظ». After three days or more away:
+«أهلًا بعودتك! ابدأ بما تيسّر لك اليوم.», without the number of days.
 
 **Quoted texts**: none without the owner's approval.
 

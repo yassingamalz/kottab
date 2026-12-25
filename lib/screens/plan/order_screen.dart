@@ -5,6 +5,7 @@ import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/data/quran_divisions.dart';
 import 'package:kottab/models/memorization_order.dart';
 import 'package:kottab/providers/app_store.dart';
+import 'package:kottab/services/forecast_service.dart';
 import 'package:kottab/services/memorization_rules.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/haptics.dart';
@@ -375,6 +376,10 @@ class _Summary extends StatelessWidget {
     final order = this.order;
     final first = order == null ? null : store.nextNewSet(order);
     final then = order == null || order.chosenSurahs.isEmpty ? null : store.nextAfterChosen(order);
+    final goal = order == null ? null : ForecastGoal.current(order, store.allSets);
+    final days = goal == null
+        ? null
+        : store.forecastWith(store.settings.copyWith(newOrder: store.scheduleOrder(order!)))?.daysFor(goal);
     final tomorrow = !MemorizationRules.isSameDay(store.orderStartDay, store.now) &&
         !(order?.sameChoice(store.settings.newOrder) ?? true);
     return Container(
@@ -395,6 +400,8 @@ class _Summary extends StatelessWidget {
                     tomorrow ? 'تبدأ غدًا من' : 'تبدأ من',
                     MemorizationOrder.placeLabel(first.surahId, first.startVerse),
                   ),
+                if (goal != null && days != null)
+                  PlanLine('تُتمّ ${goal.label} في', ArabicNumbers.formatEstimate(days)),
                 if (then != null && then.id != first?.id)
                   PlanLine('ثم تتابع من', MemorizationOrder.placeLabel(then.surahId, then.startVerse)),
                 const SizedBox(height: 2),

@@ -15,7 +15,9 @@ import 'package:kottab/models/surah_model.dart';
 import 'package:kottab/models/user_model.dart';
 import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/services/achievement_service.dart';
+import 'package:kottab/services/forecast_service.dart';
 import 'package:kottab/services/memorization_rules.dart';
+import 'package:kottab/services/milestones.dart';
 import 'package:kottab/services/prior_knowledge_service.dart';
 import 'package:kottab/services/scheduler.dart';
 import 'package:kottab/services/statistics_service.dart';
@@ -30,12 +32,16 @@ class RecordResult {
   final List<Achievement> newlyUnlocked;
   final bool planCompleted;
 
+  /// The greatest thing this session completed, if any.
+  final Milestone? milestone;
+
   const RecordResult({
     required this.session,
     required this.updatedSets,
     required this.newlyMemorized,
     required this.newlyUnlocked,
     required this.planCompleted,
+    this.milestone,
   });
 }
 
@@ -317,6 +323,8 @@ class AppStore extends ChangeNotifier {
       );
 
   void _recomputeDerived() {
+    _forecast = null;
+    _pastPace = null;
     final today = now;
     _derivedFor = today;
     _allSets = [
@@ -449,6 +457,10 @@ class AppStore extends ChangeNotifier {
       newlyMemorized: newlyMemorized,
       newlyUnlocked: newlyUnlocked,
       planCompleted: _todayPlan.isComplete,
+      milestone: Milestone.reached(
+        _allSets,
+        {for (final s in updated) if (s.startedAt == at) s.id},
+      ).firstOrNull,
     );
   }
 
@@ -479,6 +491,43 @@ class AppStore extends ChangeNotifier {
   /// What a daily target of [targetVerses] really brings from here on.
   int realDailyVerses(int targetVerses) =>
       Scheduler.realDailyVerses(_settings.newOrder.apply(_allSets), targetVerses);
+
+  // ------------------------------------------------------------- forecast
+  //
+  // Worked out when a screen asks for it, and kept until something changes.
+
+  (Forecast?,)? _forecast;
+  (PastPace?,)? _pastPace;
+
+  /// How the plan would go on; null when it brings no new material.
+  Forecast? get forecast => (_forecast ??= (forecastWith(_settings),)).$1;
+
+  /// The same with other [settings], before they are chosen.
+  Forecast? forecastWith(AppSettings settings) => ForecastService.byPlan(
+        today: now,
+        allSets: _allSets,
+        settings: settings,
+        repeatQueue: _prior.repeatQueue,
+      );
+
+  /// The user's own pace; null while there is too little to go by.
+  PastPace? get pastPace => (_pastPace ??=
+          (ForecastService.pastPace(now: now, sessions: _sessions, allSets: _allSets),))
+      .$1;
+
+  /// What the user is working towards.
+  ForecastGoal? get currentGoal => ForecastGoal.current(_settings.newOrder, _allSets);
+
+  /// What was completed today, the greatest first.
+  List<Milestone> get milestonesToday => Milestone.reached(
+        _allSets,
+        {for (final s in _allSets) if (MemorizationRules.isSameDay(s.startedAt, now)) s.id},
+      );
+
+  /// The user is back after [awayDays] days or more without a session.
+  static const int awayDays = 3;
+  bool get isBackAfterBreak =>
+      _sessions.isNotEmpty && MemorizationRules.daysBetween(_sessions.last.date, now) >= awayDays;
 
   // ------------------------------------------------ order of memorization
 

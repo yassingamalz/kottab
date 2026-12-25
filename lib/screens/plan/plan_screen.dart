@@ -6,6 +6,7 @@ import 'package:kottab/models/memorization_order.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/screens/plan/order_screen.dart';
+import 'package:kottab/widgets/plan/forecast_card.dart';
 import 'package:kottab/widgets/plan/plan_widgets.dart';
 import 'package:kottab/widgets/schedule/pace_settings.dart';
 import 'package:kottab/widgets/schedule/settings_item.dart';
@@ -52,6 +53,7 @@ class PlanScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const ForecastCard(),
             Container(
               decoration: cardDecoration(context, radius: 24),
               child: Column(

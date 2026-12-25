@@ -156,7 +156,11 @@ void main() {
         final graduates = today.graduates[id] ?? const <String>[];
         expect(
           step.snackBarMessage,
-          graduates.isEmpty ? 'تم تسجيل الجلسة بنجاح' : 'ما شاء الله! أتممت حفظ المجموعة',
+          switch (id) {
+            '1:1-7' when day == 1 => 'ما شاء الله! أتممت سورة الفاتحة',
+            '2:18-25' || '2:35-43' || '2:52-59' => 'ما شاء الله! أتممت ربع حزب',
+            _ => graduates.isEmpty ? 'تم تسجيل الجلسة بنجاح' : 'ما شاء الله! أتممت حفظ المجموعة',
+          },
           reason: '${today.label}: snackbar after $id',
         );
         expect(step.newlyMemorized, graduates, reason: '${today.label}: $id');

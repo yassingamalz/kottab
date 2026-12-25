@@ -17,6 +17,9 @@ class SurahCard extends StatelessWidget {
   final ValueChanged<VerseSet> onSetTap;
   final DateTime now;
 
+  /// When the surah would be finished, for the one being memorized.
+  final String? forecast;
+
   const SurahCard({
     super.key,
     required this.surah,
@@ -25,6 +28,7 @@ class SurahCard extends StatelessWidget {
     required this.onToggle,
     required this.onSetTap,
     required this.now,
+    this.forecast,
   });
 
   @override
@@ -112,6 +116,14 @@ class SurahCard extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                     child: Column(
                       children: [
+                        if (forecast != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(forecast!, style: text.bodySmall?.copyWith(color: colors.textSecondary)),
+                            ),
+                          ),
                         for (final set in surah.verseSets)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),

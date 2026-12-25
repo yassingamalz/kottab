@@ -6,6 +6,7 @@ import 'package:kottab/models/verse_set_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/session_provider.dart';
 import 'package:kottab/providers/settings_provider.dart';
+import 'package:kottab/services/milestones.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/haptics.dart';
 import 'package:kottab/widgets/sessions/add_session_modal.dart';
@@ -27,9 +28,12 @@ Future<RecordResult?> showSessionModal(BuildContext context) async {
 
   if (result != null) {
     final newly = result.newlyMemorized;
-    final milestone = result.planCompleted || newly.isNotEmpty || result.newlyUnlocked.isNotEmpty;
-    unawaited(milestone ? Haptics.success() : Haptics.impact());
-    final message = newly.isEmpty
+    final reached = result.milestone;
+    final success = result.planCompleted || newly.isNotEmpty || reached != null || result.newlyUnlocked.isNotEmpty;
+    unawaited(success ? Haptics.success() : Haptics.impact());
+    final message = reached != null && (newly.isEmpty || reached.kind != MilestoneKind.rub)
+        ? 'ما شاء الله! ${reached.text}'
+        : newly.isEmpty
         ? 'تم تسجيل الجلسة بنجاح'
         : 'ما شاء الله! أتممت حفظ ${newly.length == 1 ? 'المجموعة' : ArabicNumbers.formatSetCount(newly.length)}';
     showCustomSnackBar(context: context, message: message, type: SnackBarType.success);

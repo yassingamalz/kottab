@@ -39,6 +39,7 @@ lib/
 │   ├── memorization_rules.dart  pure state transitions for one set (graduation streak, lapse, SM-2)
 │   ├── scheduler.dart           pure planning: window (ayat or quarters), memorization days, three lanes,
 │   │                            task ranges, pace target, repeat queue, 7-day projection
+│   ├── forecast_service.dart, milestones.dart  when it would be finished, what was completed (docs/08 § 8.12)
 │   ├── prior_knowledge_service.dart  wizard answers → set state (known sets, window seed, staggered old lane)
 │   ├── mistake_wording.dart     mistakes in words, suggested kinds per letter
 │   ├── statistics_service.dart  totals, streaks, days active, weekday pattern from the session log

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/models/surah_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/quran_provider.dart';
+import 'package:kottab/services/forecast_service.dart';
+import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/widgets/sessions/session_modal_launcher.dart';
 import 'package:kottab/widgets/surahs/surah_card.dart';
 import 'package:provider/provider.dart';
@@ -46,6 +49,18 @@ class _SurahsScreenState extends State<SurahsScreen> {
     });
   }
 
+  /// «بدأت ٦٧ من ٢٨٦ آية · تُتمّها في نحو ٤ أسابيع», for the surah in
+  /// progress only.
+  String? _forecast(Surah surah) {
+    final store = context.read<AppStore>();
+    if (store.surahInProgress != surah.id) return null;
+    final days = store.forecast?.daysFor(ForecastGoal.surah(surah.id));
+    if (days == null) return null;
+    final begun = surah.memorizedVerseCount + surah.inProgressVerseCount;
+    return 'بدأت ${ArabicNumbers.toArabicDigits(begun)} من ${ArabicNumbers.formatVerseCount(surah.verseCount)}'
+        ' · تُتمّها في ${ArabicNumbers.formatEstimate(days)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<QuranProvider>();
@@ -75,6 +90,7 @@ class _SurahsScreenState extends State<SurahsScreen> {
             isExpanded: expanded == surah.id,
             reviewsToGraduate: provider.reviewsToGraduate,
             now: now,
+            forecast: expanded == surah.id ? _forecast(surah) : null,
             onToggle: provider.toggleSurahExpanded,
             onSetTap: (set) => startSessionForSet(context, set),
           );

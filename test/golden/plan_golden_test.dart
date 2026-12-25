@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:kottab/widgets/stats/stats_widgets.dart';
+
 import '../support/app_harness.dart';
 import '../support/golden.dart';
 import '../support/walkthrough.dart';
@@ -42,6 +44,26 @@ void main() {
       await h.scrollTo(find.text('أضف أو أزل سورًا'));
       await h.golden('screens/order_surahs$suffix');
       h.expectClean('plan$suffix');
+    }, tags: ['golden']);
+
+    testWidgets('forecast$suffix', (tester) async {
+      final h = AppHarness(tester, start: Walkthrough.start)..device(textScale: scale);
+      await Walkthrough(h).fastForward(9);
+      for (var i = 0; i < 6; i++) {
+        h.nextDay();
+      }
+      await h.launch(theme: theme);
+      await h.scrollTo(find.text('أهلًا بعودتك! ابدأ بما تيسّر لك اليوم.'));
+      await h.golden('screens/home_back$suffix');
+      await h.openTab('السور');
+      await tester.tap(find.text('البقرة').first);
+      await h.golden('screens/surah_forecast$suffix');
+      await h.openTab('الإحصائيات');
+      final section = find.widgetWithText(StatsSection, 'متى أُتمّ الحفظ؟');
+      await h.scrollTo(section);
+      await tester.ensureVisible(section);
+      await h.golden('screens/stats_forecast$suffix');
+      h.expectClean('forecast$suffix');
     }, tags: ['golden']);
   }
 }
