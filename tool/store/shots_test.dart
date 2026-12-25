@@ -8,14 +8,13 @@ import 'package:kottab/models/session_type.dart';
 import '../../test/support/app_harness.dart';
 import '../../test/support/fonts.dart';
 import '../../test/support/mistakes.dart';
+import 'demo.dart';
 
 /// Draws the real screens for the store images (demo data only) into
 /// `build/store/`. Not under `test/`, so CI does not run it. See README.md.
 Future<void> shot(AppHarness h, String name) async {
   final t = h.tester;
-  await h.settle();
-  await t.runAsync(() => Future.wait([for (final e in find.byType(Image, skipOffstage: false).evaluate().toList()) precacheImage((e.widget as Image).image, e)]));
-  await h.settle();
+  await loadPictures(h);
   h.check(name);
   final layer = t.binding.renderViews.single.debugLayer! as OffsetLayer;
   await t.runAsync(() async {
@@ -23,26 +22,6 @@ Future<void> shot(AppHarness h, String name) async {
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     File('build/store/$name.png')..createSync(recursive: true)..writeAsBytesSync(png!.buffer.asUint8List());
   });
-}
-
-/// Demo data only: weeks of an invented user, played through the store.
-Future<AppHarness> demo(WidgetTester tester, {int days = 27, ThemeMode theme = ThemeMode.light}) async {
-  final h = AppHarness(tester, start: DateTime(2026, 11, 22, 17))..device(size: const Size(360, 740));
-  tester.view.padding = const FakeViewPadding(top: 28);
-  tester.view.viewPadding = const FakeViewPadding(top: 28);
-  addTearDown(tester.view.reset);
-  AppHarness.freshInstall();
-  await h.launch(theme: theme);
-  for (var d = 0; d < days; d++) {
-    for (final task in [...h.store.todayPlan.allTasks]) {
-      h.later();
-      await h.store.recordSession(surahId: task.surahId, startVerse: task.startVerse, endVerse: task.endVerse, type: task.lane, quality: const [.9, 1.0, .8, .9][d % 4]);
-    }
-    h.nextDay(hour: 17);
-    await h.store.refreshIfDayChanged();
-  }
-  await h.launch(theme: theme);
-  return h;
 }
 
 void shoot(String name, Future<void> Function(WidgetTester) body) => testWidgets(name, (tester) async {

@@ -49,6 +49,7 @@ keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
 | الأيقونة | `images/icon-512.png` |
 | صورة الواجهة | `images/feature-graphic.png` |
 | صور الهاتف | `images/1-home.png` إلى `images/7-dark.png` بالترتيب |
+| الفيديو (اختياري) | رابط YouTube: ارفع `kottab-store-video.mp4` عامًّا أو غير مدرج، بلا إعلانات ولا تقييد عمري، مع السماح بالتضمين |
 | رابط الخصوصية | الرابط أعلاه |
 | الإعلانات | لا |
 | الوصول إلى التطبيق | كل الميزات متاحة دون تسجيل دخول |
