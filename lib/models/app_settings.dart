@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kottab/models/memorization_order.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 
 /// How the daily amount of new material is measured.
@@ -52,6 +53,9 @@ class AppSettings {
   /// دورة المجموعة القديمة — base interval in days for old-lane reviews (1–30).
   final int oldReviewCycleDays;
 
+  /// ترتيب الحفظ — where new material starts and how it goes on.
+  final MemorizationOrder newOrder;
+
   final ThemeMode themeMode;
   final bool notificationsEnabled;
   final bool reminderEnabled;
@@ -72,6 +76,7 @@ class AppSettings {
     this.reviewWindowVerses = 20,
     this.reviewWindowRubs = 1,
     this.oldReviewCycleDays = 5,
+    this.newOrder = MemorizationOrder.mushaf,
     this.themeMode = ThemeMode.light,
     this.notificationsEnabled = true,
     this.reminderEnabled = true,
@@ -149,6 +154,7 @@ class AppSettings {
     int? reviewWindowVerses,
     int? reviewWindowRubs,
     int? oldReviewCycleDays,
+    MemorizationOrder? newOrder,
     ThemeMode? themeMode,
     bool? notificationsEnabled,
     bool? reminderEnabled,
@@ -171,6 +177,7 @@ class AppSettings {
           .clamp(minReviewWindowRubs, maxReviewWindowRubs),
       oldReviewCycleDays: (oldReviewCycleDays ?? this.oldReviewCycleDays)
           .clamp(minOldReviewCycleDays, maxOldReviewCycleDays),
+      newOrder: newOrder ?? this.newOrder,
       themeMode: themeMode ?? this.themeMode,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
@@ -190,6 +197,7 @@ class AppSettings {
         'reviewWindowVerses': reviewWindowVerses,
         'reviewWindowRubs': reviewWindowRubs,
         'oldReviewCycleDays': oldReviewCycleDays,
+        if (newOrder != MemorizationOrder.mushaf) 'newOrder': newOrder.toJson(),
         'themeMode': themeMode.name,
         'notificationsEnabled': notificationsEnabled,
         'reminderEnabled': reminderEnabled,
@@ -212,6 +220,7 @@ class AppSettings {
       reviewWindowVerses: json['reviewWindowVerses'] as int?,
       reviewWindowRubs: json['reviewWindowRubs'] as int?,
       oldReviewCycleDays: json['oldReviewCycleDays'] as int?,
+      newOrder: MemorizationOrder.fromJson(json['newOrder']),
       themeMode: ThemeMode.values.firstWhere(
         (m) => m.name == json['themeMode'],
         orElse: () => defaults.themeMode,

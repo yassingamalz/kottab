@@ -99,6 +99,19 @@ class SettingsItem extends StatelessWidget {
   }
 }
 
+/// The segmented choices of the settings: the selected half is filled.
+ButtonStyle segmentedStyle(BuildContext context) {
+  final colors = context.kColors;
+  bool on(Set<WidgetState> states) => states.contains(WidgetState.selected);
+  return ButtonStyle(
+    visualDensity: VisualDensity.compact,
+    textStyle: WidgetStatePropertyAll(Theme.of(context).textTheme.labelLarge),
+    side: WidgetStatePropertyAll(BorderSide(color: colors.border)),
+    backgroundColor: WidgetStateProperty.resolveWith((s) => on(s) ? AppColors.fill(AppColors.primary) : colors.card),
+    foregroundColor: WidgetStateProperty.resolveWith((s) => on(s) ? Colors.white : colors.textPrimary),
+  );
+}
+
 /// Labelled segmented choice used for the algorithm settings.
 class SettingsChoice<T> extends StatelessWidget {
   final String title;
@@ -139,17 +152,7 @@ class SettingsChoice<T> extends StatelessWidget {
               ],
               selected: {value},
               showSelectedIcon: false,
-              style: ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                textStyle: WidgetStatePropertyAll(text.labelLarge),
-                side: WidgetStatePropertyAll(BorderSide(color: colors.border)),
-                backgroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected) ? AppColors.fill(AppColors.primary) : colors.card,
-                ),
-                foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected) ? Colors.white : colors.textPrimary,
-                ),
-              ),
+              style: segmentedStyle(context),
               onSelectionChanged: (s) {
                 if (s.first != value) Haptics.selection();
                 onChanged(s.first);

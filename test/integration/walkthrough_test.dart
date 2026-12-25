@@ -280,8 +280,11 @@ void main() {
     expect(tomorrowCard.plan.date, Walkthrough.dateOf(10), reason: '«غدًا» is the next day, not the one after');
     expect(find.text('٣/٣'), findsOneWidget, reason: 'today: 3 of 3 done');
     expect(find.text('٣ مهام'), findsWidgets, reason: 'tomorrow: 3 tasks');
-    await h.scrollToEnd();
-    expect(find.text('آيات جديدة في اليوم'), findsOneWidget, reason: 'settings reachable below the week');
+    await h.scrollToTop();
+    await tester.tap(find.text('خطة الحفظ'));
+    await h.settle();
+    await h.scrollTo(find.text('أيام الحفظ الجديد'));
+    expect(find.text('آيات جديدة في اليوم'), findsOneWidget, reason: 'settings one tap above the week');
     expect(find.text('أيام الحفظ الجديد'), findsOneWidget);
     h.expectClean('schedule after day 9');
   });
@@ -352,7 +355,9 @@ void main() {
     await h.openTab('الجدول');
     final fridayCard = tester.widget<DaySchedule>(find.byType(DaySchedule).at(5));
     expect(fridayCard.plan.newTasks, isEmpty);
-    await h.scrollToEnd();
+    await tester.tap(find.text('خطة الحفظ'));
+    await h.settle();
+    await h.scrollTo(find.text('أيام الحفظ الجديد'));
     expect(find.text('٦ أيام: السبت، الأحد، الإثنين، الثلاثاء، الأربعاء، الخميس'), findsOneWidget);
     h.expectClean('rest day');
   });

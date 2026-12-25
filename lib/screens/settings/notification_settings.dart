@@ -182,7 +182,7 @@ class NotificationSettings extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             Text(
-              'إعدادات خطة الحفظ موجودة في تبويب الجدول.',
+              'المقدار والأيام والترتيب في الإعدادات ← "خطة الحفظ".',
               style: text.bodySmall?.copyWith(color: colors.textTertiary),
               textAlign: TextAlign.center,
             ),

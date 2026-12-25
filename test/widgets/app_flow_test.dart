@@ -194,6 +194,8 @@ void main() {
     expect(find.text('اليوم'), findsWidgets);
     expect(s.weekPlan.length, 7);
     // Increase the daily verse target via the first stepper.
+    await tester.tap(find.text('خطة الحفظ'));
+    await settle(tester);
     await tester.scrollUntilVisible(find.text('آيات جديدة في اليوم'), 200, scrollable: find.byType(Scrollable).last);
     await settle(tester);
     final plus = find.descendant(of: find.byType(SettingsItem).first, matching: find.byIcon(Icons.add));

@@ -5,6 +5,7 @@ import 'package:kottab/data/quran_data.dart';
 import 'package:kottab/models/achievement.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/daily_plan.dart';
+import 'package:kottab/models/memorization_order.dart';
 import 'package:kottab/models/memorization_session.dart';
 import 'package:kottab/models/mistake.dart';
 import 'package:kottab/models/prior_knowledge.dart';
@@ -476,7 +477,67 @@ class AppStore extends ChangeNotifier {
   }
 
   /// What a daily target of [targetVerses] really brings from here on.
-  int realDailyVerses(int targetVerses) => Scheduler.realDailyVerses(_allSets, targetVerses);
+  int realDailyVerses(int targetVerses) =>
+      Scheduler.realDailyVerses(_settings.newOrder.apply(_allSets), targetVerses);
+
+  // ------------------------------------------------ order of memorization
+
+  /// The next set [order] takes, whatever today's plan is; null when
+  /// everything is started.
+  VerseSet? nextNewSet([MemorizationOrder? order]) =>
+      (order ?? _settings.newOrder).apply(_allSets).where((s) => !s.isStarted).firstOrNull;
+
+  /// Where new material goes on after the surahs chosen in [order].
+  VerseSet? nextAfterChosen(MemorizationOrder order) {
+    final chosen = order.chosenSurahs.toSet();
+    return _allSets.where((s) => !s.isStarted && !chosen.contains(s.surahId)).firstOrNull;
+  }
+
+  /// The surah new material is in the middle of, if any.
+  int? get surahInProgress {
+    final next = nextNewSet(_settings.newOrder.on(now));
+    if (next == null) return null;
+    final begun = _surahs[next.surahId - 1].verseSets.any((s) => s.isStarted && !s.priorKnowledge);
+    return begun ? next.surahId : null;
+  }
+
+  /// The surah the user would leave unfinished by changing to [order]: the
+  /// screen asks whether to finish it first.
+  int? surahLeftBy(MemorizationOrder order) {
+    final surah = surahInProgress;
+    return surah == null || nextNewSet(order)?.surahId == surah ? null : surah;
+  }
+
+  bool get _newRecordedToday => _allSets.any((s) => MemorizationRules.isSameDay(s.startedAt, now));
+
+  /// The day a new order would begin: tomorrow once new material of today is
+  /// recorded, since the plan of a day in progress does not change.
+  DateTime get orderStartDay =>
+      _newRecordedToday ? MemorizationRules.addDays(now, 1) : MemorizationRules.dateOnly(now);
+
+  /// Today's order, without the schedule it came with.
+  MemorizationOrder get _runningOrder {
+    final today = _settings.newOrder.on(now);
+    return today.scheduled(finishFirst: today.finishFirst);
+  }
+
+  /// [order] as it would be stored now.
+  MemorizationOrder scheduleOrder(MemorizationOrder order, {int? finishFirst}) {
+    final running = _runningOrder;
+    if (order.sameChoice(running) && finishFirst == running.finishFirst) return running;
+    return order.scheduled(
+      finishFirst: finishFirst,
+      startsOn: _newRecordedToday ? orderStartDay : null,
+      previous: running,
+    );
+  }
+
+  /// Changes only what comes next in the new lane: nothing memorized, no
+  /// review and no session is touched.
+  Future<void> setNewOrder(MemorizationOrder order, {int? finishFirst}) async {
+    await _closePastDays();
+    await updateSettings((s) => s.copyWith(newOrder: scheduleOrder(order, finishFirst: finishFirst)));
+  }
 
   /// Applies the wizard's answers (surah id → last known ayah): known sets
   /// become memorized prior knowledge, un-marked ones go back to what they

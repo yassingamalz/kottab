@@ -1353,7 +1353,7 @@ class _SummaryStep extends StatelessWidget {
     full.sort();
     // The first set that will be neither known nor already worked on.
     VerseSet? start;
-    for (final s in store.allSets) {
+    for (final s in store.settings.newOrder.apply(store.allSets)) {
       if (!known.contains(s.id) && !(s.isStarted && !s.priorKnowledge)) {
         start = s;
         break;
@@ -1552,7 +1552,7 @@ class _SummaryStep extends StatelessWidget {
               Expanded(
                 child: Text(
                   answers.isEmpty
-                      ? 'لن يُحتسب أي حفظ سابق وستبدأ من الفاتحة.'
+                      ? 'لن يُحتسب أي حفظ سابق وستبدأ من ${start == null ? 'الفاتحة' : QuranData.getSurahById(start.surahId).arabicName}.'
                       : 'سيُحتسب ما تحفظه محفوظًا من الآن، وتُراجَع آخر ${ArabicNumbers.formatVerseCount(store.settings.reviewWindowVerses)} قبل نقطة البداية من اليوم الأول، ويُوزَّع الباقي على الأيام التالية ضمن المراجعة البعيدة. يمكنك تصحيح ذلك في أي وقت من الإعدادات.',
                   style: text.bodySmall?.copyWith(color: colors.textSecondary, height: 1.5),
                 ),

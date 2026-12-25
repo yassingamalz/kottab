@@ -32,7 +32,7 @@ lib/
 │   ├── quran_divisions.dart   240 rubʿ al-ḥizb starts (Tanzil metadata, CC-BY): juz/ḥizb/rubʿ lookups
 │   └── app_repository.dart    SharedPreferences JSON documents, damaged-document copies, recoverable import,
 │                              legacy migration, export/import document
-├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationSession (log), AppSettings
+├── models/                    VerseSet (state, `priorKnowledge` marker), MemorizationOrder (docs/08 § 8.13), MemorizationSession (log), AppSettings
 │                              (pace unit, haptics), PriorKnowledge, Mistake (spot, kind, history), User + DailyProgress, DailyPlan/PlannedTask,
 │                              Statistics (derived), Achievement, SessionType
 ├── services/
@@ -115,6 +115,7 @@ same day-based lane as the cards on screen (found on-device 2026-09-12, fixed th
   uneven now, so «١٠ آيات» is about 8–9 a day in Al-Baqarah). Ḥizb pace (`paceUnit = rub`): every
   not-started set that ends before the `rubPerDay`-th rubʿ marker after the day's first new set
   (`Scheduler.nextNewSetsToMarker`) — exactly to the marker, known sets in between simply skipped.
+  The order of the sets is `settings.newOrder` (docs/08 § 8.13), muṣḥaf order unless the user chose another.
   While a prior-knowledge repeat queue is active the new lane pauses.
 - *Recent*: window sets not started today; done when `lastReviewAt` is today.
 - *Old*: started sets outside the window whose due date (`nextReviewAt`, or last session + cycle

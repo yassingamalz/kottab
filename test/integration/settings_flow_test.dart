@@ -97,6 +97,8 @@ void main() {
     // window brings it back into daily review, today and tomorrow.
     expect(h.store.todayPlan.recentTasks.map((t) => t.id), ['2:1-25']);
     expect(h.store.weekPlan[1].recentTasks.map((t) => t.id), ['2:10-34']);
+    await tester.tap(find.text('خطة الحفظ'));
+    await h.settle();
     await h.scrollTo(find.text('حجم مجموعة المراجعة'));
     final plus = find.descendant(of: find.byType(SettingsItem).at(1), matching: find.byIcon(Icons.add));
     for (var i = 0; i < 10; i++) {
@@ -108,6 +110,8 @@ void main() {
     expect(find.text('٣٠'), findsOneWidget);
     expect(h.store.todayPlan.recentTasks.map((t) => t.id), ['1:1-7', '2:1-25']);
     expect(h.store.weekPlan[1].recentTasks.map((t) => t.id), ['2:1-34']);
+    await tester.tap(find.byType(BackButton));
+    await h.settle();
     await h.openTab('الرئيسية');
     expect(h.taskCards().where((c) => c.task.id == '1:1-7').single.task.lane.name, 'recentReview');
 

@@ -10,6 +10,7 @@ import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/providers/settings_provider.dart';
 import 'package:kottab/screens/help/tutorial_screen.dart';
 import 'package:kottab/screens/main_screen.dart';
+import 'package:kottab/screens/plan/order_screen.dart';
 import 'package:kottab/screens/prior_knowledge/prior_knowledge_wizard.dart';
 import 'package:kottab/widgets/schedule/pace_settings.dart';
 import 'package:kottab/widgets/shared/forward_chevron.dart';
@@ -93,6 +94,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await _next();
   }
 
+  /// «لا، وأختار من أين أبدأ»: backing out stays on the question.
+  Future<void> _chooseOrder() async {
+    if (_saving) return;
+    final chosen = await OrderScreen.open(context);
+    if (!mounted || !chosen) return;
+    await _next();
+  }
+
   void _back() {
     if (_saving || _step == _Step.tutorial) return;
     setState(() => _step = _Step.values[_step.index - 1]);
@@ -164,7 +173,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return _page(
           art: Art.gauge,
           title: 'كيف تريد أن تحفظ؟',
-          subtitle: 'يمكنك تغيير المقدار والأيام لاحقًا من تبويب الجدول.',
+          subtitle: 'يمكنك تغيير المقدار والأيام لاحقًا من "خطة الحفظ".',
           body: _PaceCard(
             unit: _unit,
             dailyVerseTarget: _dailyVerseTarget,
@@ -197,6 +206,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 title: 'لا، أبدأ من الفاتحة',
                 subtitle: 'حفظ جديد بترتيب المصحف من أوله',
                 onTap: _saving ? null : _next,
+              ),
+              const SizedBox(height: 12),
+              _ChoiceCard(
+                art: Art.bookmark,
+                title: 'لا، وأختار من أين أبدأ',
+                subtitle: 'جزء عمّ، أو سورة، أو ترتيب من عندي',
+                onTap: _saving ? null : _chooseOrder,
               ),
             ],
           ),

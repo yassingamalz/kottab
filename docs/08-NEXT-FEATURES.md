@@ -362,25 +362,40 @@ message after saving and on the "day done" card, without a system notification. 
 
 **Quoted texts**: none without the owner's approval.
 
-## 8.13 Where to start and in which order ☐ (waiting for the owner)
+## 8.13 Where to start and in which order ☑
 
-Choices: muṣḥaf order (default) · Al-Baqarah then Juz ʿAmma · Juz ʿAmma first · from a surah, juz or ayah · chosen
-surahs in the user's order.
+**Owner's decisions (2026-12-25):** all the recommendations accepted, with these precisions: what follows the chosen part
+is *recommended* by the app (the rest of the muṣḥaf) and asked, not imposed; what is recorded today is never re-ordered;
+changing the order in the middle of a surah asks whether to finish it first or to leave it now.
 
-- An order is a *sequence of all 887 sets*; inside a surah the ayat always go up. What was not chosen follows in muṣḥaf
-  order, so the plan never runs dry. "From ayah N" starts at the set that holds it; what comes before goes to the end.
+Choices: muṣḥaf order (default) · Al-Baqarah then Juz ʿAmma · Juz ʿAmma first (from An-Nas, or from An-Nabaʾ) · from a
+surah, juz or ayah · chosen surahs in the user's order.
+
+- An order (`models/memorization_order.dart`) is a *sequence of all 887 sets*; inside a surah the ayat always go up.
+  What was not chosen follows in muṣḥaf order, so the plan never runs dry. "From ayah N" starts at the set that holds
+  it; what comes before goes to the end.
 - Only the new lane reads it. Window, old lane, cap, states and sessions do not.
-- Stored in `settings` as `newOrder`; missing or unreadable = muṣḥaf order, so old data and backups behave as today.
+- Stored in `settings` as `newOrder`; missing or unreadable = muṣḥaf order, so old data and backups behave as before.
+- `startsOn` + `previous`: once new material of today is recorded the change begins tomorrow, and a day already gone is
+  closed with the order it had. `finishFirst`: the surah in progress, put before the new order.
 
-| Place that assumes muṣḥaf order | Change |
+| Place that assumed muṣḥaf order | Now |
 |---|---|
 | `_newPortionStart`, `nextNewSets`, `realDailyVerses` | walk the sequence |
-| `nextNewSetsToMarker` | counts quarters along the sequence; outside muṣḥaf order a surah shorter than a quarter is never cut (100 lies across a marker) |
-| `buildPlan`, `buildWeek`, `planIfUntouched` | pass it on; new tasks are listed in its order |
-| `PriorKnowledgeService.apply` (`startIndex`, window seed) | first unknown set of the sequence; the seed walks back along it |
-| `pendingReachPrompt` | unchanged: follows the day's plan |
-| `SessionProvider.startSession` | unchanged: inside one surah |
-| Texts | onboarding, wizard summary, schedule tab, FAQ |
+| `nextNewSetsToMarker` | counts quarters along the sequence (same result as before in muṣḥaf order, tested); outside it a surah of up to 30 ayat with a marker inside (Al-ʿAdiyat) is not cut |
+| `buildPlan`, `buildWeek`, `planIfUntouched` | the order of the day planned; new tasks are listed in it |
+| `PriorKnowledgeService.apply` (start, window seed) | first unknown set of the sequence; the seed walks back along it |
+| `pendingReachPrompt`, `SessionProvider.startSession` | unchanged |
+
+**Screens:** «خطة الحفظ» (first row of the schedule tab, and in the settings) now holds the order, the amount, the days and
+the review settings that were at the bottom of the schedule tab. «ترتيب الحفظ» shows where the choice starts and where it
+goes on before it is confirmed. First run: a third answer, «لا، وأختار من أين أبدأ».
+
+**Second opinion (ChatGPT, on the mock-ups).** Taken: «ترتيب الحفظ» as the name, the actual next place before
+confirming, a clearer من الناس / من النبأ control with a note that ayat always go up, the wording of the question in the
+middle of a surah, the forecast by past pace only in the statistics. Refused: removing «أغيّر خطتي» from the station (the
+owner asked for it), «ورد اليوم» for «مهام اليوم» (the word used everywhere else), «حفظت» for ayat only begun (they are
+not «محفوظ» yet), «القرآن الكريم كاملًا» and other longer forms that do not fit at 1.3×.
 
 ## 8.14 The station at the end of a surah ☐ (waiting for the owner)
 
