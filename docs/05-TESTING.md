@@ -55,7 +55,7 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | UI | `test/widgets/rtl_arrows_test.dart` | 2 | Row chevrons and wizard arrows point the right way |
 | UI | `test/widgets/fab_overlap_test.dart` | 5 | The + button hides while scrolling down and never covers a day ring, five sizes and text scales |
 | **Golden** | `test/golden/walkthrough_golden_test.dart` | 1 (19 images) | The phone screenshots, generated: the home screen every morning and evening of the nine days, full page, at the phone's 1.25× font size, plus the modal for the first old review |
-| **Golden** | `test/golden/plan_golden_test.dart` | 9 (30 images) | The plan page, the order and its question, the station, new material stopped, the forecasts, back after days away: light, dark and 1.3× |
+| **Golden** | `test/golden/plan_golden_test.dart` | 9 (33 images) | The plan page, the order and its question, the station, new material stopped, the forecasts, back after days away: light, dark and 1.3× |
 | **Golden** | `test/golden/screens_golden_test.dart` | 15 (67 images) | Every screen at 360×640: the four tabs, the modal (top and bottom, pre-filled with a two-set task), the drawer — light and dark; the four tabs as full pages at 1.3× (the schedule tab with the weekday toggles); home when the day is done; onboarding (tutorial, name, pace in both units with the memorization days, prior-knowledge question); the four wizard steps; settings, appearance, notifications, data; achievements, activity history, week detail; search (empty, results); help, FAQ, about; the nine pages of recitation mistakes, light, dark and 1.3× |
 
 Test doubles: `SharedPreferences.setMockInitialValues({})` for storage, an injected clock

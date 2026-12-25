@@ -20,7 +20,7 @@ follows each mistake until it is corrected.
 round (memorization days, one task per continuous range, rubʿ-aligned sets — [docs/08-NEXT-FEATURES.md](docs/08-NEXT-FEATURES.md)).
 The memorization engine, storage and every screen were rewritten after a full audit;
 `flutter analyze` reports no issues and 368 tests cover the engine, the providers, the UI flows, a
-nine-day walkthrough replayed through the real screens and 116 golden images of every screen (see
+nine-day walkthrough replayed through the real screens and 119 golden images of every screen (see
 [docs/05-TESTING.md](docs/05-TESTING.md)). Remaining before a store release: verify the plugins on a
 device (notifications, backup share/import) and sign the release — see
 [docs/04-WHAT-IS-MISSING.md](docs/04-WHAT-IS-MISSING.md) § "Still open".
@@ -111,7 +111,7 @@ test/
 ├── providers/    settings and search providers with fake platform services — 38 tests
 ├── widgets/      end-to-end flows at 360×640 in light and dark, contrast, switch, arrows, the wizard — 39 tests
 ├── integration/  the nine-day walkthrough, settings/data/search and prior-knowledge flows, permission, damaged data, mistakes and small phones, the plan page through the UI — 54 tests
-├── golden/       every screen light/dark and the walkthrough mornings/evenings — 25 tests, 116 images
+├── golden/       every screen light/dark and the walkthrough mornings/evenings — 25 tests, 119 images
 └── support/      AppHarness (drives the real app on a prefs mock), Walkthrough, golden and font helpers
 docs/             purpose, features, audit, roadmap status, testing, review, architecture, next features
 CLAUDE.md         condensed project context for AI-assisted sessions (rules, storage, test harness, conventions)

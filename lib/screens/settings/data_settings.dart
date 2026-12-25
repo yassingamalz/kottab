@@ -256,7 +256,7 @@ class _DataSettingsState extends State<DataSettings> {
             ),
             const SizedBox(height: 32),
             Text(
-              'المقدار والأيام والترتيب في الإعدادات ← "خطة الحفظ".',
+              'لتغيير المقدار والأيام والترتيب افتح "خطة الحفظ".',
               style: text.bodySmall?.copyWith(color: colors.textTertiary),
               textAlign: TextAlign.center,
             ),

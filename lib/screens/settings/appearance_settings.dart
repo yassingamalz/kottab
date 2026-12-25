@@ -123,7 +123,7 @@ class AppearanceSettings extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             Text(
-              'المقدار والأيام والترتيب في الإعدادات ← "خطة الحفظ".',
+              'لتغيير المقدار والأيام والترتيب افتح "خطة الحفظ".',
               style: text.bodySmall?.copyWith(color: colors.textSecondary),
               textAlign: TextAlign.center,
             ),
