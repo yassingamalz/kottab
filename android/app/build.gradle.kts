@@ -18,7 +18,9 @@ val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
     namespace = "com.yassingamalz.kottab"
-    compileSdk = flutter.compileSdkVersion
+    // Google Play takes new apps only if they target Android 16 (API 36) since
+    // 2026-08-31; Flutter 3.29.1 on its own would give 35.
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
 
     compileOptions {
@@ -35,7 +37,7 @@ android {
     defaultConfig {
         applicationId = "com.yassingamalz.kottab"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
