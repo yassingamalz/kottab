@@ -30,7 +30,7 @@ contiguous sets of one surah in one lane (e.g. `2:1-25`), recorded as one sessio
 ```bash
 flutter pub get
 flutter analyze                         # must stay at 0 issues (CI uses --fatal-warnings)
-flutter test                            # 368 tests incl. 119 golden images, ~75 s (verified 2026-12-25)
+flutter test                            # 369 tests incl. 119 golden images, ~75 s (verified 2026-12-25)
 flutter test test/engine test/providers # pure Dart, seconds
 flutter test --exclude-tags golden      # what Linux CI runs
 flutter test --tags golden              # pixel comparisons only (Windows only, see below)

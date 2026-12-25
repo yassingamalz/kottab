@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:45 +368: All tests passed!
+00:45 +369: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -50,6 +50,7 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | **Integration** | `test/integration/everyday_flows_test.dart` | 15 | Wizard search in Arabic digits and without hamza, search history after a reset, name and pace in onboarding, 320×568 and 360×640 with the keyboard open, split screen |
 | **Integration** | `test/integration/mistakes_flow_test.dart` | 7 | Real taps on the drawn words: word, letter with two mistakes, replaced word, forgotten part, whole ayah, free text; followed over days until corrected and deleted; covered text; ignoring the feature changes nothing; the longest ayah and word at 1.3×, light and dark; TalkBack labels |
 | **Integration** | `test/integration/notification_permission_test.dart` | 2 | The system question comes once, at the end of onboarding; after a refusal the settings show off + banner and follow the system when the user returns |
+| UI | `test/widgets/verse_set_card_test.dart` | 1 | The longest card of the Surahs tab is not cut off on a small phone at 1.3× |
 | Accessibility | `test/widgets/contrast_test.dart` | 8 | Palette (`ink`, `fill`, greys) and every label on every screen, light and dark: 4.5:1 for text, 3:1 for icons |
 | Accessibility | `test/widgets/custom_switch_test.dart` | 3 | The settings switch: name, on/off and disabled state for TalkBack, 48 px touch height |
 | UI | `test/widgets/rtl_arrows_test.dart` | 2 | Row chevrons and wizard arrows point the right way |
