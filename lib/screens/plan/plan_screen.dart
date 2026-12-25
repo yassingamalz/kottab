@@ -8,9 +8,11 @@ import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/screens/plan/order_screen.dart';
 import 'package:kottab/widgets/plan/forecast_card.dart';
 import 'package:kottab/widgets/plan/plan_widgets.dart';
+import 'package:kottab/widgets/plan/station_sheet.dart';
 import 'package:kottab/widgets/schedule/pace_settings.dart';
 import 'package:kottab/widgets/schedule/settings_item.dart';
 import 'package:kottab/widgets/shared/custom_snackbar.dart';
+import 'package:kottab/widgets/shared/custom_switch.dart';
 import 'package:kottab/widgets/shared/header_background.dart';
 import 'package:kottab/widgets/shared/surface.dart';
 import 'package:provider/provider.dart';
@@ -42,6 +44,11 @@ class PlanScreen extends StatelessWidget {
     showCustomSnackBar(context: context, message: 'تم تغيير ترتيب الحفظ', type: SnackBarType.success);
   }
 
+  Future<void> _togglePause(BuildContext context) {
+    final store = context.read<AppStore>();
+    return store.settings.newPaused ? store.resumeNew() : askReviewOnly(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ScheduleProvider>();
@@ -63,7 +70,41 @@ class PlanScreen extends StatelessWidget {
                     title: 'ترتيب الحفظ',
                     subtitle: orderSubtitle(store),
                     onTap: () => _changeOrder(context),
-                    last: true,
+                  ),
+                  PlanTile(
+                    art: Art.laneOld,
+                    title: 'إيقاف الحفظ الجديد مؤقتًا',
+                    subtitle: store.settings.newPaused ? PausedCard.detail(store) : 'تبقى المراجعات، وتستأنف متى شئت',
+                    onTap: () => _togglePause(context),
+                    trailing: CustomSwitch(
+                      label: 'إيقاف الحفظ الجديد مؤقتًا',
+                      value: store.settings.newPaused,
+                      onChanged: (_) => _togglePause(context),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'عند إتمام سورة',
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 8),
+                        SegmentedButton<bool>(
+                          showSelectedIcon: false,
+                          style: segmentedStyle(context),
+                          segments: const [
+                            ButtonSegment(value: true, label: Text('اسألني')),
+                            ButtonSegment(value: false, label: Text('أُكمل مباشرة')),
+                          ],
+                          selected: {store.settings.askAfterSurah},
+                          onSelectionChanged: (v) =>
+                              store.updateSettings((s) => s.copyWith(askAfterSurah: v.single, clearStation: !v.single)),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

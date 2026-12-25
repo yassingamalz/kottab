@@ -56,6 +56,19 @@ class AppSettings {
   /// ترتيب الحفظ — where new material starts and how it goes on.
   final MemorizationOrder newOrder;
 
+  /// الحفظ الجديد متوقف — the new lane waits until the user resumes it;
+  /// reviews go on.
+  final bool newPaused;
+
+  /// عند إتمام سورة — ask what comes next, or just go on.
+  final bool askAfterSurah;
+
+  /// The surah whose completion is still to be announced (kept until it is
+  /// shown, so that closing the app does not lose it), and the last day one
+  /// was announced: at most one a day.
+  final int? stationSurah;
+  final DateTime? stationShownOn;
+
   final ThemeMode themeMode;
   final bool notificationsEnabled;
   final bool reminderEnabled;
@@ -77,6 +90,10 @@ class AppSettings {
     this.reviewWindowRubs = 1,
     this.oldReviewCycleDays = 5,
     this.newOrder = MemorizationOrder.mushaf,
+    this.newPaused = false,
+    this.askAfterSurah = true,
+    this.stationSurah,
+    this.stationShownOn,
     this.themeMode = ThemeMode.light,
     this.notificationsEnabled = true,
     this.reminderEnabled = true,
@@ -155,6 +172,11 @@ class AppSettings {
     int? reviewWindowRubs,
     int? oldReviewCycleDays,
     MemorizationOrder? newOrder,
+    bool? newPaused,
+    bool? askAfterSurah,
+    int? stationSurah,
+    bool clearStation = false,
+    DateTime? stationShownOn,
     ThemeMode? themeMode,
     bool? notificationsEnabled,
     bool? reminderEnabled,
@@ -178,6 +200,10 @@ class AppSettings {
       oldReviewCycleDays: (oldReviewCycleDays ?? this.oldReviewCycleDays)
           .clamp(minOldReviewCycleDays, maxOldReviewCycleDays),
       newOrder: newOrder ?? this.newOrder,
+      newPaused: newPaused ?? this.newPaused,
+      askAfterSurah: askAfterSurah ?? this.askAfterSurah,
+      stationSurah: clearStation ? null : (stationSurah ?? this.stationSurah),
+      stationShownOn: stationShownOn ?? this.stationShownOn,
       themeMode: themeMode ?? this.themeMode,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
@@ -198,6 +224,10 @@ class AppSettings {
         'reviewWindowRubs': reviewWindowRubs,
         'oldReviewCycleDays': oldReviewCycleDays,
         if (newOrder != MemorizationOrder.mushaf) 'newOrder': newOrder.toJson(),
+        if (newPaused) 'newPaused': true,
+        'askAfterSurah': askAfterSurah,
+        if (stationSurah != null) 'stationSurah': stationSurah,
+        if (stationShownOn != null) 'stationShownOn': stationShownOn!.toIso8601String(),
         'themeMode': themeMode.name,
         'notificationsEnabled': notificationsEnabled,
         'reminderEnabled': reminderEnabled,
@@ -221,6 +251,10 @@ class AppSettings {
       reviewWindowRubs: json['reviewWindowRubs'] as int?,
       oldReviewCycleDays: json['oldReviewCycleDays'] as int?,
       newOrder: MemorizationOrder.fromJson(json['newOrder']),
+      newPaused: json['newPaused'] == true,
+      askAfterSurah: json['askAfterSurah'] != false,
+      stationSurah: switch (json['stationSurah']) { final int id when id >= 1 && id <= 114 => id, _ => null },
+      stationShownOn: switch (json['stationShownOn']) { final String d => DateTime.tryParse(d), _ => null },
       themeMode: ThemeMode.values.firstWhere(
         (m) => m.name == json['themeMode'],
         orElse: () => defaults.themeMode,

@@ -401,19 +401,25 @@ middle of a surah, the forecast by past pace only in the statistics. Refused: re
 owner asked for it), «ورد اليوم» for «مهام اليوم» (the word used everywhere else), «حفظت» for ayat only begun (they are
 not «محفوظ» yet), «القرآن الكريم كاملًا» and other longer forms that do not fit at 1.3×.
 
-## 8.14 The station at the end of a surah ☐ (waiting for the owner)
+## 8.14 The station at the end of a surah ☑
 
-A sheet on Home: congratulation, then *go on* (default) · *review this surah first* · *start elsewhere* · *change my plan*.
+Accepted by the owner on 2026-12-25 (`widgets/plan/station_sheet.dart`, `AppStore.pauseNew/resumeNew`).
 
-- Shown once; closing it means going on. Kept until shown, so a killed app does not lose it. At most one a day.
-- Short surahs (inside one quarter): only a line on the "day done" card. The station comes at the end of the chosen part.
-- Setting «عند إتمام سورة»: ask me · go on.
-- *Review first*: `repeatQueue` serves any surah, not only prior knowledge, one review group a day; new
-  material is paused by a flag of its own (`newPaused`) that lasts until the user resumes. The queue alone would resume
-  by itself. Home shows the progress and «أكمل الحفظ الجديد».
-- `repeatQueue` reviews do not move the spaced-repetition date. For a surah just finished, whose sets fall due every few
-  days, everything due meanwhile would come again right after. Proposal: a review of this kind takes one SM-2 step.
-- Before the reach prompt of § 8.1 when both are due.
+A sheet on Home: congratulation, then *go on* (default) · *review only for now* · *start elsewhere* · *change my plan*.
+
+- «Finished» = the last set of the surah was recorded for the first time.
+- Shown once; closing it means going on. Kept (`stationSurah`) until shown, so a killed app does not lose it. At most
+  one a day (`stationShownOn`). Never over another page or the session sheet. Before the reach prompt of § 8.1.
+- Short surahs (inside one quarter): only a line on the "day done" card. The station comes at the end of the chosen part,
+  where the rest of the muṣḥaf is proposed and the user is asked.
+- Setting «عند إتمام سورة»: ask me · go on (`askAfterSurah`).
+- *Review only*: new material stops (`newPaused`) until the user resumes, on Home or on the plan page. The usual reviews
+  go on, and the user may tick surahs to repeat whole (the finished one is ticked): `repeatQueue`, one review group a day,
+  from tomorrow when something was recorded today (`repeatQueuedAt`). Resuming early drops what is left of the repeat.
+- **Engine rule changed, with the owner's consent**: a review of the repeat queue takes a spaced-repetition step
+  (`Scheduler.advancesSpacing`), also for the repeat of § 8.1. Before, everything repeated came due again right after. Sets
+  in the window still take none.
+- The one ayah shown (54:17) is read from the bundled Tanzil text. No hadith.
 
 **One place for all of it**: the page «خطة الحفظ» (forecast, order, end of a surah, pause, amount, days), opened from the
 top of the schedule tab, from the settings and from the station. The plan settings at the bottom of the

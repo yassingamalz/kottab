@@ -223,7 +223,8 @@ void main() {
       final before = store.setById('3:1-7').nextReviewAt;
       final r = await store.recordSession(surahId: 3, startVerse: 1, endVerse: 23, type: SessionType.recentReview, quality: 0.9);
       expect(r.session.setIds, ['3:1-7', '3:8-14', '3:15-23']);
-      expect(store.setById('3:1-7').nextReviewAt, before, reason: 'a repeat does not advance SM-2');
+      expect(store.setById('3:1-7').nextReviewAt!.isAfter(before!), isTrue,
+          reason: 'a repeat takes a spaced-repetition step (docs/08 § 8.14)');
       expect(store.todayPlan.recentTasks.firstWhere((t) => t.id == '3:1-23').done, isTrue);
       expect(ids(store.todayPlan.recentTasks), isNot(contains('3:24-32')), reason: 'the day stays as planned');
       expect(store.todayPlan.newTasks, isEmpty);

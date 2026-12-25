@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:kottab/models/session_type.dart';
 import 'package:kottab/widgets/stats/stats_widgets.dart';
 
 import '../support/app_harness.dart';
@@ -44,6 +45,23 @@ void main() {
       await h.scrollTo(find.text('أضف أو أزل سورًا'));
       await h.golden('screens/order_surahs$suffix');
       h.expectClean('plan$suffix');
+    }, tags: ['golden']);
+
+    testWidgets('station$suffix', (tester) async {
+      final h = AppHarness(tester, start: Walkthrough.start)..device(textScale: scale);
+      await h.launch(theme: theme);
+      await h.store.applyPriorKnowledge({1: 7, 2: 277});
+      await h.store.recordSession(
+          surahId: 2, startVerse: 278, endVerse: 286, type: SessionType.newMemorization, quality: 0.9);
+      await h.settle();
+      await h.golden('screens/station$suffix');
+      await tester.ensureVisible(find.text('أكتفي بالمراجعة مؤقتًا'));
+      await h.settle();
+      await tester.tap(find.text('أكتفي بالمراجعة مؤقتًا'));
+      await h.golden('screens/station_review$suffix');
+      await tester.tap(find.text('أوقف الحفظ الجديد'));
+      await h.golden('screens/home_paused$suffix');
+      h.expectClean('station$suffix');
     }, tags: ['golden']);
 
     testWidgets('forecast$suffix', (tester) async {

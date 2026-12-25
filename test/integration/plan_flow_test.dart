@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kottab/models/memorization_order.dart';
+import 'package:kottab/models/session_type.dart';
 import 'package:kottab/screens/plan/order_screen.dart';
 
 import '../support/app_harness.dart';
@@ -91,5 +92,53 @@ void main() {
     await tap(h, find.text('اعتماد الترتيب'));
     expect(h.store.todayPlan.newTasks.first.startVerse, 142);
     h.expectClean('from a juz');
+  });
+
+  testWidgets('a surah finished: the station, review only, and back', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device(textScale: 1.3);
+    AppHarness.freshInstall();
+    await h.launch();
+    await h.store.applyPriorKnowledge({1: 7, 2: 277});
+    await h.settle();
+    // Recorded by hand: the question comes after the session sheet, not over it.
+    await h.recordTask('2:278-286');
+    expect(find.text('ما شاء الله! أتممت سورة البقرة'), findsWidgets);
+    await tap(h, find.text('أكتفي بالمراجعة مؤقتًا'));
+    await tap(h, find.text('أوقف الحفظ الجديد'));
+    expect(h.store.settings.newPaused, isTrue);
+    expect(find.text('الحفظ الجديد متوقف مؤقتًا'), findsOneWidget);
+    await h.relaunch();
+    expect(find.text('أكتفي بالمراجعة مؤقتًا'), findsNothing, reason: 'asked once');
+    await tap(h, find.text('استئناف الحفظ الجديد'));
+    expect(h.store.settings.newPaused, isFalse);
+    expect(find.text('الحفظ الجديد متوقف مؤقتًا'), findsNothing);
+    h.expectClean('station');
+  });
+
+  testWidgets('closing the station goes on; the plan page stops and resumes', (tester) async {
+    final h = AppHarness(tester, start: Walkthrough.start)..device(textScale: 1.3);
+    AppHarness.freshInstall();
+    await h.launch();
+    await h.store.applyPriorKnowledge({1: 7, 2: 277});
+    await h.store.recordSession(
+        surahId: 2, startVerse: 278, endVerse: 286, type: SessionType.newMemorization, quality: 0.9);
+    await h.settle();
+    expect(find.text('أبدأ من مكان آخر'), findsOneWidget);
+    Navigator.of(tester.element(find.text('أبدأ من مكان آخر'))).pop();
+    await h.settle();
+    expect(find.text('أبدأ من مكان آخر'), findsNothing);
+    expect(h.store.pendingStation, isNull);
+    expect(h.store.settings.newPaused, isFalse);
+
+    await h.openTab('الجدول');
+    await tap(h, find.text('خطة الحفظ'));
+    await tap(h, find.text('إيقاف الحفظ الجديد مؤقتًا'));
+    await tap(h, find.text('أوقف الحفظ الجديد'));
+    expect(h.store.settings.newPaused, isTrue);
+    await tap(h, find.text('إيقاف الحفظ الجديد مؤقتًا'));
+    expect(h.store.settings.newPaused, isFalse);
+    await tap(h, find.text('أُكمل مباشرة'));
+    expect(h.store.settings.askAfterSurah, isFalse);
+    h.expectClean('plan page');
   });
 }

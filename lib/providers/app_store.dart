@@ -2,6 +2,7 @@ import 'dart:math' show max;
 import 'package:flutter/foundation.dart';
 import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/data/quran_data.dart';
+import 'package:kottab/data/quran_divisions.dart';
 import 'package:kottab/models/achievement.dart';
 import 'package:kottab/models/app_settings.dart';
 import 'package:kottab/models/daily_plan.dart';
@@ -132,7 +133,7 @@ class AppStore extends ChangeNotifier {
 
   /// The lane [set] is in today (matches today's plan and the session modal).
   SessionType laneFor(VerseSet set) =>
-      Scheduler.laneFor(set, _allSets, _settings, now, repeatQueue: _prior.repeatQueue);
+      Scheduler.laneFor(set, _allSets, _settings, now, repeatQueue: _prior.repeatQueue, repeatFrom: _prior.repeatQueuedAt);
 
   // ---------------------------------------------------------------- load
 
@@ -319,6 +320,7 @@ class AppStore extends ChangeNotifier {
           for (final id in _prior.repeatQueue)
             if (!_prior.repeatDone(_sets[id]?.lastReviewAt, day)) id,
         ],
+        repeatFrom: _prior.repeatQueuedAt,
         firstPassDailyVerses: _prior.firstPassDailyVerses,
       );
 
@@ -342,6 +344,7 @@ class AppStore extends ChangeNotifier {
       allSets: _allSets,
       settings: _settings,
       repeatQueue: _prior.repeatQueue,
+      repeatFrom: _prior.repeatQueuedAt,
       firstPassDailyVerses: _prior.firstPassDailyVerses,
     );
     _weekPlan = Scheduler.buildWeek(
@@ -349,6 +352,7 @@ class AppStore extends ChangeNotifier {
       allSets: _allSets,
       settings: _settings,
       repeatQueue: _prior.repeatQueue,
+      repeatFrom: _prior.repeatQueuedAt,
       firstPassDailyVerses: _prior.firstPassDailyVerses,
     );
     _stats = StatisticsService.compute(surahs: _surahs, sessions: _sessions, now: today);
@@ -395,20 +399,21 @@ class AppStore extends ChangeNotifier {
     final newlyMemorized = <VerseSet>[];
     for (final fresh in covered) {
       final current = _sets[fresh.id] ?? fresh;
-      // The engine follows the lane today's plan shows for the set, whatever
+      // The engine follows where the set stands in today's plan, whatever
       // label the user picked and whatever was recorded earlier today.
-      final lane = Scheduler.laneFor(current, _allSets, _settings, at, repeatQueue: _prior.repeatQueue);
       final next = MemorizationRules.applySession(
         current,
         at: at,
         quality: quality,
-        asOldReview: lane == SessionType.oldReview,
+        asOldReview: Scheduler.advancesSpacing(current, _allSets, _settings, at),
         oldReviewCycleDays: _settings.oldReviewCycleDays,
       );
       _sets[fresh.id] = next;
       updated.add(next);
       if (!current.isMemorized && next.isMemorized) newlyMemorized.add(next);
     }
+
+    final completedSurah = _surahToAnnounce({for (final s in updated) if (s.startedAt == at) s.id}, at);
 
     final session = MemorizationSession(
       id: '${at.microsecondsSinceEpoch}-$surahId-${range.start}',
@@ -424,6 +429,7 @@ class AppStore extends ChangeNotifier {
     _sessions.add(session);
 
     final previouslyUnlocked = _unlockedAt.keys.toSet();
+    if (completedSurah != null) _settings = _settings.copyWith(stationSurah: completedSurah);
     _recomputeDerived();
     final newlyUnlocked = <Achievement>[];
     for (final a in _achievements) {
@@ -449,6 +455,7 @@ class AppStore extends ChangeNotifier {
     await repository.saveSessions(_sessions);
     await repository.saveUser(_user);
     if (newlyUnlocked.isNotEmpty) await repository.saveAchievements(_unlockedAt);
+    if (completedSurah != null) await repository.saveSettings(_settings);
     notifyListeners();
 
     return RecordResult(
@@ -461,6 +468,102 @@ class AppStore extends ChangeNotifier {
         _allSets,
         {for (final s in updated) if (s.startedAt == at) s.id},
       ).firstOrNull,
+    );
+  }
+
+  // --------------------------------------------- the station after a surah
+
+  /// The surah to announce when the sets [fresh] have just been started: one
+  /// they completed. A surah inside one quarter only counts at the end of the
+  /// part the user chose (or of the Quran); short surahs come one after the
+  /// other and asking every time would tire.
+  int? _surahToAnnounce(Set<String> fresh, DateTime at) {
+    if (fresh.isEmpty || !_settings.askAfterSurah || _settings.newPaused) return null;
+    if (MemorizationRules.isSameDay(_settings.stationShownOn, at)) return null;
+    bool done(int surah) => QuranData.setsForSurah(surah).every((s) => _sets[s.id]?.isStarted ?? false);
+    final chosen = _settings.newOrder.on(at).chosenSurahs;
+    for (final id in {for (final s in fresh) QuranData.findSet(s)!.surahId}) {
+      if (!done(id)) continue;
+      if (!_isShort(id) || (chosen.contains(id) && chosen.every(done)) || nextNewSetLeft == null) return id;
+    }
+    return null;
+  }
+
+  static bool _isShort(int surah) =>
+      QuranDivisions.rubOf(surah, 1) == QuranDivisions.rubOf(surah, QuranData.getSurahById(surah).verseCount);
+
+  /// The first set not started, read from the stored state.
+  VerseSet? get nextNewSetLeft =>
+      QuranData.allSets().where((s) => !(_sets[s.id]?.isStarted ?? false)).firstOrNull;
+
+  /// A surah just finished, whose station waits to be shown.
+  int? get pendingStation => _settings.stationSurah;
+
+  /// What the station is about: the chosen part when it ends with this
+  /// surah, else the surah.
+  Milestone stationMilestone(int surah) {
+    if (nextNewSet() == null) return const Milestone(MilestoneKind.quran, 0);
+    final amma = _surahs.skip(77).every((s) => s.verseSets.every((v) => v.isStarted));
+    return surah >= 78 && amma && _isShort(surah)
+        ? const Milestone(MilestoneKind.juz, 30)
+        : Milestone(MilestoneKind.surah, surah);
+  }
+
+  /// The station was shown. Whatever the user did with it, the plan goes on
+  /// as it is unless they chose otherwise.
+  Future<void> closeStation() async {
+    if (_settings.stationSurah == null) return;
+    await updateSettings((s) => s.copyWith(clearStation: true, stationShownOn: now));
+  }
+
+  /// Stops new material until [resumeNew]. The usual reviews go on; the
+  /// surahs in [repeat] are also repeated whole, one review group a day (from
+  /// tomorrow when something is recorded today).
+  Future<void> pauseNew({List<int> repeat = const []}) async {
+    await _closePastDays();
+    final at = now;
+    final recordedToday = _sessions.any((s) => MemorizationRules.isSameDay(s.date, at));
+    final running = [
+      for (final id in _prior.repeatQueue)
+        if (!_prior.repeatDone(_sets[id]?.lastReviewAt, MemorizationRules.addDays(at, 1))) id,
+    ];
+    final queue = {
+      ...running,
+      for (final surah in repeat)
+        for (final s in _surahs[surah - 1].verseSets)
+          if (s.isStarted) s.id,
+    }.toList();
+    final from = recordedToday ? MemorizationRules.addDays(at, 1) : at;
+    _prior = _prior.copyWith(
+      repeatQueue: queue,
+      repeatQueuedAt: queue.isEmpty ? null : (repeat.isEmpty ? _prior.repeatQueuedAt : from),
+      clearRepeatQueuedAt: queue.isEmpty,
+    );
+    await repository.savePriorKnowledge(_prior);
+    await updateSettings((s) => s.copyWith(newPaused: true));
+  }
+
+  /// New material goes on; what is left of a repeat returns on its usual
+  /// dates.
+  Future<void> resumeNew() async {
+    await _closePastDays();
+    _prior = _prior.copyWith(repeatQueue: const [], clearRepeatQueuedAt: true);
+    await repository.savePriorKnowledge(_prior);
+    await updateSettings((s) => s.copyWith(newPaused: false));
+  }
+
+  /// What is left of the running repeat, today's part aside once it is done.
+  ({List<int> surahs, int verses, int days}) get repeatLeft {
+    final left = [
+      for (final id in _prior.repeatQueue)
+        if (!_prior.repeatDone(_sets[id]?.lastReviewAt, MemorizationRules.addDays(now, 1))) id,
+    ];
+    final queued = _prior.repeatQueuedAt;
+    final begins = queued != null && queued.isAfter(now) ? queued : now;
+    return (
+      surahs: {for (final id in left) _sets[id]!.surahId}.toList(),
+      verses: left.fold(0, (sum, id) => sum + _sets[id]!.verseCount),
+      days: ForecastService.repeatDays(from: begins, allSets: _allSets, settings: _settings, repeatQueue: left),
     );
   }
 
@@ -508,6 +611,7 @@ class AppStore extends ChangeNotifier {
         allSets: _allSets,
         settings: settings,
         repeatQueue: _prior.repeatQueue,
+        repeatFrom: _prior.repeatQueuedAt,
       );
 
   /// The user's own pace; null while there is too little to go by.
@@ -623,7 +727,7 @@ class AppStore extends ChangeNotifier {
     // A repeat that is running goes on, unless its surah was changed.
     final queue = [
       for (final id in _prior.repeatQueue)
-        if (_sets[id] != null && decisions[_sets[id]!.surahId] == ReachDecision.repeatFirst) id,
+        if (_sets[id] != null && answers[_sets[id]!.surahId] == _prior.knownUpTo[_sets[id]!.surahId]) id,
     ];
     _prior = PriorKnowledge(
       knownUpTo: answers,

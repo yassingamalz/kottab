@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/config/art.dart';
 import 'package:kottab/data/quran_data.dart';
+import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/providers/schedule_provider.dart';
 import 'package:kottab/utils/arabic_numbers.dart';
 import 'package:kottab/utils/haptics.dart';
+import 'package:kottab/widgets/plan/station_sheet.dart';
 import 'package:provider/provider.dart';
 
-/// Shows «وصلت إلى سورة …» once, the day the new lane reaches a surah the
-/// user already memorizes part of, and records the answer.
+/// Asks what has to be asked on Home, one thing at a time: the station of a
+/// surah just finished, then «وصلت إلى سورة …», once, the day the new lane
+/// reaches a surah the user already memorizes part of.
 class ReachPromptHost extends StatefulWidget {
   final Widget child;
   const ReachPromptHost({super.key, required this.child});
@@ -17,14 +20,23 @@ class ReachPromptHost extends StatefulWidget {
 }
 
 class _ReachPromptHostState extends State<ReachPromptHost> {
-  int? _asking;
+  bool _asking = false;
 
   @override
   Widget build(BuildContext context) {
     final pending = context.watch<ScheduleProvider>().pendingReachPrompt;
-    if (pending != null && _asking != pending) {
-      _asking = pending;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _ask(pending));
+    final station = context.select<AppStore, int?>((s) => s.pendingStation);
+    // Not over another page or the session sheet: closing that would close
+    // the question instead.
+    final onTop = ModalRoute.of(context)?.isCurrent ?? true;
+    if (onTop && !_asking && (station != null || pending != null)) {
+      _asking = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+          await (station != null ? showStation(context, station) : _ask(pending!));
+        }
+        if (mounted) setState(() => _asking = false);
+      });
     }
     return widget.child;
   }
@@ -68,6 +80,5 @@ class _ReachPromptHostState extends State<ReachPromptHost> {
     if (repeatFirst != null) {
       await schedule.answerReachPrompt(surahId, repeatFirst: repeatFirst);
     }
-    _asking = null;
   }
 }

@@ -213,6 +213,25 @@ class Scheduler {
     return null;
   }
 
+  /// The repeat queue as it stands on [day]: one that begins later is not
+  /// there yet.
+  static List<String> queueOn(DateTime day, List<String> repeatQueue, DateTime? repeatFrom) =>
+      repeatFrom != null && dateOnly(day).isBefore(dateOnly(repeatFrom)) ? const [] : repeatQueue;
+
+  /// Whether a review of [set] on [day] takes a spaced-repetition step: old
+  /// reviews do, and so do repeats of what already left the window (the user
+  /// knows it, and it would be due again right after otherwise). A set in the
+  /// window is reviewed every day anyway.
+  static bool advancesSpacing(
+    VerseSet set,
+    Iterable<VerseSet> allSets,
+    AppSettings settings,
+    DateTime day,
+  ) =>
+      set.isStarted &&
+      !MemorizationRules.isSameDay(set.startedAt, dateOnly(day)) &&
+      !windowSetIdsAt(allSets, settings, day).contains(set.id);
+
   /// The lane a set belongs to on [day] — the same answer the plan of that
   /// day gives, so the session modal and the engine agree with the cards on
   /// screen. A set started on [day] stays in the new lane for the whole day;
@@ -223,11 +242,12 @@ class Scheduler {
     AppSettings settings,
     DateTime day, {
     List<String> repeatQueue = const [],
+    DateTime? repeatFrom,
   }) {
     if (!set.isStarted || MemorizationRules.isSameDay(set.startedAt, dateOnly(day))) {
       return SessionType.newMemorization;
     }
-    if (repeatQueue.contains(set.id) || windowSetIdsAt(allSets, settings, day).contains(set.id)) {
+    if (queueOn(day, repeatQueue, repeatFrom).contains(set.id) || windowSetIdsAt(allSets, settings, day).contains(set.id)) {
       return SessionType.recentReview;
     }
     return SessionType.oldReview;
@@ -318,16 +338,19 @@ class Scheduler {
 
   /// Builds the plan for [day] from the current state of [allSets]
   /// (mushaf order, with state applied). While [repeatQueue] holds sets
-  /// (a prior-knowledge repeat in progress) the new lane pauses and the
-  /// day's chunk of the queue joins the recent lane.
+  /// (a repeat in progress, from [repeatFrom] on) the new lane pauses and the
+  /// day's chunk of the queue joins the recent lane. It also waits while the
+  /// user has paused it (`newPaused`).
   static DailyPlan buildPlan({
     required DateTime day,
     required List<VerseSet> allSets,
     required AppSettings settings,
     List<String> repeatQueue = const [],
+    DateTime? repeatFrom,
     int firstPassDailyVerses = 0,
   }) {
     final today = dateOnly(day);
+    repeatQueue = queueOn(today, repeatQueue, repeatFrom);
     bool isToday(DateTime? d) => MemorizationRules.isSameDay(d, today);
     final byId = {for (final s in allSets) s.id: s};
     final repeating = repeatChunk(repeatQueue, byId, settings, today);
@@ -343,7 +366,7 @@ class Scheduler {
     final sequence = order.apply(allSets);
     final portionStart = _newPortionStart(sequence, today);
     final List<VerseSet> pendingNew;
-    if (portionStart == null || repeating.isNotEmpty || !settings.memorizesOn(today)) {
+    if (portionStart == null || settings.newPaused || repeating.isNotEmpty || !settings.memorizesOn(today)) {
       pendingNew = const [];
     } else if (settings.paceUnit == PaceUnit.rub) {
       pendingNew = nextNewSetsToMarker(sequence, portionStart, settings.rubPerDay, order: order);
@@ -459,6 +482,7 @@ class Scheduler {
     required List<VerseSet> allSets,
     required AppSettings settings,
     List<String> repeatQueue = const [],
+    DateTime? repeatFrom,
     int firstPassDailyVerses = 0,
     int days = 7,
   }) {
@@ -473,6 +497,7 @@ class Scheduler {
         allSets: simulated,
         settings: settings,
         repeatQueue: queue,
+        repeatFrom: repeatFrom,
         firstPassDailyVerses: firstPassDailyVerses,
       );
       plans.add(plan);
@@ -486,7 +511,7 @@ class Scheduler {
             byId[set.id]!,
             at: day.add(const Duration(hours: 12)),
             quality: MemorizationRules.goodQuality + 0.1,
-            asOldReview: task.lane == SessionType.oldReview,
+            asOldReview: advancesSpacing(set, simulated, settings, day),
             oldReviewCycleDays: settings.oldReviewCycleDays,
           );
         }
@@ -497,7 +522,9 @@ class Scheduler {
         for (final s in simulated)
           if (MemorizationRules.isSameDay(s.lastReviewAt, day)) s.id,
       };
-      queue = [for (final id in queue) if (!reviewedToday.contains(id)) id];
+      if (queueOn(day, queue, repeatFrom).isNotEmpty) {
+        queue = [for (final id in queue) if (!reviewedToday.contains(id)) id];
+      }
       day = MemorizationRules.addDays(day, 1);
     }
     return plans;

@@ -31,10 +31,8 @@ void main() {
       for (final id in ids) {
         dayOf[id] = i;
       }
-      final chunk = {
-        for (final s in Scheduler.repeatChunk(left, {for (final s in sets) s.id: s}, settings, day)) s.id
-      };
-      left = [for (final id in left) if (!chunk.contains(id)) id];
+      final reviewed = {for (final t in plan.recentTasks) for (final s in t.sets) s.id};
+      left = [for (final id in left) if (!reviewed.contains(id)) id];
       if (ids.isEmpty) continue;
       sets = [for (final s in sets) ids.contains(s.id) ? begin(s, day.add(const Duration(hours: 9))) : s];
     }

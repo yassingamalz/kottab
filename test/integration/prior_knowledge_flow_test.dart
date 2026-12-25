@@ -112,6 +112,9 @@ void main() {
     await h.settle();
     expect(find.byType(AlertDialog), findsNothing, reason: 'the starting surah is never asked about');
     await h.recordTask('2:278-286');
+    // Al-Baqarah is finished: its station comes first (docs/08 § 8.14).
+    await tester.tap(find.text('أُكمل الحفظ'));
+    await h.settle();
 
     h.nextDay();
     await h.resume();
@@ -144,6 +147,9 @@ void main() {
     await h.store.applyPriorKnowledge({1: 7, 2: 280, 3: 51});
     await h.settle();
     await h.recordTask('2:278-286');
+    // Al-Baqarah is finished: its station comes first (docs/08 § 8.14).
+    await tester.tap(find.text('أُكمل الحفظ'));
+    await h.settle();
     h.nextDay();
     await h.resume();
     await tester.tap(find.text('تابع الحفظ الجديد'));

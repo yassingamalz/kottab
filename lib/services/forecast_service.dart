@@ -99,15 +99,16 @@ class ForecastService {
     required List<VerseSet> allSets,
     required AppSettings settings,
     List<String> repeatQueue = const [],
+    DateTime? repeatFrom,
   }) {
-    if (settings.memorizationDays.isEmpty) return null;
+    if (settings.memorizationDays.isEmpty || settings.newPaused) return null;
     final start = MemorizationRules.dateOnly(today);
     final byId = {for (final s in allSets) s.id: s};
     final dayOf = <String, int>{};
     final allLeft = [for (final s in allSets) if (!s.isStarted) s];
 
     // Today, as it is planned (part of it may be done).
-    final plan = Scheduler.buildPlan(day: start, allSets: allSets, settings: settings, repeatQueue: repeatQueue);
+    final plan = Scheduler.buildPlan(day: start, allSets: allSets, settings: settings, repeatQueue: repeatQueue, repeatFrom: repeatFrom);
     for (final t in plan.newTasks) {
       if (t.done) continue;
       for (final s in t.sets) {
@@ -116,8 +117,8 @@ class ForecastService {
     }
     var queue = [...repeatQueue];
     void finishRepeats(DateTime day) {
-      final done = {for (final s in Scheduler.repeatChunk(queue, byId, settings, day)) s.id};
-      queue = [for (final id in queue) if (!done.contains(id) && byId[id] != null) id];
+      if (Scheduler.queueOn(day, queue, repeatFrom).isEmpty) return;
+      queue = _afterRepeat(queue, byId, settings, day);
     }
 
     finishRepeats(start);
@@ -146,7 +147,7 @@ class ForecastService {
         }
         next = 0;
       }
-      if (queue.isNotEmpty) {
+      if (Scheduler.queueOn(day, queue, repeatFrom).isNotEmpty) {
         finishRepeats(day);
         continue;
       }
@@ -169,6 +170,38 @@ class ForecastService {
       }
     }
     return Forecast._(dayOf, allLeft);
+  }
+
+  /// What is left of [queue] when [day] is done: its group is out, and so are
+  /// the sets of the window, which are reviewed every day anyway.
+  static List<String> _afterRepeat(
+    List<String> queue,
+    Map<String, VerseSet> byId,
+    AppSettings settings,
+    DateTime day,
+  ) {
+    final done = {
+      for (final s in Scheduler.repeatChunk(queue, byId, settings, day)) s.id,
+      ...Scheduler.windowSetIdsAt(byId.values, settings, day),
+    };
+    return [for (final id in queue) if (byId.containsKey(id) && !done.contains(id)) id];
+  }
+
+  /// Days a repeat still takes, one review group a day.
+  static int repeatDays({
+    required DateTime from,
+    required List<VerseSet> allSets,
+    required AppSettings settings,
+    required List<String> repeatQueue,
+  }) {
+    final byId = {for (final s in allSets) s.id: s};
+    var queue = repeatQueue;
+    var days = 0;
+    while (queue.isNotEmpty) {
+      queue = _afterRepeat(queue, byId, settings, MemorizationRules.addDays(from, days));
+      days++;
+    }
+    return days;
   }
 
   /// Days looked back on, days of use before the pace is shown, and days with

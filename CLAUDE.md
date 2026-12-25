@@ -1,11 +1,11 @@
 # Kottab (كُتّاب) — project context for Claude
 
 Read this before touching anything; it replaces re-exploring the repo. Everything here was
-verified against the code on 2026-09-12 (after the second on-device round). Deep references, in this
+verified against the code on 2026-12-25 (plan page, forecast, order, station). Deep references, in this
 order: `docs/07-ARCHITECTURE.md` (design), `docs/05-TESTING.md` (test guide),
 `docs/04-WHAT-IS-MISSING.md` § "Still open" (backlog), `docs/08-NEXT-FEATURES.md` (feature specs and
 their decisions: § 8.1–8.5 prior knowledge / ḥizb pace / haptics, § 8.7 the four fixes of the second
-round). `docs/03` and `docs/06` are the historical audit of the May-2025 build — do not read them
+round, § 8.11–8.14 reminder, forecast, order, station). `docs/03` and `docs/06` are the historical audit of the May-2025 build — do not read them
 unless asked about the old code.
 
 ## What it is
@@ -30,7 +30,7 @@ contiguous sets of one surah in one lane (e.g. `2:1-25`), recorded as one sessio
 ```bash
 flutter pub get
 flutter analyze                         # must stay at 0 issues (CI uses --fatal-warnings)
-flutter test                            # 304 tests incl. 86 golden images, ~75 s (verified 2026-12-25)
+flutter test                            # 368 tests incl. 116 golden images, ~75 s (verified 2026-12-25)
 flutter test test/engine test/providers # pure Dart, seconds
 flutter test --exclude-tags golden      # what Linux CI runs
 flutter test --tags golden              # pixel comparisons only (Windows only, see below)
@@ -55,6 +55,7 @@ data/app_repository.dart       SharedPreferences docs, legacy migration, export/
 models/                        VerseSet (full per-set state), MemorizationSession (append-only log),
                                AppSettings (+PaceUnit, memorizationDays, reviewWindowRubs), DailyPlan/PlannedTask
                                (sets → range: id/surahId/startVerse/endVerse), PriorKnowledge (+ReachDecision),
+                               MemorizationOrder (§ 8.13),
                                Mistake (MistakeSpot, MistakeKind, MistakeState),
                                User/DailyProgress, Statistics, Achievement, Surah, SessionType
 services/memorization_rules.dart  pure per-set transitions: first contact, graduation streak, lapse, SM-2
@@ -64,6 +65,7 @@ services/prior_knowledge_service.dart  snapDown, known sets, apply(), repeatQueu
 services/mistake_wording.dart      titles of mistakes, letter names, suggested kinds per letter
 services/statistics_service.dart  totals, streaks (from distinct session days), weekday pattern
 services/achievement_service.dart 13 achievements (10 app-work ones that ignore prior sets + 3 "past" badges), stable unlock dates
+services/forecast_service.dart, milestones.dart  pure: when it would be finished, what was completed (§ 8.12)
 services/reminder_planner.dart     pure: which days get a reminder and its text (docs/08 § 8.11)
 services/notification_service.dart flutter_local_notifications: dated reminders (inexact), weekly after 14 days, toasts
 services/backup_service.dart      share_plus export, file_picker import
@@ -73,8 +75,10 @@ providers/app_store.dart       SINGLE SOURCE OF TRUTH (see Data flow); every oth
 screens/                       load_error_screen (replaces the app while `AppStore.loadError` is set), main_screen (4 tabs in IndexedStack + FAB + search), home, surahs, stats,
                                schedule, search, settings/*, help/*, onboarding, prior_knowledge/wizard,
                                achievements, activity_detail, weekly_detail,
+                               plan/* (plan_screen = «خطة الحفظ», order_screen),
                                mistakes/* (recitation, earlier_mistakes, weak_spots)
-widgets/                       mistakes/* (passage, mistake_sheet, mistake_parts), home/* (hero, today_focus→TaskCard, weekly, timeline, achievements,
+widgets/                       plan/* (forecast_card, station_sheet + PausedCard, surah_picker, plan_widgets),
+                               mistakes/* (passage, mistake_sheet, mistake_parts), home/* (hero, today_focus→TaskCard, weekly, timeline, achievements,
                                reach_prompt→ReachPromptHost), sessions/* (add_session_modal),
                                schedule/* (day_schedule, pace_settings, settings_item: SettingsItem /
                                SettingsChoice / SettingsWeekdays), surahs/*, stats/*, shared/* (ForwardChevron …)
@@ -103,7 +107,7 @@ from the store, never `DateTime.now()` (goldens are deterministic).
 |---|---|
 | good / fail quality | ≥ 0.70 counts toward graduation · < 0.50 resets streak, lapses a memorized set, resets SM-2 · 0.50–0.69 neutral |
 | graduation | 3 consecutive good reviews → `memorized`; only the first session of a day counts 1, further good ones 1/4 (`repeatCount`) |
-| SM-2 | advances **only** on old-lane reviews, one step a day: first interval = `oldReviewCycleDays`, then `ceil(interval × EF)`, cap 60 days; fail → 1 day, reps 0; EF floor 1.3, initial 2.5 |
+| SM-2 | advances on old-lane reviews and on repeats outside the window (`Scheduler.advancesSpacing`), one step a day: first interval = `oldReviewCycleDays`, then `ceil(interval × EF)`, cap 60 days; fail → 1 day, reps 0; EF floor 1.3, initial 2.5 |
 | defaults | 10 ayat/day (1–30) or 1 rubʿ/day (1–4) · memorization days = every day · window 20 ayat (5–50) or 1 rubʿ (1–4) · cycle 5 days (1–30) · reminder 20:00 · light theme · haptics on |
 
 - **Window** = started sets newest-first by `startedAt`: ayat pace — accumulated while total <
@@ -120,6 +124,12 @@ from the store, never `DateTime.now()` (goldens are deterministic).
 - **Day-fixed plan** (`Scheduler.windowSetIdsAt`): today's window is computed over sets started
   *before* today. A set started today is *new* all day and joins the window tomorrow, so recording
   order never changes the plan or a lane colour. Found on the phone 2026-09-12; keep it.
+- **Order** (`settings.newOrder`, docs/08 § 8.13): the new lane walks `order.on(day).apply(allSets)`, not muṣḥaf order;
+  a change made after recording new material starts tomorrow, or after the surah in progress. Ayat inside a surah always go forward.
+- **New material stopped** (`settings.newPaused`, § 8.14): no new lane until the user resumes. `repeatQueue` serves any
+  surah, from `repeatQueuedAt` on. `pendingStation` = a surah just finished, announced once by `ReachPromptHost`.
+- **Forecast** (§ 8.12): `ForecastService.byPlan` replays the scheduler's portions; a change of how the new lane is cut must
+  be made there too (`forecast_test.dart` compares the two day by day).
 - **Lanes today**: new = started-today (done) + on a memorization day the day's portion: ayat pace
   → the run of not-started sets whose total is **closest** to `dailyVerseTarget` (ties → fewer, at
   least one when nothing was started today; «١٠ آيات» ≈ 8–9 a day in Al-Baqarah); recent = window

@@ -30,6 +30,7 @@ class ForecastLines extends StatelessWidget {
 /// Why there is no forecast, when there is none.
 String? noForecastReason(AppStore store) {
   if (store.nextNewSet() == null) return 'أتممت القرآن كله مرة، والمراجعة تثبّته.';
+  if (store.settings.newPaused) return 'الحفظ الجديد متوقف مؤقتًا. يعود التقدير عندما تستأنفه.';
   if (store.settings.memorizationDays.isEmpty) return 'خطتك الآن للمراجعة فقط، بلا حفظ جديد.';
   return null;
 }
