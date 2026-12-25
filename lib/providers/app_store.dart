@@ -287,16 +287,7 @@ class AppStore extends ChangeNotifier {
     var changed = false;
     while (day.isBefore(end)) {
       if (_user.progressOn(day) == null) {
-        final plan = Scheduler.buildPlan(
-          day: day,
-          allSets: _allSets,
-          settings: _settings,
-          repeatQueue: [
-            for (final id in _prior.repeatQueue)
-              if (!_prior.repeatDone(_sets[id]?.lastReviewAt, day)) id,
-          ],
-          firstPassDailyVerses: _prior.firstPassDailyVerses,
-        );
+        final plan = planIfUntouched(day);
         if (plan.totalTasks > 0) {
           _user = _user.withDailyProgress(DailyProgress(
             date: day,
@@ -311,6 +302,18 @@ class AppStore extends ChangeNotifier {
     }
     return changed;
   }
+
+  /// The plan [day] has when nothing is recorded between now and then.
+  DailyPlan planIfUntouched(DateTime day) => Scheduler.buildPlan(
+        day: day,
+        allSets: _allSets,
+        settings: _settings,
+        repeatQueue: [
+          for (final id in _prior.repeatQueue)
+            if (!_prior.repeatDone(_sets[id]?.lastReviewAt, day)) id,
+        ],
+        firstPassDailyVerses: _prior.firstPassDailyVerses,
+      );
 
   void _recomputeDerived() {
     final today = now;

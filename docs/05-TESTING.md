@@ -7,7 +7,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-00:45 +276: All tests passed!
+00:45 +304: All tests passed!
 ```
 
 The suite replaces the phone walkthrough the owner ran by hand on 2026-09-12 (install, move the
@@ -25,6 +25,8 @@ through the real screens on every `flutter test`, both as assertions and as imag
 | Store | `test/engine/app_store_test.dart` | 23 | Persistence across reload, range snapping, multi-set sessions, lanes engine-driven, graduation + achievement, streaks/days active, settings drive the plan, pace and quarter window persist, **memorization days persist and are spelled out**, **stored sets of an older division are carried over**, daily snapshots, skipped days recorded as "0 of N" (on load, on resume, before a session after midnight; limited to 14 days), reset, export → import, foreign-document rejection, legacy migration onto the current division, stable unlock dates |
 | Providers | `test/providers/settings_provider_test.dart` | 15 | Reminder scheduled/cancelled from stored settings at start-up, the system permission decides what the switch shows, permission denied keeps the toggle off, time change reschedules and persists, achievement toasts obey both toggles, theme/name persist, haptics default/persist/gate, export document + file name, import cancelled / invalid / valid (replaces data, re-syncs reminder), reset restores defaults and keeps onboarding done — with fake notification and backup services |
 | Providers | `test/providers/search_provider_test.dart` | 9 | Hamza/taa-marbuta/tashkeel-insensitive surah search, Arabic or Western digits as surah ids, `١-٧` range hits, status words only for started sets, sessions by notes/lane/surah, blank query clears, result cap, history newest-first/unique/capped/persisted, remove and clear |
+| Engine | `test/engine/reminders_test.dart` | 14 | Which reminders are held (docs/08 § 8.11), through the real store: finished before or after the time, a part done, a rest day, review only, away for two weeks (each text compared with the plan the app really shows that day), back again, another time, either switch off, plan, prior knowledge, import, reset |
+| Platform | `test/providers/notification_service_test.dart` | 14 | The real service and plugin over a small imitation of Android: the repeating reminder of the first builds is cancelled, one dated notification a day that leaves at midnight, weekly at the end, only changes are written, the one on screen is updated or taken down, a moved time, a late one, clock changes, another time zone |
 | UI flows | `test/widgets/app_flow_test.dart` | 7 | Onboarding → main; four tabs at 360×640 and at 1.3× text (scrolled to the end) without overflow; dark theme; task card → modal → save; Surahs tab → set → modal; schedule stepper |
 | **Integration** | `test/integration/walkthrough_test.dart` | 4 | **The nine-day walkthrough through the UI** (§5.3): every morning's plan on screen (task ranges, lanes, colours, subtitles, counters), every recording through the modal as one session per task (done marks, snackbar, graduations, unlocks), the congratulation and tomorrow's preview, streak pill, Al-Fatiha returning purple on day 9, statistics/achievements/Surahs/Stats/Schedule tabs afterwards; a day change re-plans on resume, not before; a relaunch keeps everything (and a raised target reopens the day); a rest day plans reviews only and the schedule tab spells the days out |
 | **Integration** | `test/integration/settings_flow_test.dart` | 5 | Dark mode from the drawer (all tabs, survives relaunch), name dialog updates greeting and drawer, reset with confirm/cancel then the app is like new, window stepper changes today's and tomorrow's reviews on screen, search → surah opens the Surahs tab on that surah / set opens the modal / history |
@@ -140,7 +142,7 @@ whether it is right.
 
 | Gap | Why it matters | Suggested test |
 |-----|----------------|----------------|
-| `NotificationService` internals, `BackupService` file I/O | Platform plugins; only exercised on a device | Manual checklist (below); optionally unit-test `_nextInstance` with an injected clock |
+| What Android does with the scheduled reminders, `BackupService` file I/O | Platform; only exercised on a device | Manual checklist (below) |
 | `LoadErrorScreen` golden | Added on Linux, where goldens cannot be made | Add `screens/load_error` on Windows |
 | Real device run | Notifications, share sheet, file picker, external links, real font rendering | `integration_test/` on a phone (the harness is reusable) + the manual checklist |
 
@@ -149,7 +151,7 @@ whether it is right.
 Only what the suite cannot reach: plugins and the OS.
 
 1. Fresh install → onboarding → name → the system asks for notifications (Android 13+) → home shows الفاتحة ١-٧ (layout as in `screens/home.png`).
-2. Settings → notifications: the switch matches the answer; block the app in the system settings and return → off, with a banner. Allow → set the time 2 minutes ahead → lock the phone → notification arrives (may drift a few minutes; inexact scheduling).
+2. Settings → notifications: the switch matches the answer; block the app in the system settings and return → off, with a banner. Allow → set the time 2 minutes ahead → lock the phone → notification arrives and says what is left (may drift a few minutes; inexact scheduling). Record the last task → it leaves the screen. Finish the day before the time → none comes.
 3. Data → export → share sheet opens, file `kottab-backup-YYYYMMDD.json` is produced.
 4. Data → import the file → progress is back (validation and replacement are tested; the picker is not).
 5. Help → "تواصل معنا" and About → project link open the browser.

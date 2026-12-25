@@ -19,7 +19,7 @@ follows each mistake until it is corrected.
 2026-09-12 with prior knowledge, the ḥizb pace and haptics, and corrected after the second on-device
 round (memorization days, one task per continuous range, rubʿ-aligned sets — [docs/08-NEXT-FEATURES.md](docs/08-NEXT-FEATURES.md)).
 The memorization engine, storage and every screen were rewritten after a full audit;
-`flutter analyze` reports no issues and 276 tests cover the engine, the providers, the UI flows, a
+`flutter analyze` reports no issues and 304 tests cover the engine, the providers, the UI flows, a
 nine-day walkthrough replayed through the real screens and 86 golden images of every screen (see
 [docs/05-TESTING.md](docs/05-TESTING.md)). Remaining before a store release: verify the plugins on a
 device (notifications, backup share/import) and sign the release — see

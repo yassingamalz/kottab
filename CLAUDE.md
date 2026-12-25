@@ -30,7 +30,7 @@ contiguous sets of one surah in one lane (e.g. `2:1-25`), recorded as one sessio
 ```bash
 flutter pub get
 flutter analyze                         # must stay at 0 issues (CI uses --fatal-warnings)
-flutter test                            # 276 tests incl. 86 golden images, ~75 s (verified 2026-12-22)
+flutter test                            # 304 tests incl. 86 golden images, ~75 s (verified 2026-12-25)
 flutter test test/engine test/providers # pure Dart, seconds
 flutter test --exclude-tags golden      # what Linux CI runs
 flutter test --tags golden              # pixel comparisons only (Windows only, see below)
@@ -64,7 +64,8 @@ services/prior_knowledge_service.dart  snapDown, known sets, apply(), repeatQueu
 services/mistake_wording.dart      titles of mistakes, letter names, suggested kinds per letter
 services/statistics_service.dart  totals, streaks (from distinct session days), weekday pattern
 services/achievement_service.dart 13 achievements (10 app-work ones that ignore prior sets + 3 "past" badges), stable unlock dates
-services/notification_service.dart flutter_local_notifications: daily reminder (inexact) + toasts
+services/reminder_planner.dart     pure: which days get a reminder and its text (docs/08 § 8.11)
+services/notification_service.dart flutter_local_notifications: dated reminders (inexact), weekly after 14 days, toasts
 services/backup_service.dart      share_plus export, file_picker import
 providers/app_store.dart       SINGLE SOURCE OF TRUTH (see Data flow); every other provider is a thin
                                ChangeNotifier over it: quran (expanded surah), session (modal draft),
@@ -217,8 +218,8 @@ import validates `app`/`format` and replaces everything (`AppRepository.replaceA
 
 | Dir | What |
 |---|---|
-| `test/engine/` | dst (6), day_order (14), import_recovery (10), quran_text (6), mistakes (15), wording (3), review_rules (14), rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
-| `test/providers/` | settings (15, fakes in `test/support/fake_*.dart`), search (9) |
+| `test/engine/` | reminders (14), dst (6), day_order (14), import_recovery (10), quran_text (6), mistakes (15), wording (3), review_rules (14), rules (12), scheduler (24), quran_data — the division + remap (7), quran_divisions (4), app_store (23), prior_knowledge (12) |
+| `test/providers/` | settings (15, fakes in `test/support/fake_*.dart`), search (9), notification_service (14, the real plugin over an imitated Android) |
 | `test/widgets/app_flow_test.dart` | onboarding → main, tabs light/dark/1.3×, modal round trips (7) |
 | `test/widgets/` (others) | contrast (6), custom_switch (3), rtl_arrows (2), fab_overlap (5), prior_wizard (7), notification_icon (1), launcher_icon (5), art (1) |
 | `test/integration/` | recitation mistakes (7), everyday flows: search, onboarding, small phones, keyboard (15), unreadable data (11), notification permission (2), 9-day walkthrough through the real UI + rest day (4), settings/data/search flows (5), prior-knowledge flows (5) |

@@ -151,7 +151,7 @@ class NotificationSettings extends StatelessWidget {
                     Divider(height: 1, color: colors.border),
                     switchRow(
                       title: 'تذكير يومي',
-                      subtitle: 'تنبيه بوقت محدد لموعد الحفظ والمراجعة',
+                      subtitle: 'فقط إن بقي شيء من مهام اليوم',
                       value: settings.reminderEnabled,
                       onChanged: enabled ? settings.setReminderEnabled : null,
                     ),

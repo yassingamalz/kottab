@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:kottab/data/app_repository.dart';
 import 'package:kottab/models/app_settings.dart';
+import 'package:kottab/models/daily_plan.dart';
 import 'package:kottab/models/user_model.dart';
 import 'package:kottab/providers/app_store.dart';
 import 'package:kottab/services/backup_service.dart';
 import 'package:kottab/services/notification_service.dart';
+import 'package:kottab/services/reminder_planner.dart';
 
 /// Outcome of an import attempt, for the UI.
 enum ImportOutcome { imported, cancelled, invalid }
@@ -17,12 +19,18 @@ class SettingsProvider extends ChangeNotifier {
     BackupService? backup,
   })  : _notifications = notifications ?? NotificationService(),
         _backup = backup ?? const BackupService() {
-    _store.addListener(notifyListeners);
+    _store.addListener(_storeChanged);
   }
 
   final AppStore _store;
   final NotificationService _notifications;
   final BackupService _backup;
+
+  void _storeChanged() {
+    notifyListeners();
+    // Before initNotifications there is no plugin; it ends with a sync.
+    if (_synced != null && !identical(_synced, _store.todayPlan)) _syncReminders();
+  }
 
   String? _lastImportError;
   String? get lastImportError => _lastImportError;
@@ -54,7 +62,17 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> _init() async {
     await _notifications.init();
     await refreshPermission();
-    await _syncReminder();
+    await _syncReminders();
+  }
+
+  /// Back in the app: the permission, the clock and the time zone may have
+  /// changed outside.
+  Future<void> onResume() async {
+    final started = _ready != null;
+    await initNotifications();
+    if (!started) return;
+    await refreshPermission();
+    await _syncReminders(everything: true);
   }
 
   /// Re-reads the system permission, which can change outside the app.
@@ -74,12 +92,22 @@ class SettingsProvider extends ChangeNotifier {
     _setPermitted(await _notifications.requestPermission());
   }
 
-  Future<void> _syncReminder() async {
-    if (settings.notificationsEnabled && settings.reminderEnabled) {
-      await _notifications.scheduleDailyReminder(settings.reminderTime);
-    } else {
-      await _notifications.cancelDailyReminder();
-    }
+  /// The plan the reminders were last written for. The store builds a new
+  /// one whenever something they depend on changes: a session, the day, the
+  /// settings, prior knowledge, an import, a reset.
+  DailyPlan? _synced;
+
+  Future<void> _syncReminders({bool everything = false}) async {
+    if (!_store.isLoaded) return;
+    _synced = _store.todayPlan;
+    final on = settings.notificationsEnabled && settings.reminderEnabled;
+    await _notifications.syncReminders(
+      on
+          ? ReminderPlanner.build(
+              now: _store.now, time: settings.reminderTime, planFor: _store.planIfUntouched)
+          : ReminderSchedule.none,
+      everything: everything,
+    );
   }
 
   Future<void> notifyAchievement(String title, String description) async {
@@ -109,22 +137,17 @@ class SettingsProvider extends ChangeNotifier {
       if (!granted) return false;
     }
     await _store.updateSettings((s) => s.copyWith(notificationsEnabled: enabled));
-    await _syncReminder();
     return true;
   }
 
-  Future<void> setReminderEnabled(bool enabled) async {
-    await _store.updateSettings((s) => s.copyWith(reminderEnabled: enabled));
-    await _syncReminder();
-  }
+  Future<void> setReminderEnabled(bool enabled) =>
+      _store.updateSettings((s) => s.copyWith(reminderEnabled: enabled));
 
   Future<void> setAchievementNotificationsEnabled(bool enabled) =>
       _store.updateSettings((s) => s.copyWith(achievementNotificationsEnabled: enabled));
 
-  Future<void> setReminderTime(TimeOfDay time) async {
-    await _store.updateSettings((s) => s.copyWith(reminderTime: time));
-    await _syncReminder();
-  }
+  Future<void> setReminderTime(TimeOfDay time) =>
+      _store.updateSettings((s) => s.copyWith(reminderTime: time));
 
   // --------------------------------------------------------------- profile
 
@@ -132,10 +155,7 @@ class SettingsProvider extends ChangeNotifier {
 
   // ------------------------------------------------------------------ data
 
-  Future<void> resetAllData() async {
-    await _store.resetAll();
-    await _syncReminder();
-  }
+  Future<void> resetAllData() => _store.resetAll();
 
   /// Opens the system share sheet with a backup file.
   Future<bool> exportData() =>
@@ -155,7 +175,6 @@ class SettingsProvider extends ChangeNotifier {
       final document = await _backup.pickBackupDocument();
       if (document == null) return ImportOutcome.cancelled;
       await _store.importJson(document);
-      await _syncReminder();
       return ImportOutcome.imported;
     } on ImportFormatException catch (e) {
       _lastImportError = e.message;
@@ -173,7 +192,7 @@ class SettingsProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _store.removeListener(notifyListeners);
+    _store.removeListener(_storeChanged);
     super.dispose();
   }
 }

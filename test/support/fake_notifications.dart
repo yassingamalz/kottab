@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:kottab/services/notification_service.dart';
+import 'package:kottab/services/reminder_planner.dart';
 
 /// Records every call instead of talking to the notification plugin.
 class FakeNotifications extends NotificationService {
@@ -25,12 +25,19 @@ class FakeNotifications extends NotificationService {
     return permissionGranted = answer ?? permissionGranted;
   }
 
-  @override
-  Future<void> scheduleDailyReminder(TimeOfDay time) async =>
-      calls.add('schedule ${time.hour}:${time.minute.toString().padLeft(2, '0')}');
+  /// The last schedule asked for.
+  ReminderSchedule reminders = ReminderSchedule.none;
 
   @override
-  Future<void> cancelDailyReminder() async => calls.add('cancel');
+  Future<void> syncReminders(ReminderSchedule schedule, {bool everything = false}) async {
+    reminders = schedule;
+    if (schedule.days.isEmpty && schedule.weekly == null) {
+      calls.add('cancel');
+    } else {
+      final at = (schedule.days.firstOrNull ?? schedule.weekly!).at;
+      calls.add('schedule ${at.hour}:${at.minute.toString().padLeft(2, '0')}');
+    }
+  }
 
   @override
   Future<void> showAchievement(String title, String body) async => calls.add('toast $title');
