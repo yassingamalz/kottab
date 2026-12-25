@@ -80,12 +80,14 @@ set JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Windows\Temp -Djavax.net.ss
 1. `keytool -genkey -v -keystore android/app/upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 2. Create `android/key.properties` (git-ignored):
    ```
-   storeFile=upload.jks
+   storeFile=app/upload.jks
    storePassword=…
    keyAlias=upload
    keyPassword=…
    ```
 3. Bump `version:` in `pubspec.yaml`, then `flutter build appbundle`.
+
+The whole publishing day, step by step: [store/publish-day.md](store/publish-day.md).
 
 Without `key.properties`, release builds are signed with the debug key so `flutter run --release` still works.
 

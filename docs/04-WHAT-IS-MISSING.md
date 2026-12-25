@@ -66,7 +66,8 @@ Legend: ✅ done · 🟡 done with a caveat · ⬜ open
 | Minify / shrink / ProGuard | ✅ |
 | Bundled UI font (offline first launch) | ✅ Cairo 400–700 bundled, google_fonts removed |
 | Adaptive launcher icon | ✅ regenerated |
-| Privacy policy | 🟡 in-app dialog exists; **Play Console also needs a public URL** |
+| Privacy policy | ✅ in-app dialog; public text in `store/privacy-policy.md` (same content: change both together) |
+| Target API | ✅ Android 16 (API 36), asked of new apps since 2026-08-31; release bundle built on 2026-12-25, not yet run on an Android 16 phone |
 | README placeholders (logo, screenshots, contact) | ✅ rewritten; no placeholders left (no screenshots yet) |
 | Gradle build verified | ⬜ **could not complete from the audit environment** (JDK pipe + TLS trust on this machine); must be run by the owner — see [07-ARCHITECTURE.md §7.6](07-ARCHITECTURE.md) |
 | iOS | ⬜ untouched scaffold: bundle id still `com.example.kottab`, no notification setup, never built |
@@ -108,7 +109,8 @@ The app is built; the project is followed here from now on. In this order:
    2026-12-22; a real phone has not) of: notification permission prompt + daily reminder delivery,
    achievement toast, share-sheet export, file-picker import, external links.
 3. **Release signing** — generate `upload.jks` and `android/key.properties` (owner only).
-4. **Play Store listing** — public privacy-policy URL, screenshots, feature graphic, store description.
+4. **Play Store listing** — texts, images and the privacy policy are ready in `store/`; `store/publish-day.md` is the
+   list to follow. The policy's public link works once the branch `release/1.0.0` is in `main`.
    Android's automatic backup stays on, so the texts must not say "only on this device": the app's privacy
    text explains the backup (decided 2026-12-25), and the public policy must say the same.
 5. **iOS** — not configured or built.
