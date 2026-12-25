@@ -109,6 +109,8 @@ The app is built; the project is followed here from now on. In this order:
    achievement toast, share-sheet export, file-picker import, external links.
 3. **Release signing** — generate `upload.jks` and `android/key.properties` (owner only).
 4. **Play Store listing** — public privacy-policy URL, screenshots, feature graphic, store description.
+   Android's automatic backup stays on, so the texts must not say "only on this device": the app's privacy
+   text explains the backup (decided 2026-12-25), and the public policy must say the same.
 5. **iOS** — not configured or built.
 6. ~~**Golden tests and provider unit tests**~~ — done 2026-09-12; they found and fixed six UI defects
    (05 § 5.4). The Windows CI job matches the owner's PC: it passes on `main`. The goldens were

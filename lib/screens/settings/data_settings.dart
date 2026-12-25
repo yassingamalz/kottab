@@ -198,7 +198,7 @@ class _DataSettingsState extends State<DataSettings> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'بياناتك محفوظة على هذا الجهاز فقط: ${ArabicNumbers.formatSessionCount(stats.totalSessions)}، '
+                          'بياناتك محفوظة على هذا الجهاز: ${ArabicNumbers.formatSessionCount(stats.totalSessions)}، '
                           '${ArabicNumbers.formatVerseCount(stats.memorizedVerses)} محفوظة. '
                           'صدّر نسخة احتياطية قبل تغيير الجهاز.',
                           style: text.bodyMedium?.copyWith(color: colors.textPrimary, height: 1.5),
