@@ -49,10 +49,9 @@ class VerseSetCard extends StatelessWidget {
                 : ArabicNumbers.formatReviewCount(verseSet.reviewCount),
             if (verseSet.lastReviewAt != null)
               'آخر جلسة: ${DateFormatter.getRelativeDateString(verseSet.lastReviewAt!, now: now)}',
-            if (verseSet.nextReviewAt != null && !verseSet.isMemorized)
-              'المراجعة القادمة: ${DateFormatter.getRelativeDateString(verseSet.nextReviewAt!, now: now)}',
           ].join(' · ')
         : 'اضغط لبدء الحفظ';
+    final soft = text.bodySmall?.copyWith(color: colors.textSecondary);
 
     return Material(
       color: colors.card,
@@ -112,12 +111,7 @@ class VerseSetCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            detail,
-                            style: text.bodySmall?.copyWith(color: colors.textSecondary),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          child: Text(detail, style: soft),
                         ),
                         if (verseSet.status == MemorizationStatus.inProgress) ...[
                           const SizedBox(width: 8),
@@ -125,6 +119,12 @@ class VerseSetCard extends StatelessWidget {
                         ],
                       ],
                     ),
+                    // On a line of its own: beside the dashes it was cut off.
+                    if (verseSet.isStarted && verseSet.nextReviewAt != null && !verseSet.isMemorized)
+                      Text(
+                        'المراجعة القادمة: ${DateFormatter.getRelativeDateString(verseSet.nextReviewAt!, now: now)}',
+                        style: soft,
+                      ),
                   ],
                 ),
               ),
